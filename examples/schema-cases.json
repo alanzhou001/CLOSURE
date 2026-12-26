@@ -1,0 +1,6445 @@
+[
+  {
+    "name": "accept/space.create",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "space.create",
+      "expected_version": null,
+      "payload": {
+        "name": "科研复现"
+      }
+    }
+  },
+  {
+    "name": "reject/space.create",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "space.create",
+      "expected_version": 1,
+      "payload": {
+        "name": "科研复现"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/mission.create",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "mission.create",
+      "expected_version": null,
+      "payload": {
+        "space_id": "00000000-0000-4000-8000-000000000001",
+        "objective": "计算样本均值",
+        "acceptance": [
+          {
+            "key": "calculation",
+            "text": "计算和证据一致"
+          },
+          {
+            "key": "traceability",
+            "text": "报告可追溯"
+          }
+        ],
+        "first_project": {
+          "name": "科研复现"
+        },
+        "deadline": null
+      }
+    }
+  },
+  {
+    "name": "reject/mission.create",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "mission.create",
+      "expected_version": 1,
+      "payload": {
+        "space_id": "00000000-0000-4000-8000-000000000001",
+        "objective": "计算样本均值",
+        "acceptance": [
+          {
+            "key": "calculation",
+            "text": "计算和证据一致"
+          },
+          {
+            "key": "traceability",
+            "text": "报告可追溯"
+          }
+        ],
+        "first_project": {
+          "name": "科研复现"
+        },
+        "deadline": null
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/project.create",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "project.create",
+      "expected_version": null,
+      "payload": {
+        "mission_id": "00000000-0000-4000-8000-000000000007",
+        "name": "科研复现"
+      }
+    }
+  },
+  {
+    "name": "reject/project.create",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "project.create",
+      "expected_version": 1,
+      "payload": {
+        "mission_id": "00000000-0000-4000-8000-000000000007",
+        "name": "科研复现"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/entity.state",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "entity.state",
+      "expected_version": 1,
+      "payload": {
+        "resource": {
+          "kind": "space",
+          "id": "00000000-0000-4000-8000-000000000001"
+        },
+        "state": "active"
+      }
+    }
+  },
+  {
+    "name": "reject/entity.state",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "entity.state",
+      "expected_version": null,
+      "payload": {
+        "resource": {
+          "kind": "space",
+          "id": "00000000-0000-4000-8000-000000000001"
+        },
+        "state": "active"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/team.create",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "team.create",
+      "expected_version": null,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "name": "科研复现"
+      }
+    }
+  },
+  {
+    "name": "reject/team.create",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "team.create",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "name": "科研复现"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/team.member",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "team.member",
+      "expected_version": 1,
+      "payload": {
+        "team_id": "00000000-0000-4000-8000-000000000012",
+        "agent_id": "00000000-0000-4000-8000-000000000005",
+        "role": "researcher",
+        "action": "add"
+      }
+    }
+  },
+  {
+    "name": "reject/team.member",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "team.member",
+      "expected_version": null,
+      "payload": {
+        "team_id": "00000000-0000-4000-8000-000000000012",
+        "agent_id": "00000000-0000-4000-8000-000000000005",
+        "role": "researcher",
+        "action": "add"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/agent.create",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "agent.create",
+      "expected_version": null,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 3,
+            "max_attempts": 2,
+            "max_concurrency": 1,
+            "timeout_seconds": 120,
+            "max_children": 2,
+            "max_depth": 2,
+            "can_spawn": true,
+            "max_nodes": 100,
+            "max_resume_segments": 8,
+            "max_auto_seconds": 3600
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        },
+        "allocations": []
+      }
+    }
+  },
+  {
+    "name": "reject/agent.create",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "agent.create",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 3,
+            "max_attempts": 2,
+            "max_concurrency": 1,
+            "timeout_seconds": 120,
+            "max_children": 2,
+            "max_depth": 2,
+            "can_spawn": true,
+            "max_nodes": 100,
+            "max_resume_segments": 8,
+            "max_auto_seconds": 3600
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        },
+        "allocations": []
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/agent.revise",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "agent.revise",
+      "expected_version": 1,
+      "payload": {
+        "agent_id": "00000000-0000-4000-8000-000000000005",
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 3,
+            "max_attempts": 2,
+            "max_concurrency": 1,
+            "timeout_seconds": 120,
+            "max_children": 2,
+            "max_depth": 2,
+            "can_spawn": true,
+            "max_nodes": 100,
+            "max_resume_segments": 8,
+            "max_auto_seconds": 3600
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        }
+      }
+    }
+  },
+  {
+    "name": "reject/agent.revise",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "agent.revise",
+      "expected_version": null,
+      "payload": {
+        "agent_id": "00000000-0000-4000-8000-000000000005",
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 3,
+            "max_attempts": 2,
+            "max_concurrency": 1,
+            "timeout_seconds": 120,
+            "max_children": 2,
+            "max_depth": 2,
+            "can_spawn": true,
+            "max_nodes": 100,
+            "max_resume_segments": 8,
+            "max_auto_seconds": 3600
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        }
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/graph.revise",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "graph.revise",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "base_revision": 0,
+        "criteria_version": 1,
+        "add_tasks": [
+          {
+            "client_ref": "A",
+            "objective": "计算样本均值",
+            "criteria": [
+              "输出 n、sum、mean 并提供输入引用"
+            ],
+            "priority": 50,
+            "deadline": null,
+            "max_attempts": 2,
+            "iteration": 0,
+            "supersedes_id": null,
+            "assigned_agent_id": null,
+            "model_override_id": null,
+            "required_inputs": [
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "kind": "knowledge_version",
+                "version": 1
+              }
+            ],
+            "required_tool_ids": [],
+            "new_input_confirmed": false
+          },
+          {
+            "client_ref": "B",
+            "objective": "根据已验收的 A 生成摘要",
+            "criteria": [
+              "正文均值对应 A 的版本"
+            ],
+            "priority": 50,
+            "deadline": null,
+            "max_attempts": 2,
+            "iteration": 0,
+            "supersedes_id": null,
+            "assigned_agent_id": null,
+            "model_override_id": null,
+            "required_inputs": [],
+            "required_tool_ids": [],
+            "new_input_confirmed": false
+          }
+        ],
+        "remove_task_ids": [],
+        "add_edges": [
+          {
+            "from": {
+              "client_ref": "A"
+            },
+            "to": {
+              "client_ref": "B"
+            }
+          }
+        ],
+        "remove_edges": [],
+        "mappings": [
+          {
+            "criterion_key": "calculation",
+            "targets": [
+              {
+                "client_ref": "A"
+              }
+            ]
+          },
+          {
+            "criterion_key": "traceability",
+            "targets": [
+              {
+                "client_ref": "B"
+              }
+            ]
+          }
+        ],
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/graph.revise",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "graph.revise",
+      "expected_version": null,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "base_revision": 0,
+        "criteria_version": 1,
+        "add_tasks": [
+          {
+            "client_ref": "A",
+            "objective": "计算样本均值",
+            "criteria": [
+              "输出 n、sum、mean 并提供输入引用"
+            ],
+            "priority": 50,
+            "deadline": null,
+            "max_attempts": 2,
+            "iteration": 0,
+            "supersedes_id": null,
+            "assigned_agent_id": null,
+            "model_override_id": null,
+            "required_inputs": [
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "kind": "knowledge_version",
+                "version": 1
+              }
+            ],
+            "required_tool_ids": [],
+            "new_input_confirmed": false
+          },
+          {
+            "client_ref": "B",
+            "objective": "根据已验收的 A 生成摘要",
+            "criteria": [
+              "正文均值对应 A 的版本"
+            ],
+            "priority": 50,
+            "deadline": null,
+            "max_attempts": 2,
+            "iteration": 0,
+            "supersedes_id": null,
+            "assigned_agent_id": null,
+            "model_override_id": null,
+            "required_inputs": [],
+            "required_tool_ids": [],
+            "new_input_confirmed": false
+          }
+        ],
+        "remove_task_ids": [],
+        "add_edges": [
+          {
+            "from": {
+              "client_ref": "A"
+            },
+            "to": {
+              "client_ref": "B"
+            }
+          }
+        ],
+        "remove_edges": [],
+        "mappings": [
+          {
+            "criterion_key": "calculation",
+            "targets": [
+              {
+                "client_ref": "A"
+              }
+            ]
+          },
+          {
+            "criterion_key": "traceability",
+            "targets": [
+              {
+                "client_ref": "B"
+              }
+            ]
+          }
+        ],
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/task.control",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "task.control",
+      "expected_version": 1,
+      "payload": {
+        "task_id": "00000000-0000-4000-8000-000000000002",
+        "action": "block",
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/task.control",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "task.control",
+      "expected_version": null,
+      "payload": {
+        "task_id": "00000000-0000-4000-8000-000000000002",
+        "action": "block",
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/message.send",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "message.send",
+      "expected_version": null,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "recipient_id": "00000000-0000-4000-8000-000000000005",
+        "channel": null,
+        "body": "已核验输入版本",
+        "refs": [],
+        "reply_to": null
+      }
+    }
+  },
+  {
+    "name": "reject/message.send",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "message.send",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "recipient_id": "00000000-0000-4000-8000-000000000005",
+        "channel": null,
+        "body": "已核验输入版本",
+        "refs": [],
+        "reply_to": null
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/knowledge.propose",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "knowledge.propose",
+      "expected_version": null,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "item_id": null,
+        "base_revision": 0,
+        "visibility": "project",
+        "body": "已核验输入版本",
+        "provenance": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kind": "artifact",
+            "version": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "reject/knowledge.propose",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "knowledge.propose",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "item_id": null,
+        "base_revision": 0,
+        "visibility": "project",
+        "body": "已核验输入版本",
+        "provenance": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kind": "artifact",
+            "version": 1
+          }
+        ]
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/knowledge.review",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "knowledge.review",
+      "expected_version": 1,
+      "payload": {
+        "version_id": "00000000-0000-4000-8000-000000000001",
+        "verdict": "accepted",
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/knowledge.review",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "knowledge.review",
+      "expected_version": null,
+      "payload": {
+        "version_id": "00000000-0000-4000-8000-000000000001",
+        "verdict": "accepted",
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/review.submit",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "review.submit",
+      "expected_version": 1,
+      "payload": {
+        "review_id": "00000000-0000-4000-8000-000000000011",
+        "task_id": "00000000-0000-4000-8000-000000000002",
+        "target_run_id": "00000000-0000-4000-8000-000000000003",
+        "snapshot_id": "00000000-0000-4000-8000-000000000010",
+        "criteria_version": 1,
+        "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "verdict": "pass",
+        "evidence": [
+          {
+            "kind": "artifact",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "reason": "复现核验",
+        "checks": [
+          {
+            "key": "calculation",
+            "evidence": [
+              {
+                "kind": "artifact",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "version": 1,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "reject/review.submit",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "review.submit",
+      "expected_version": null,
+      "payload": {
+        "review_id": "00000000-0000-4000-8000-000000000011",
+        "task_id": "00000000-0000-4000-8000-000000000002",
+        "target_run_id": "00000000-0000-4000-8000-000000000003",
+        "snapshot_id": "00000000-0000-4000-8000-000000000010",
+        "criteria_version": 1,
+        "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "verdict": "pass",
+        "evidence": [
+          {
+            "kind": "artifact",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "reason": "复现核验",
+        "checks": [
+          {
+            "key": "calculation",
+            "evidence": [
+              {
+                "kind": "artifact",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "version": 1,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/approval.resolve",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "approval.resolve",
+      "expected_version": 1,
+      "payload": {
+        "approval_id": "00000000-0000-4000-8000-000000000014",
+        "action_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "verdict": "approved"
+      }
+    }
+  },
+  {
+    "name": "reject/approval.resolve",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "approval.resolve",
+      "expected_version": null,
+      "payload": {
+        "approval_id": "00000000-0000-4000-8000-000000000014",
+        "action_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "verdict": "approved"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/system.pause",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "system.pause",
+      "expected_version": 1,
+      "payload": {
+        "paused": true,
+        "reason": "暂停所有新派发"
+      }
+    }
+  },
+  {
+    "name": "reject/system.pause",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "system.pause",
+      "expected_version": null,
+      "payload": {
+        "paused": false,
+        "reason": "暂停所有新派发"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/run.reconcile",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "run.reconcile",
+      "expected_version": 1,
+      "payload": {
+        "case_id": "00000000-0000-4000-8000-000000000001",
+        "run_id": "00000000-0000-4000-8000-000000000003",
+        "items": [
+          {
+            "intent_id": "00000000-0000-4000-8000-000000000001",
+            "attempt_id": "00000000-0000-4000-8000-000000000001",
+            "expected_version": 1,
+            "outcome": "effect_confirmed",
+            "evidence": [
+              {
+                "kind": "receipt",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "version": 1,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ],
+            "reason": "复现核验"
+          }
+        ],
+        "request_reapproval": []
+      }
+    }
+  },
+  {
+    "name": "reject/run.reconcile",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "run.reconcile",
+      "expected_version": null,
+      "payload": {
+        "case_id": "00000000-0000-4000-8000-000000000001",
+        "run_id": "00000000-0000-4000-8000-000000000003",
+        "items": [
+          {
+            "intent_id": "00000000-0000-4000-8000-000000000001",
+            "attempt_id": "00000000-0000-4000-8000-000000000001",
+            "expected_version": 1,
+            "outcome": "effect_confirmed",
+            "evidence": [
+              {
+                "kind": "receipt",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "version": 1,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              }
+            ],
+            "reason": "复现核验"
+          }
+        ],
+        "request_reapproval": []
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/capability.configure",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "capability.configure",
+      "expected_version": null,
+      "payload": {
+        "capability_id": null,
+        "alias": "fake",
+        "kind": "runtime",
+        "config_ref": "fixture.local",
+        "enabled": true,
+        "mode": "simulated"
+      }
+    }
+  },
+  {
+    "name": "reject/capability.configure",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "capability.configure",
+      "expected_version": 1,
+      "payload": {
+        "capability_id": null,
+        "alias": "fake",
+        "kind": "runtime",
+        "config_ref": "fixture.local",
+        "enabled": true,
+        "mode": "simulated"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/budget.configure",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "budget.configure",
+      "expected_version": null,
+      "payload": {
+        "account_id": null,
+        "scope": {
+          "kind": "project",
+          "id": "00000000-0000-4000-8000-000000000006"
+        },
+        "unit": "calls",
+        "mode": "simulated",
+        "limit_amount": 10,
+        "parent_id": null
+      }
+    }
+  },
+  {
+    "name": "reject/budget.configure",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "budget.configure",
+      "expected_version": 1,
+      "payload": {
+        "account_id": null,
+        "scope": {
+          "kind": "project",
+          "id": "00000000-0000-4000-8000-000000000006"
+        },
+        "unit": "calls",
+        "mode": "simulated",
+        "limit_amount": 10,
+        "parent_id": null
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/grant.configure",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "grant.configure",
+      "expected_version": null,
+      "payload": {
+        "action": "grant",
+        "grant_id": null,
+        "principal_id": "00000000-0000-4000-8000-000000000001",
+        "scope": {
+          "kind": "project",
+          "id": "00000000-0000-4000-8000-000000000006"
+        },
+        "capability_id": "00000000-0000-4000-8000-000000000018",
+        "actions": [
+          "agent.create"
+        ],
+        "expires_at": null
+      }
+    }
+  },
+  {
+    "name": "reject/grant.configure",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "grant.configure",
+      "expected_version": 1,
+      "payload": {
+        "action": "grant",
+        "grant_id": null,
+        "principal_id": "00000000-0000-4000-8000-000000000001",
+        "scope": {
+          "kind": "project",
+          "id": "00000000-0000-4000-8000-000000000006"
+        },
+        "capability_id": "00000000-0000-4000-8000-000000000018",
+        "actions": [
+          "agent.create"
+        ],
+        "expires_at": null
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/schedule.create",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "schedule.create",
+      "expected_version": null,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "cron": "0 10 * * *",
+        "timezone": "Asia/Shanghai",
+        "misfire_policy": "skip",
+        "template_task_id": "00000000-0000-4000-8000-000000000001",
+        "template_version": 1,
+        "enabled": true
+      }
+    }
+  },
+  {
+    "name": "reject/schedule.create",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "schedule.create",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "cron": "0 10 * * *",
+        "timezone": "Asia/Shanghai",
+        "misfire_policy": "skip",
+        "template_task_id": "00000000-0000-4000-8000-000000000001",
+        "template_version": 1,
+        "enabled": true
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/mission.revise",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "mission.revise",
+      "expected_version": 1,
+      "payload": {
+        "mission_id": "00000000-0000-4000-8000-000000000007",
+        "objective": "计算样本均值",
+        "acceptance": [
+          {
+            "key": "calculation",
+            "text": "计算和证据一致"
+          }
+        ],
+        "deadline": null,
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/mission.revise",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "mission.revise",
+      "expected_version": null,
+      "payload": {
+        "mission_id": "00000000-0000-4000-8000-000000000007",
+        "objective": "计算样本均值",
+        "acceptance": [
+          {
+            "key": "calculation",
+            "text": "计算和证据一致"
+          }
+        ],
+        "deadline": null,
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/project.revise",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "project.revise",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "name": "科研复现",
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/project.revise",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "project.revise",
+      "expected_version": null,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "name": "科研复现",
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/scope.steward",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "scope.steward",
+      "expected_version": 1,
+      "payload": {
+        "kind": "space",
+        "scope_id": "00000000-0000-4000-8000-000000000001",
+        "agent_id": null
+      }
+    }
+  },
+  {
+    "name": "reject/scope.steward",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "scope.steward",
+      "expected_version": null,
+      "payload": {
+        "kind": "space",
+        "scope_id": "00000000-0000-4000-8000-000000000001",
+        "agent_id": null
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/worker.register",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "worker.register",
+      "expected_version": null,
+      "payload": {
+        "name": "科研复现",
+        "project_ids": [
+          "00000000-0000-4000-8000-000000000006"
+        ],
+        "runtime_ids": [
+          "00000000-0000-4000-8000-000000000008"
+        ],
+        "expires_at": "2026-12-26T02:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "reject/worker.register",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "worker.register",
+      "expected_version": 1,
+      "payload": {
+        "name": "科研复现",
+        "project_ids": [
+          "00000000-0000-4000-8000-000000000006"
+        ],
+        "runtime_ids": [
+          "00000000-0000-4000-8000-000000000008"
+        ],
+        "expires_at": "2026-12-26T02:00:00Z"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/worker.revoke",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "worker.revoke",
+      "expected_version": 1,
+      "payload": {
+        "worker_id": "00000000-0000-4000-8000-000000000004",
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/worker.revoke",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "worker.revoke",
+      "expected_version": null,
+      "payload": {
+        "worker_id": "00000000-0000-4000-8000-000000000004",
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/task.delegate",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "task.delegate",
+      "expected_version": 1,
+      "payload": {
+        "parent_task_id": "00000000-0000-4000-8000-000000000019",
+        "base_revision": 1,
+        "criteria_version": 1,
+        "child_spec": {
+          "client_ref": "C",
+          "objective": "计算样本均值",
+          "criteria": [
+            "输出 n、sum、mean 并提供输入引用"
+          ],
+          "priority": 50,
+          "deadline": null,
+          "max_attempts": 2,
+          "iteration": 0,
+          "supersedes_id": null,
+          "assigned_agent_id": "00000000-0000-4000-8000-000000000005",
+          "model_override_id": null,
+          "required_inputs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000024",
+              "kind": "knowledge_version",
+              "version": 1
+            }
+          ],
+          "required_tool_ids": [],
+          "new_input_confirmed": false
+        },
+        "resume_spec": {
+          "client_ref": "P2",
+          "objective": "计算样本均值",
+          "criteria": [
+            "输出 n、sum、mean 并提供输入引用"
+          ],
+          "priority": 50,
+          "deadline": null,
+          "max_attempts": 2,
+          "iteration": 0,
+          "supersedes_id": "00000000-0000-4000-8000-000000000019",
+          "assigned_agent_id": null,
+          "model_override_id": null,
+          "required_inputs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000024",
+              "kind": "knowledge_version",
+              "version": 1
+            }
+          ],
+          "required_tool_ids": [],
+          "new_input_confirmed": false
+        },
+        "assignment": "00000000-0000-4000-8000-000000000005",
+        "allocations": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/task.delegate",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "task.delegate",
+      "expected_version": null,
+      "payload": {
+        "parent_task_id": "00000000-0000-4000-8000-000000000019",
+        "base_revision": 1,
+        "criteria_version": 1,
+        "child_spec": {
+          "client_ref": "C",
+          "objective": "计算样本均值",
+          "criteria": [
+            "输出 n、sum、mean 并提供输入引用"
+          ],
+          "priority": 50,
+          "deadline": null,
+          "max_attempts": 2,
+          "iteration": 0,
+          "supersedes_id": null,
+          "assigned_agent_id": "00000000-0000-4000-8000-000000000005",
+          "model_override_id": null,
+          "required_inputs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000024",
+              "kind": "knowledge_version",
+              "version": 1
+            }
+          ],
+          "required_tool_ids": [],
+          "new_input_confirmed": false
+        },
+        "resume_spec": {
+          "client_ref": "P2",
+          "objective": "计算样本均值",
+          "criteria": [
+            "输出 n、sum、mean 并提供输入引用"
+          ],
+          "priority": 50,
+          "deadline": null,
+          "max_attempts": 2,
+          "iteration": 0,
+          "supersedes_id": "00000000-0000-4000-8000-000000000019",
+          "assigned_agent_id": null,
+          "model_override_id": null,
+          "required_inputs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000024",
+              "kind": "knowledge_version",
+              "version": 1
+            }
+          ],
+          "required_tool_ids": [],
+          "new_input_confirmed": false
+        },
+        "assignment": "00000000-0000-4000-8000-000000000005",
+        "allocations": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/knowledge.share",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "knowledge.share",
+      "expected_version": 1,
+      "payload": {
+        "version_id": "00000000-0000-4000-8000-000000000001",
+        "target_project_id": "00000000-0000-4000-8000-000000000001",
+        "action": "share",
+        "expires_at": null,
+        "purpose": "校对结果"
+      }
+    }
+  },
+  {
+    "name": "reject/knowledge.share",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "knowledge.share",
+      "expected_version": null,
+      "payload": {
+        "version_id": "00000000-0000-4000-8000-000000000001",
+        "target_project_id": "00000000-0000-4000-8000-000000000001",
+        "action": "share",
+        "expires_at": null,
+        "purpose": "校对结果"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/budget.reconcile",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "budget.reconcile",
+      "expected_version": 1,
+      "payload": {
+        "reservation_id": "00000000-0000-4000-8000-000000000001",
+        "detail_id": "00000000-0000-4000-8000-000000000001",
+        "unit": "micro_usd",
+        "outcome": "actual",
+        "amount": 5,
+        "evidence": [
+          {
+            "kind": "artifact",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/budget.reconcile",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "budget.reconcile",
+      "expected_version": null,
+      "payload": {
+        "reservation_id": "00000000-0000-4000-8000-000000000001",
+        "detail_id": "00000000-0000-4000-8000-000000000001",
+        "unit": "micro_usd",
+        "outcome": "actual",
+        "amount": 5,
+        "evidence": [
+          {
+            "kind": "artifact",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          }
+        ],
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/approval.revoke",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "approval.revoke",
+      "expected_version": 1,
+      "payload": {
+        "approval_id": "00000000-0000-4000-8000-000000000014",
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/approval.revoke",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "approval.revoke",
+      "expected_version": null,
+      "payload": {
+        "approval_id": "00000000-0000-4000-8000-000000000014",
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/schedule.revise",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "schedule.revise",
+      "expected_version": 1,
+      "payload": {
+        "schedule_id": "00000000-0000-4000-8000-000000000001",
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "cron": "0 10 * * *",
+        "timezone": "Asia/Shanghai",
+        "misfire_policy": "skip",
+        "template_task_id": "00000000-0000-4000-8000-000000000001",
+        "template_version": 1,
+        "enabled": true
+      }
+    }
+  },
+  {
+    "name": "reject/schedule.revise",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "schedule.revise",
+      "expected_version": null,
+      "payload": {
+        "schedule_id": "00000000-0000-4000-8000-000000000001",
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "cron": "0 10 * * *",
+        "timezone": "Asia/Shanghai",
+        "misfire_policy": "skip",
+        "template_task_id": "00000000-0000-4000-8000-000000000001",
+        "template_version": 1,
+        "enabled": true
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "accept/schedule.state",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "schedule.state",
+      "expected_version": 1,
+      "payload": {
+        "schedule_id": "00000000-0000-4000-8000-000000000001",
+        "enabled": true,
+        "reason": "复现核验"
+      }
+    }
+  },
+  {
+    "name": "reject/schedule.state",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "schedule.state",
+      "expected_version": null,
+      "payload": {
+        "schedule_id": "00000000-0000-4000-8000-000000000001",
+        "enabled": true,
+        "reason": "复现核验"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/Ref",
+    "definition": "Ref",
+    "valid": true,
+    "data": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "kind": "artifact",
+      "version": 1
+    }
+  },
+  {
+    "name": "type/Usage",
+    "definition": "Usage",
+    "valid": true,
+    "data": {
+      "unit": "micro_usd",
+      "amount": null
+    }
+  },
+  {
+    "name": "type/Limits",
+    "definition": "Limits",
+    "valid": true,
+    "data": {
+      "max_iterations": 1,
+      "max_attempts": 1,
+      "max_concurrency": 1,
+      "timeout_seconds": 1,
+      "max_children": 0,
+      "max_depth": 0,
+      "can_spawn": true,
+      "max_nodes": 1,
+      "max_resume_segments": 1,
+      "max_auto_seconds": 1
+    }
+  },
+  {
+    "name": "type/AgentSpec",
+    "definition": "AgentSpec",
+    "valid": true,
+    "data": {
+      "name": "科研复现",
+      "role": "researcher",
+      "objective": "计算样本均值",
+      "kind": "persistent",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "fallback_model_ids": [],
+      "skill_ids": [],
+      "tool_ids": [],
+      "context_scope_ids": [],
+      "policy_id": "00000000-0000-4000-8000-000000000009",
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "instructions": "仅处理当前项目",
+      "ttl_seconds": null
+    }
+  },
+  {
+    "name": "type/AgentState",
+    "definition": "AgentState",
+    "valid": true,
+    "data": "provisioning"
+  },
+  {
+    "name": "type/TaskState",
+    "definition": "TaskState",
+    "valid": true,
+    "data": "pending"
+  },
+  {
+    "name": "type/RunState",
+    "definition": "RunState",
+    "valid": true,
+    "data": "queued"
+  },
+  {
+    "name": "type/ScopeState",
+    "definition": "ScopeState",
+    "valid": true,
+    "data": "active"
+  },
+  {
+    "name": "type/SpaceCreate",
+    "definition": "SpaceCreate",
+    "valid": true,
+    "data": {
+      "name": "科研复现"
+    }
+  },
+  {
+    "name": "type/MissionCreate",
+    "definition": "MissionCreate",
+    "valid": true,
+    "data": {
+      "space_id": "00000000-0000-4000-8000-000000000001",
+      "objective": "计算样本均值",
+      "acceptance": [
+        {
+          "key": "calculation",
+          "text": "计算和证据一致"
+        },
+        {
+          "key": "traceability",
+          "text": "报告可追溯"
+        }
+      ],
+      "first_project": {
+        "name": "科研复现"
+      },
+      "deadline": null
+    }
+  },
+  {
+    "name": "type/ProjectCreate",
+    "definition": "ProjectCreate",
+    "valid": true,
+    "data": {
+      "mission_id": "00000000-0000-4000-8000-000000000007",
+      "name": "科研复现"
+    }
+  },
+  {
+    "name": "type/EntityState",
+    "definition": "EntityState",
+    "valid": true,
+    "data": {
+      "resource": {
+        "kind": "space",
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "state": "active"
+    }
+  },
+  {
+    "name": "type/TeamCreate",
+    "definition": "TeamCreate",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "name": "科研复现"
+    }
+  },
+  {
+    "name": "type/TeamMember",
+    "definition": "TeamMember",
+    "valid": true,
+    "data": {
+      "team_id": "00000000-0000-4000-8000-000000000012",
+      "agent_id": "00000000-0000-4000-8000-000000000005",
+      "role": "researcher",
+      "action": "add"
+    }
+  },
+  {
+    "name": "type/AgentCreate",
+    "definition": "AgentCreate",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "spec": {
+        "name": "科研复现",
+        "role": "researcher",
+        "objective": "计算样本均值",
+        "kind": "persistent",
+        "runtime_id": "00000000-0000-4000-8000-000000000008",
+        "model_id": null,
+        "fallback_model_ids": [],
+        "skill_ids": [],
+        "tool_ids": [],
+        "context_scope_ids": [],
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "limits": {
+          "max_iterations": 3,
+          "max_attempts": 2,
+          "max_concurrency": 1,
+          "timeout_seconds": 120,
+          "max_children": 2,
+          "max_depth": 2,
+          "can_spawn": true,
+          "max_nodes": 100,
+          "max_resume_segments": 8,
+          "max_auto_seconds": 3600
+        },
+        "instructions": "仅处理当前项目",
+        "ttl_seconds": null
+      },
+      "allocations": []
+    }
+  },
+  {
+    "name": "type/AgentRevise",
+    "definition": "AgentRevise",
+    "valid": true,
+    "data": {
+      "agent_id": "00000000-0000-4000-8000-000000000005",
+      "spec": {
+        "name": "科研复现",
+        "role": "researcher",
+        "objective": "计算样本均值",
+        "kind": "persistent",
+        "runtime_id": "00000000-0000-4000-8000-000000000008",
+        "model_id": null,
+        "fallback_model_ids": [],
+        "skill_ids": [],
+        "tool_ids": [],
+        "context_scope_ids": [],
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "limits": {
+          "max_iterations": 3,
+          "max_attempts": 2,
+          "max_concurrency": 1,
+          "timeout_seconds": 120,
+          "max_children": 2,
+          "max_depth": 2,
+          "can_spawn": true,
+          "max_nodes": 100,
+          "max_resume_segments": 8,
+          "max_auto_seconds": 3600
+        },
+        "instructions": "仅处理当前项目",
+        "ttl_seconds": null
+      }
+    }
+  },
+  {
+    "name": "type/TaskSpec",
+    "definition": "TaskSpec",
+    "valid": true,
+    "data": {
+      "client_ref": "A",
+      "objective": "计算样本均值",
+      "criteria": [
+        "输出 n、sum、mean 并提供输入引用"
+      ],
+      "priority": 50,
+      "deadline": null,
+      "max_attempts": 2,
+      "iteration": 0,
+      "supersedes_id": null,
+      "assigned_agent_id": null,
+      "model_override_id": null,
+      "required_inputs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000024",
+          "kind": "knowledge_version",
+          "version": 1
+        }
+      ],
+      "required_tool_ids": [],
+      "new_input_confirmed": false
+    }
+  },
+  {
+    "name": "type/Edge",
+    "definition": "Edge",
+    "valid": true,
+    "data": {
+      "from": {
+        "task_id": "00000000-0000-4000-8000-000000000002"
+      },
+      "to": {
+        "task_id": "00000000-0000-4000-8000-000000000002"
+      }
+    }
+  },
+  {
+    "name": "type/GraphRevise",
+    "definition": "GraphRevise",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "base_revision": 0,
+      "criteria_version": 1,
+      "add_tasks": [
+        {
+          "client_ref": "A",
+          "objective": "计算样本均值",
+          "criteria": [
+            "输出 n、sum、mean 并提供输入引用"
+          ],
+          "priority": 50,
+          "deadline": null,
+          "max_attempts": 2,
+          "iteration": 0,
+          "supersedes_id": null,
+          "assigned_agent_id": null,
+          "model_override_id": null,
+          "required_inputs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000024",
+              "kind": "knowledge_version",
+              "version": 1
+            }
+          ],
+          "required_tool_ids": [],
+          "new_input_confirmed": false
+        },
+        {
+          "client_ref": "B",
+          "objective": "根据已验收的 A 生成摘要",
+          "criteria": [
+            "正文均值对应 A 的版本"
+          ],
+          "priority": 50,
+          "deadline": null,
+          "max_attempts": 2,
+          "iteration": 0,
+          "supersedes_id": null,
+          "assigned_agent_id": null,
+          "model_override_id": null,
+          "required_inputs": [],
+          "required_tool_ids": [],
+          "new_input_confirmed": false
+        }
+      ],
+      "remove_task_ids": [],
+      "add_edges": [
+        {
+          "from": {
+            "client_ref": "A"
+          },
+          "to": {
+            "client_ref": "B"
+          }
+        }
+      ],
+      "remove_edges": [],
+      "mappings": [
+        {
+          "criterion_key": "calculation",
+          "targets": [
+            {
+              "client_ref": "A"
+            }
+          ]
+        },
+        {
+          "criterion_key": "traceability",
+          "targets": [
+            {
+              "client_ref": "B"
+            }
+          ]
+        }
+      ],
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/TaskControl",
+    "definition": "TaskControl",
+    "valid": true,
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "action": "block",
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/MessageSend",
+    "definition": "MessageSend",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "recipient_id": "00000000-0000-4000-8000-000000000005",
+      "channel": null,
+      "body": "已核验输入版本",
+      "refs": [],
+      "reply_to": null
+    }
+  },
+  {
+    "name": "type/KnowledgePropose",
+    "definition": "KnowledgePropose",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "item_id": null,
+      "base_revision": 0,
+      "visibility": "project",
+      "body": "已核验输入版本",
+      "provenance": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "artifact",
+          "version": 1
+        }
+      ]
+    }
+  },
+  {
+    "name": "type/KnowledgeReview",
+    "definition": "KnowledgeReview",
+    "valid": true,
+    "data": {
+      "version_id": "00000000-0000-4000-8000-000000000001",
+      "verdict": "accepted",
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/ReviewSubmit",
+    "definition": "ReviewSubmit",
+    "valid": true,
+    "data": {
+      "review_id": "00000000-0000-4000-8000-000000000011",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "target_run_id": "00000000-0000-4000-8000-000000000003",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "criteria_version": 1,
+      "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "verdict": "pass",
+      "evidence": [
+        {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reason": "复现核验",
+      "checks": [
+        {
+          "key": "calculation",
+          "evidence": [
+            {
+              "kind": "artifact",
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "name": "type/ApprovalResolve",
+    "definition": "ApprovalResolve",
+    "valid": true,
+    "data": {
+      "approval_id": "00000000-0000-4000-8000-000000000014",
+      "action_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "verdict": "approved"
+    }
+  },
+  {
+    "name": "type/SystemPause",
+    "definition": "SystemPause",
+    "valid": true,
+    "data": {
+      "paused": true,
+      "reason": "暂停所有新派发"
+    }
+  },
+  {
+    "name": "type/RunReconcile",
+    "definition": "RunReconcile",
+    "valid": true,
+    "data": {
+      "case_id": "00000000-0000-4000-8000-000000000001",
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "items": [
+        {
+          "intent_id": "00000000-0000-4000-8000-000000000001",
+          "attempt_id": "00000000-0000-4000-8000-000000000001",
+          "expected_version": 1,
+          "outcome": "effect_confirmed",
+          "evidence": [
+            {
+              "kind": "receipt",
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ],
+          "reason": "复现核验"
+        }
+      ],
+      "request_reapproval": []
+    }
+  },
+  {
+    "name": "type/CapabilityConfigure",
+    "definition": "CapabilityConfigure",
+    "valid": true,
+    "data": {
+      "capability_id": null,
+      "alias": "fake",
+      "kind": "runtime",
+      "config_ref": "fixture.local",
+      "enabled": true,
+      "mode": "simulated"
+    }
+  },
+  {
+    "name": "type/BudgetConfigure",
+    "definition": "BudgetConfigure",
+    "valid": true,
+    "data": {
+      "account_id": null,
+      "scope": {
+        "kind": "project",
+        "id": "00000000-0000-4000-8000-000000000006"
+      },
+      "unit": "calls",
+      "mode": "simulated",
+      "limit_amount": 10,
+      "parent_id": null
+    }
+  },
+  {
+    "name": "type/GrantConfigure",
+    "definition": "GrantConfigure",
+    "valid": true,
+    "data": {
+      "action": "grant",
+      "grant_id": null,
+      "principal_id": "00000000-0000-4000-8000-000000000001",
+      "scope": {
+        "kind": "project",
+        "id": "00000000-0000-4000-8000-000000000006"
+      },
+      "capability_id": "00000000-0000-4000-8000-000000000018",
+      "actions": [
+        "agent.create"
+      ],
+      "expires_at": null
+    }
+  },
+  {
+    "name": "type/ScheduleCreate",
+    "definition": "ScheduleCreate",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "cron": "0 10 * * *",
+      "timezone": "Asia/Shanghai",
+      "misfire_policy": "skip",
+      "template_task_id": "00000000-0000-4000-8000-000000000001",
+      "template_version": 1,
+      "enabled": true
+    }
+  },
+  {
+    "name": "type/CommandResult",
+    "definition": "CommandResult",
+    "valid": true,
+    "data": {
+      "command_id": "00000000-0000-4000-8000-000000000001",
+      "resource": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "kind": "owner",
+        "version": 1
+      },
+      "version": 1,
+      "changed_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "owner",
+          "version": 1
+        }
+      ],
+      "id_map": {},
+      "cursor": 0,
+      "refresh_required": true
+    }
+  },
+  {
+    "name": "type/Preview",
+    "definition": "Preview",
+    "valid": true,
+    "data": {
+      "valid": true,
+      "issues": [],
+      "affected": [],
+      "requires_approval": true
+    }
+  },
+  {
+    "name": "type/Error",
+    "definition": "Error",
+    "valid": true,
+    "data": {
+      "code": "BAD_REQUEST",
+      "message": "fixture",
+      "trace_id": "00000000-0000-4000-8000-000000000016",
+      "retryable": true,
+      "issues": [],
+      "current_version": null
+    }
+  },
+  {
+    "name": "type/ResourcePage",
+    "definition": "ResourcePage",
+    "valid": true,
+    "data": {
+      "items": [],
+      "next_cursor": null
+    }
+  },
+  {
+    "name": "type/SnapshotView",
+    "definition": "SnapshotView",
+    "valid": true,
+    "data": {
+      "view_id": "00000000-0000-4000-8000-000000000001",
+      "as_of_cursor": 0,
+      "scope": {
+        "kind": "global",
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "resources": [],
+      "next_cursor": null,
+      "coverage": "complete"
+    }
+  },
+  {
+    "name": "type/EventPayload",
+    "definition": "EventPayload",
+    "valid": true,
+    "data": {
+      "version": 1,
+      "state": null,
+      "reason": null,
+      "refs": []
+    }
+  },
+  {
+    "name": "type/Event",
+    "definition": "Event",
+    "valid": true,
+    "data": {
+      "event_id": "00000000-0000-4000-8000-000000000015",
+      "seq": 1,
+      "schema_version": 2,
+      "type": "task.changed",
+      "ts": "2026-12-26T02:00:00Z",
+      "actor": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "kind": "owner",
+        "version": 1
+      },
+      "subject": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "kind": "task",
+        "version": 1
+      },
+      "scope_id": null,
+      "trace_id": "00000000-0000-4000-8000-000000000016",
+      "causation_id": null,
+      "payload": {
+        "version": 1,
+        "state": null,
+        "reason": null,
+        "refs": []
+      }
+    }
+  },
+  {
+    "name": "type/Claim",
+    "definition": "Claim",
+    "valid": true,
+    "data": {
+      "runtime_ids": [
+        "00000000-0000-4000-8000-000000000008"
+      ]
+    }
+  },
+  {
+    "name": "type/RunLease",
+    "definition": "RunLease",
+    "valid": true,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": "00000000-0000-4000-8000-000000000005",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "spec_id": "00000000-0000-4000-8000-000000000021",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "graph_revision": 1,
+      "criteria_version": 1,
+      "policy_version": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000001",
+      "fence": 1,
+      "lease_until": "2026-12-26T02:00:00Z",
+      "objective": "计算样本均值",
+      "criteria": [
+        "fixture"
+      ],
+      "tool_ids": [],
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "actions": [],
+      "project_version": 1,
+      "task_version": 1,
+      "required_inputs": [],
+      "required_tool_ids": [],
+      "graph": null,
+      "segment_kind": "work",
+      "dispatch_intent_id": null,
+      "recovery_point_id": null,
+      "binding": {
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 3,
+            "max_attempts": 2,
+            "max_concurrency": 1,
+            "timeout_seconds": 120,
+            "max_children": 2,
+            "max_depth": 2,
+            "can_spawn": true,
+            "max_nodes": 100,
+            "max_resume_segments": 8,
+            "max_auto_seconds": 3600
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        },
+        "agent_spec_revision": 1,
+        "runtime_revision": 1,
+        "model_revision": null,
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "skill_revisions": [],
+        "tool_bindings": [],
+        "cost_caps": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "checkpoint_refs": []
+      }
+    }
+  },
+  {
+    "name": "type/ClaimResult",
+    "definition": "ClaimResult",
+    "valid": true,
+    "data": {
+      "lease": {
+        "claim_id": "00000000-0000-4000-8000-000000000020",
+        "run_id": "00000000-0000-4000-8000-000000000003",
+        "fence": 1,
+        "lease_until": "2026-12-26T02:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "type/Heartbeat",
+    "definition": "Heartbeat",
+    "valid": true,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 1
+    }
+  },
+  {
+    "name": "type/HeartbeatResult",
+    "definition": "HeartbeatResult",
+    "valid": true,
+    "data": {
+      "lease_until": null,
+      "stop": true,
+      "reason": null
+    }
+  },
+  {
+    "name": "type/RunResult",
+    "definition": "RunResult",
+    "valid": true,
+    "data": {
+      "status": "succeeded",
+      "output_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "artifact",
+          "version": 1
+        }
+      ],
+      "usage": [
+        {
+          "unit": "calls",
+          "amount": 1
+        }
+      ],
+      "error_code": null
+    }
+  },
+  {
+    "name": "type/Finish",
+    "definition": "Finish",
+    "valid": true,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 1,
+      "result": {
+        "status": "succeeded",
+        "output_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kind": "artifact",
+            "version": 1
+          }
+        ],
+        "usage": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "error_code": null
+      }
+    }
+  },
+  {
+    "name": "type/Effect",
+    "definition": "Effect",
+    "valid": true,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 1,
+      "slot": "report",
+      "action": {
+        "mode": "simulated",
+        "tool_id": "00000000-0000-4000-8000-000000000017",
+        "tool_revision": 1,
+        "target": {
+          "namespace": "local-simulator",
+          "slot": "report"
+        },
+        "params": {
+          "artifact_version": {
+            "kind": "artifact",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "copies": 1
+        }
+      }
+    }
+  },
+  {
+    "name": "type/ArtifactUpload",
+    "definition": "ArtifactUpload",
+    "valid": true,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 1,
+      "mime": "text/plain",
+      "data_base64": "YQ=="
+    }
+  },
+  {
+    "name": "type/ArtifactRef",
+    "definition": "ArtifactRef",
+    "valid": true,
+    "data": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 0,
+      "mime": "text/plain",
+      "version": 1
+    }
+  },
+  {
+    "name": "type/ContextBundle",
+    "definition": "ContextBundle",
+    "valid": true,
+    "data": {
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "graph_revision": 1,
+      "refs": [],
+      "rendered_text": "输入 x 已获准。",
+      "token_limit": 1024,
+      "coverage": "complete",
+      "coverage_reason": null,
+      "graph_refs": [],
+      "team_refs": [],
+      "actions": [],
+      "allowed_actions": [],
+      "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "input_evidence": []
+    }
+  },
+  {
+    "name": "type/MoneyCap",
+    "definition": "MoneyCap",
+    "valid": true,
+    "data": {
+      "unit": "micro_usd",
+      "amount": 0
+    }
+  },
+  {
+    "name": "type/Scope",
+    "definition": "Scope",
+    "valid": true,
+    "data": {
+      "kind": "global",
+      "id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "name": "type/Evidence",
+    "definition": "Evidence",
+    "valid": true,
+    "data": {
+      "kind": "artifact",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "type/Criterion",
+    "definition": "Criterion",
+    "valid": true,
+    "data": {
+      "key": "calculation",
+      "text": "计算和证据一致"
+    }
+  },
+  {
+    "name": "type/MissionRevise",
+    "definition": "MissionRevise",
+    "valid": true,
+    "data": {
+      "mission_id": "00000000-0000-4000-8000-000000000007",
+      "objective": "计算样本均值",
+      "acceptance": [
+        {
+          "key": "calculation",
+          "text": "计算和证据一致"
+        }
+      ],
+      "deadline": null,
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/ProjectRevise",
+    "definition": "ProjectRevise",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "name": "科研复现",
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/ScopeSteward",
+    "definition": "ScopeSteward",
+    "valid": true,
+    "data": {
+      "kind": "space",
+      "scope_id": "00000000-0000-4000-8000-000000000001",
+      "agent_id": null
+    }
+  },
+  {
+    "name": "type/NodeRef",
+    "definition": "NodeRef",
+    "valid": true,
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002"
+    }
+  },
+  {
+    "name": "type/Mapping",
+    "definition": "Mapping",
+    "valid": true,
+    "data": {
+      "criterion_key": "calculation",
+      "targets": [
+        {
+          "task_id": "00000000-0000-4000-8000-000000000002"
+        }
+      ]
+    }
+  },
+  {
+    "name": "type/TaskDelegate",
+    "definition": "TaskDelegate",
+    "valid": true,
+    "data": {
+      "parent_task_id": "00000000-0000-4000-8000-000000000019",
+      "base_revision": 1,
+      "criteria_version": 1,
+      "child_spec": {
+        "client_ref": "C",
+        "objective": "计算样本均值",
+        "criteria": [
+          "输出 n、sum、mean 并提供输入引用"
+        ],
+        "priority": 50,
+        "deadline": null,
+        "max_attempts": 2,
+        "iteration": 0,
+        "supersedes_id": null,
+        "assigned_agent_id": "00000000-0000-4000-8000-000000000005",
+        "model_override_id": null,
+        "required_inputs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000024",
+            "kind": "knowledge_version",
+            "version": 1
+          }
+        ],
+        "required_tool_ids": [],
+        "new_input_confirmed": false
+      },
+      "resume_spec": {
+        "client_ref": "P2",
+        "objective": "计算样本均值",
+        "criteria": [
+          "输出 n、sum、mean 并提供输入引用"
+        ],
+        "priority": 50,
+        "deadline": null,
+        "max_attempts": 2,
+        "iteration": 0,
+        "supersedes_id": "00000000-0000-4000-8000-000000000019",
+        "assigned_agent_id": null,
+        "model_override_id": null,
+        "required_inputs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000024",
+            "kind": "knowledge_version",
+            "version": 1
+          }
+        ],
+        "required_tool_ids": [],
+        "new_input_confirmed": false
+      },
+      "assignment": "00000000-0000-4000-8000-000000000005",
+      "allocations": [
+        {
+          "unit": "calls",
+          "amount": 1
+        }
+      ],
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/KnowledgeShare",
+    "definition": "KnowledgeShare",
+    "valid": true,
+    "data": {
+      "version_id": "00000000-0000-4000-8000-000000000001",
+      "target_project_id": "00000000-0000-4000-8000-000000000001",
+      "action": "share",
+      "expires_at": null,
+      "purpose": "校对结果"
+    }
+  },
+  {
+    "name": "type/ApprovalRevoke",
+    "definition": "ApprovalRevoke",
+    "valid": true,
+    "data": {
+      "approval_id": "00000000-0000-4000-8000-000000000014",
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/ReconcileItem",
+    "definition": "ReconcileItem",
+    "valid": true,
+    "data": {
+      "intent_id": "00000000-0000-4000-8000-000000000001",
+      "attempt_id": "00000000-0000-4000-8000-000000000001",
+      "expected_version": 1,
+      "outcome": "effect_confirmed",
+      "evidence": [
+        {
+          "kind": "receipt",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/BudgetReconcile",
+    "definition": "BudgetReconcile",
+    "valid": true,
+    "data": {
+      "reservation_id": "00000000-0000-4000-8000-000000000001",
+      "detail_id": "00000000-0000-4000-8000-000000000001",
+      "unit": "micro_usd",
+      "outcome": "actual",
+      "amount": 5,
+      "evidence": [
+        {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/WorkerRegister",
+    "definition": "WorkerRegister",
+    "valid": true,
+    "data": {
+      "name": "科研复现",
+      "project_ids": [
+        "00000000-0000-4000-8000-000000000006"
+      ],
+      "runtime_ids": [
+        "00000000-0000-4000-8000-000000000008"
+      ],
+      "expires_at": "2026-12-26T02:00:00Z"
+    }
+  },
+  {
+    "name": "type/WorkerRevoke",
+    "definition": "WorkerRevoke",
+    "valid": true,
+    "data": {
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/ScheduleRevise",
+    "definition": "ScheduleRevise",
+    "valid": true,
+    "data": {
+      "schedule_id": "00000000-0000-4000-8000-000000000001",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "cron": "0 10 * * *",
+      "timezone": "Asia/Shanghai",
+      "misfire_policy": "skip",
+      "template_task_id": "00000000-0000-4000-8000-000000000001",
+      "template_version": 1,
+      "enabled": true
+    }
+  },
+  {
+    "name": "type/ScheduleState",
+    "definition": "ScheduleState",
+    "valid": true,
+    "data": {
+      "schedule_id": "00000000-0000-4000-8000-000000000001",
+      "enabled": true,
+      "reason": "复现核验"
+    }
+  },
+  {
+    "name": "type/Issue",
+    "definition": "Issue",
+    "valid": true,
+    "data": {
+      "pointer": "fixture",
+      "rule": "fixture",
+      "message": "fixture"
+    }
+  },
+  {
+    "name": "type/WorkerCredential",
+    "definition": "WorkerCredential",
+    "valid": true,
+    "data": {
+      "worker_token": "dummy-test-token-for-schema-only-0000000",
+      "expires_at": "2026-12-26T02:00:00Z"
+    }
+  },
+  {
+    "name": "type/Bootstrap",
+    "definition": "Bootstrap",
+    "valid": true,
+    "data": {
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "bootstrap_token": "dummy-test-token-for-schema-only-0000000"
+    }
+  },
+  {
+    "name": "type/Exchange",
+    "definition": "Exchange",
+    "valid": true,
+    "data": {
+      "claim_id": "00000000-0000-4000-8000-000000000001"
+    }
+  },
+  {
+    "name": "type/RunCredential",
+    "definition": "RunCredential",
+    "valid": true,
+    "data": {
+      "run_token": "dummy-test-token-for-schema-only-0000000",
+      "expires_at": "2026-12-26T02:00:00Z",
+      "allowed_actions": [],
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 1
+    }
+  },
+  {
+    "name": "type/Receipt",
+    "definition": "Receipt",
+    "valid": true,
+    "data": {
+      "command_id": "00000000-0000-4000-8000-000000000001",
+      "status": "committed",
+      "cursor": 0
+    }
+  },
+  {
+    "name": "type/ActionStatus",
+    "definition": "ActionStatus",
+    "valid": true,
+    "data": {
+      "intent_id": "00000000-0000-4000-8000-000000000001",
+      "slot": "report",
+      "state": "proposed",
+      "approval_id": null,
+      "receipt": null
+    }
+  },
+  {
+    "name": "type/ArtifactBytes",
+    "definition": "ArtifactBytes",
+    "valid": true,
+    "data": "YQ=="
+  },
+  {
+    "name": "type/ArtifactImport",
+    "definition": "ArtifactImport",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "mime": "text/csv",
+      "data_base64": "eAoyCjQKNgo4Cg==",
+      "source": "v1.csv"
+    }
+  },
+  {
+    "name": "type/SimulatedAction",
+    "definition": "SimulatedAction",
+    "valid": true,
+    "data": {
+      "mode": "simulated",
+      "tool_id": "00000000-0000-4000-8000-000000000017",
+      "tool_revision": 1,
+      "target": {
+        "namespace": "local-simulator",
+        "slot": "report"
+      },
+      "params": {
+        "artifact_version": {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "copies": 1
+      }
+    }
+  },
+  {
+    "name": "type/LiveAction",
+    "definition": "LiveAction",
+    "valid": true,
+    "data": {
+      "mode": "live",
+      "tool_id": "00000000-0000-4000-8000-000000000017",
+      "tool_revision": 1,
+      "target": {
+        "account_id": "00000000-0000-4000-8000-000000000001",
+        "destination": "fixture"
+      },
+      "params_schema_id": "00000000-0000-4000-8000-000000000001",
+      "params": {}
+    }
+  },
+  {
+    "name": "type/Action",
+    "definition": "Action",
+    "valid": true,
+    "data": {
+      "mode": "simulated",
+      "tool_id": "00000000-0000-4000-8000-000000000017",
+      "tool_revision": 1,
+      "target": {
+        "namespace": "local-simulator",
+        "slot": "report"
+      },
+      "params": {
+        "artifact_version": {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "copies": 1
+      }
+    }
+  },
+  {
+    "name": "type/ApprovalObject",
+    "definition": "ApprovalObject",
+    "valid": true,
+    "data": {
+      "schema_version": 1,
+      "intent_id": "00000000-0000-4000-8000-000000000001",
+      "scope": {
+        "kind": "global",
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "purpose": "校对结果",
+      "action": {
+        "mode": "simulated",
+        "tool_id": "00000000-0000-4000-8000-000000000017",
+        "tool_revision": 1,
+        "target": {
+          "namespace": "local-simulator",
+          "slot": "report"
+        },
+        "params": {
+          "artifact_version": {
+            "kind": "artifact",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "copies": 1
+        }
+      },
+      "input_manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "budget_cap": [
+        {
+          "unit": "micro_usd",
+          "amount": 0
+        }
+      ],
+      "risk": "requires_approval",
+      "policy_version": 1,
+      "expires_at": "2026-12-26T02:00:00Z",
+      "account_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000081",
+          "kind": "budget",
+          "version": 1
+        }
+      ],
+      "tool_binding_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  },
+  {
+    "name": "type/EffectSettlement",
+    "definition": "EffectSettlement",
+    "valid": true,
+    "data": {
+      "intent_id": "00000000-0000-4000-8000-000000000001",
+      "attempt_id": "00000000-0000-4000-8000-000000000001",
+      "outcome": "confirmed",
+      "provider_ref": null,
+      "evidence": [
+        {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "usage": []
+    }
+  },
+  {
+    "name": "type/Capabilities",
+    "definition": "Capabilities",
+    "valid": true,
+    "data": {
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_ids": [],
+      "structured_output": true,
+      "tool_calls": true,
+      "can_cancel": true,
+      "can_resume": true,
+      "usage_units": [],
+      "available": true,
+      "reason": null,
+      "probed_at": "2026-12-26T02:00:00Z",
+      "revision": 1
+    }
+  },
+  {
+    "name": "type/Candidate",
+    "definition": "Candidate",
+    "valid": true,
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": null,
+      "spec_id": null,
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "estimate": [],
+      "exclusion_reasons": [],
+      "priority": 0,
+      "wait_bonus": 0,
+      "deadline_bonus": 0,
+      "score": 0,
+      "score600": 0,
+      "eligible_wait_seconds": 0,
+      "required_tool_ids": []
+    }
+  },
+  {
+    "name": "type/DecisionSnapshot",
+    "definition": "DecisionSnapshot",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "graph_revision": 1,
+      "policy_version": 1,
+      "at": "2026-12-26T02:00:00Z",
+      "available": [],
+      "project_slots": 0,
+      "global_slots": 0,
+      "verification_slots": 0
+    }
+  },
+  {
+    "name": "type/Decision",
+    "definition": "Decision",
+    "valid": true,
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "graph_revision": 1,
+      "policy_version": 1,
+      "candidates": [],
+      "chosen": null,
+      "estimate": [],
+      "reason": "复现核验",
+      "created_at": "2026-12-26T02:00:00Z",
+      "price_version": null
+    }
+  },
+  {
+    "name": "type/PlanningSnapshot",
+    "definition": "PlanningSnapshot",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "version": 1,
+      "graph_revision": 0,
+      "criteria_version": 1,
+      "goal": "fixture",
+      "acceptance": [
+        {
+          "key": "calculation",
+          "text": "计算和证据一致"
+        }
+      ],
+      "task_refs": [],
+      "coverage": "complete",
+      "iteration": 0,
+      "no_progress_count": 0,
+      "limits": {
+        "max_iterations": 1,
+        "max_attempts": 1,
+        "max_concurrency": 1,
+        "timeout_seconds": 1,
+        "max_children": 0,
+        "max_depth": 0,
+        "can_spawn": true,
+        "max_nodes": 1,
+        "max_resume_segments": 1,
+        "max_auto_seconds": 1
+      },
+      "graph": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "revision": 0,
+        "nodes": [],
+        "edges": [],
+        "mappings": [],
+        "criteria_version": 1
+      },
+      "knowledge_epoch": 0,
+      "policy_version": 1,
+      "progress_refs": [],
+      "blocked_refs": []
+    }
+  },
+  {
+    "name": "type/PlanProposal",
+    "definition": "PlanProposal",
+    "valid": true,
+    "data": {
+      "kind": "revise",
+      "reason": "复现核验",
+      "graph": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "base_revision": 0,
+        "criteria_version": 1,
+        "add_tasks": [
+          {
+            "client_ref": "A",
+            "objective": "计算样本均值",
+            "criteria": [
+              "输出 n、sum、mean 并提供输入引用"
+            ],
+            "priority": 50,
+            "deadline": null,
+            "max_attempts": 2,
+            "iteration": 0,
+            "supersedes_id": null,
+            "assigned_agent_id": null,
+            "model_override_id": null,
+            "required_inputs": [
+              {
+                "id": "00000000-0000-4000-8000-000000000024",
+                "kind": "knowledge_version",
+                "version": 1
+              }
+            ],
+            "required_tool_ids": [],
+            "new_input_confirmed": false
+          },
+          {
+            "client_ref": "B",
+            "objective": "根据已验收的 A 生成摘要",
+            "criteria": [
+              "正文均值对应 A 的版本"
+            ],
+            "priority": 50,
+            "deadline": null,
+            "max_attempts": 2,
+            "iteration": 0,
+            "supersedes_id": null,
+            "assigned_agent_id": null,
+            "model_override_id": null,
+            "required_inputs": [],
+            "required_tool_ids": [],
+            "new_input_confirmed": false
+          }
+        ],
+        "remove_task_ids": [],
+        "add_edges": [
+          {
+            "from": {
+              "client_ref": "A"
+            },
+            "to": {
+              "client_ref": "B"
+            }
+          }
+        ],
+        "remove_edges": [],
+        "mappings": [
+          {
+            "criterion_key": "calculation",
+            "targets": [
+              {
+                "client_ref": "A"
+              }
+            ]
+          },
+          {
+            "criterion_key": "traceability",
+            "targets": [
+              {
+                "client_ref": "B"
+              }
+            ]
+          }
+        ],
+        "reason": "复现核验"
+      },
+      "progress_refs": []
+    }
+  },
+  {
+    "name": "type/ReviewRequest",
+    "definition": "ReviewRequest",
+    "valid": true,
+    "data": {
+      "review_id": "00000000-0000-4000-8000-000000000011",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "target_run_id": "00000000-0000-4000-8000-000000000003",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "criteria_version": 1,
+      "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "criteria": [
+        "fixture"
+      ],
+      "evidence": [
+        {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reviewer_id": "00000000-0000-4000-8000-000000000001",
+      "policy_version": 1,
+      "version": 1,
+      "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "graph_revision": 1,
+      "required_checks": [
+        {
+          "key": "local.1",
+          "text": "fixture"
+        }
+      ]
+    }
+  },
+  {
+    "name": "type/ToolResult",
+    "definition": "ToolResult",
+    "valid": true,
+    "data": {
+      "status": "confirmed",
+      "refs": [],
+      "usage": [],
+      "error": null,
+      "provider_ref": null
+    }
+  },
+  {
+    "name": "type/Pair",
+    "definition": "Pair",
+    "valid": true,
+    "data": {
+      "pairing_token": "dummy-test-token-for-schema-only-0000000"
+    }
+  },
+  {
+    "name": "type/Csrf",
+    "definition": "Csrf",
+    "valid": true,
+    "data": {
+      "csrf_token": "dummy-test-token-for-schema-only-0000000"
+    }
+  },
+  {
+    "name": "type/AttemptView",
+    "definition": "AttemptView",
+    "valid": true,
+    "data": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "approval_id": "00000000-0000-4000-8000-000000000073",
+      "state": "dispatching",
+      "provider_ref": null,
+      "evidence": [],
+      "usage": [],
+      "intent_id": "00000000-0000-4000-8000-000000000072"
+    }
+  },
+  {
+    "name": "type/TaskView",
+    "definition": "TaskView",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "objective": "计算样本均值",
+      "criteria": [
+        "fixture"
+      ],
+      "criteria_version": 1,
+      "priority": 0,
+      "deadline": null,
+      "state": "pending",
+      "blocked_reason": null,
+      "stale": true,
+      "supersedes_id": null,
+      "assigned_agent_id": null,
+      "model_override_id": null,
+      "attempts": 0,
+      "iteration": 0,
+      "execution_rounds": 0,
+      "decision_id": null,
+      "required_inputs": [],
+      "required_tool_ids": []
+    }
+  },
+  {
+    "name": "type/ArtifactView",
+    "definition": "ArtifactView",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "run_id": null,
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "size": 0,
+      "mime": "text/plain",
+      "provenance": [],
+      "available": true,
+      "stale": true
+    }
+  },
+  {
+    "name": "type/MessageView",
+    "definition": "MessageView",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "sender_id": "00000000-0000-4000-8000-000000000001",
+      "recipient_id": "00000000-0000-4000-8000-000000000001",
+      "channel": null,
+      "body": "已核验输入版本",
+      "refs": [],
+      "reply_to": null,
+      "created_at": "2026-12-26T02:00:00Z"
+    }
+  },
+  {
+    "name": "type/SnapshotManifest",
+    "definition": "SnapshotManifest",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "graph_revision": 1,
+      "knowledge_epoch": 0,
+      "global_epoch": 0,
+      "spec_id": null,
+      "policy_version": 1,
+      "criteria_version": 1,
+      "refs": [],
+      "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "coverage": "complete",
+      "token_limit": 1,
+      "stale": true,
+      "input_evidence": [],
+      "bindings": []
+    }
+  },
+  {
+    "name": "type/RunView",
+    "definition": "RunView",
+    "valid": true,
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "worker_id": null,
+      "agent_id": null,
+      "spec_id": null,
+      "decision_id": "00000000-0000-4000-8000-000000000001",
+      "attempt": 1,
+      "execution_round_id": null,
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "state": "queued",
+      "fence": 0,
+      "lease_until": null,
+      "usage": [],
+      "stop_requested": true,
+      "result_refs": [],
+      "error_code": null,
+      "case_id": null,
+      "segment_kind": "work",
+      "dispatch_intent_id": null,
+      "recovery_point_id": null
+    }
+  },
+  {
+    "name": "type/GraphView",
+    "definition": "GraphView",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "revision": 0,
+      "nodes": [],
+      "edges": [],
+      "mappings": [],
+      "criteria_version": 1
+    }
+  },
+  {
+    "name": "type/ReviewView",
+    "definition": "ReviewView",
+    "valid": true,
+    "data": {
+      "request": {
+        "review_id": "00000000-0000-4000-8000-000000000011",
+        "task_id": "00000000-0000-4000-8000-000000000002",
+        "target_run_id": "00000000-0000-4000-8000-000000000003",
+        "snapshot_id": "00000000-0000-4000-8000-000000000010",
+        "criteria_version": 1,
+        "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "criteria": [
+          "fixture"
+        ],
+        "evidence": [],
+        "reviewer_id": "00000000-0000-4000-8000-000000000001",
+        "policy_version": 1,
+        "version": 1,
+        "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "graph_revision": 1,
+        "required_checks": [
+          {
+            "key": "local.1",
+            "text": "fixture"
+          }
+        ]
+      },
+      "status": "pending",
+      "reviewer_kind": "deterministic",
+      "evidence": [],
+      "reason": null,
+      "checks": []
+    }
+  },
+  {
+    "name": "type/BudgetView",
+    "definition": "BudgetView",
+    "valid": true,
+    "data": {
+      "scope": {
+        "kind": "global",
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "mode": "simulated",
+      "unit": "micro_usd",
+      "parent_id": null,
+      "limit_amount": 0,
+      "settled": 0,
+      "reserved": 0,
+      "unsettled": 0,
+      "excess": 0,
+      "frozen": true,
+      "earmarked": 0,
+      "config_revision": 1
+    }
+  },
+  {
+    "name": "type/KnowledgeView",
+    "definition": "KnowledgeView",
+    "valid": true,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "visibility": "project",
+      "owner_agent_id": null,
+      "head_accepted_id": null,
+      "accepted_revision": 0,
+      "revision_refs": []
+    }
+  },
+  {
+    "name": "type/ApprovalView",
+    "definition": "ApprovalView",
+    "valid": true,
+    "data": {
+      "intent_id": "00000000-0000-4000-8000-000000000001",
+      "mode": "simulated",
+      "summary": "fixture",
+      "action_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "object": {
+        "schema_version": 1,
+        "intent_id": "00000000-0000-4000-8000-000000000001",
+        "scope": {
+          "kind": "global",
+          "id": "00000000-0000-4000-8000-000000000001"
+        },
+        "purpose": "校对结果",
+        "action": {
+          "mode": "simulated",
+          "tool_id": "00000000-0000-4000-8000-000000000017",
+          "tool_revision": 1,
+          "target": {
+            "namespace": "local-simulator",
+            "slot": "report"
+          },
+          "params": {
+            "artifact_version": {
+              "kind": "artifact",
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "copies": 1
+          }
+        },
+        "input_manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "budget_cap": [
+          {
+            "unit": "micro_usd",
+            "amount": 0
+          }
+        ],
+        "risk": "requires_approval",
+        "policy_version": 1,
+        "expires_at": "2026-12-26T02:00:00Z",
+        "account_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000081",
+            "kind": "budget",
+            "version": 1
+          }
+        ],
+        "tool_binding_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "status": "pending",
+      "requested_by": "00000000-0000-4000-8000-000000000001",
+      "decided_by": null,
+      "consumed_by": null
+    }
+  },
+  {
+    "name": "type/Inbox",
+    "definition": "Inbox",
+    "valid": true,
+    "data": {
+      "items": [],
+      "next_cursor": null
+    }
+  },
+  {
+    "name": "type/ExportRow",
+    "definition": "ExportRow",
+    "valid": true,
+    "data": {
+      "schema_version": "1.1",
+      "project_group": "fixture",
+      "task_key": "fixture",
+      "revision": 1,
+      "decision_key": "fixture",
+      "candidate_keys": [
+        "task.A"
+      ],
+      "exclusions": [],
+      "chosen_key": "task.A",
+      "policy_version": 1,
+      "usage": [],
+      "mode": "simulated",
+      "queue_ms": null,
+      "verification_ms": null,
+      "optional_review": true,
+      "slots": 1,
+      "outcome": "reviewed",
+      "verdict": null,
+      "evidence_hashes": [],
+      "scope_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "on_time": null,
+      "hidden_pass": null
+    }
+  },
+  {
+    "name": "type/ApprovalState",
+    "definition": "ApprovalState",
+    "valid": true,
+    "data": "pending"
+  },
+  {
+    "name": "type/ReviewState",
+    "definition": "ReviewState",
+    "valid": true,
+    "data": "pending"
+  },
+  {
+    "name": "type/AttemptState",
+    "definition": "AttemptState",
+    "valid": true,
+    "data": "dispatching"
+  },
+  {
+    "name": "type/KnowledgeVersionView",
+    "definition": "KnowledgeVersionView",
+    "valid": true,
+    "data": {
+      "item_id": "00000000-0000-4000-8000-000000000001",
+      "revision": 1,
+      "base_revision": 0,
+      "body": null,
+      "status": "proposed",
+      "author_id": "00000000-0000-4000-8000-000000000001",
+      "provenance": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "artifact",
+          "version": 1
+        }
+      ],
+      "author_run_id": null,
+      "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "shares": []
+    }
+  },
+  {
+    "name": "view/spaces",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "spaces",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "name": "科研复现",
+        "state": "active",
+        "steward_id": null
+      }
+    }
+  },
+  {
+    "name": "view/missions",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "missions",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "space_id": "00000000-0000-4000-8000-000000000001",
+        "objective": "计算样本均值",
+        "criteria_version": 1,
+        "acceptance": [
+          {
+            "key": "calculation",
+            "text": "计算和证据一致"
+          }
+        ],
+        "state": "active",
+        "deadline": null,
+        "first_project_id": "00000000-0000-4000-8000-000000000006",
+        "accepted_keys": [],
+        "unmapped_keys": [
+          "calculation"
+        ],
+        "complete": false,
+        "obligations": []
+      }
+    }
+  },
+  {
+    "name": "view/projects",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "projects",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "mission_id": "00000000-0000-4000-8000-000000000007",
+        "name": "科研复现",
+        "state": "active",
+        "graph_revision": 0,
+        "knowledge_epoch": 0,
+        "no_progress_count": 0,
+        "stop_reason": null
+      }
+    }
+  },
+  {
+    "name": "view/teams",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "teams",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "name": "科研复现",
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "steward_id": null,
+        "state": "active",
+        "members": []
+      }
+    }
+  },
+  {
+    "name": "view/agents",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "agents",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "name": "科研复现",
+        "state": "provisioning",
+        "parent_id": null,
+        "root_id": "00000000-0000-4000-8000-000000000001",
+        "depth": 0,
+        "current_spec_id": "00000000-0000-4000-8000-000000000001",
+        "home_project_id": "00000000-0000-4000-8000-000000000001",
+        "expires_at": null,
+        "busy": true
+      }
+    }
+  },
+  {
+    "name": "view/agent_specs",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "agent_specs",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "agent_id": "00000000-0000-4000-8000-000000000005",
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 1,
+            "max_attempts": 1,
+            "max_concurrency": 1,
+            "timeout_seconds": 1,
+            "max_children": 0,
+            "max_depth": 0,
+            "can_spawn": true,
+            "max_nodes": 1,
+            "max_resume_segments": 1,
+            "max_auto_seconds": 1
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        },
+        "revision": 1
+      }
+    }
+  },
+  {
+    "name": "view/templates",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "templates",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "name": "科研复现",
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 1,
+            "max_attempts": 1,
+            "max_concurrency": 1,
+            "timeout_seconds": 1,
+            "max_children": 0,
+            "max_depth": 0,
+            "can_spawn": true,
+            "max_nodes": 1,
+            "max_resume_segments": 1,
+            "max_auto_seconds": 1
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        },
+        "revision": 1
+      }
+    }
+  },
+  {
+    "name": "view/graphs",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "graphs",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "revision": 0,
+        "nodes": [],
+        "edges": [],
+        "mappings": [],
+        "criteria_version": 1
+      }
+    }
+  },
+  {
+    "name": "view/tasks",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "tasks",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "objective": "计算样本均值",
+        "criteria": [
+          "fixture"
+        ],
+        "criteria_version": 1,
+        "priority": 0,
+        "deadline": null,
+        "state": "pending",
+        "blocked_reason": null,
+        "stale": true,
+        "supersedes_id": null,
+        "assigned_agent_id": null,
+        "model_override_id": null,
+        "attempts": 0,
+        "iteration": 0,
+        "execution_rounds": 0,
+        "decision_id": null,
+        "required_inputs": [],
+        "required_tool_ids": []
+      }
+    }
+  },
+  {
+    "name": "view/runs",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "runs",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "task_id": "00000000-0000-4000-8000-000000000002",
+        "worker_id": null,
+        "agent_id": null,
+        "spec_id": null,
+        "decision_id": "00000000-0000-4000-8000-000000000001",
+        "attempt": 1,
+        "execution_round_id": null,
+        "runtime_id": "00000000-0000-4000-8000-000000000008",
+        "model_id": null,
+        "snapshot_id": "00000000-0000-4000-8000-000000000010",
+        "state": "queued",
+        "fence": 0,
+        "lease_until": null,
+        "usage": [],
+        "stop_requested": true,
+        "result_refs": [],
+        "error_code": null,
+        "case_id": null,
+        "segment_kind": "work",
+        "dispatch_intent_id": null,
+        "recovery_point_id": null
+      }
+    }
+  },
+  {
+    "name": "view/decisions",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "decisions",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "task_id": "00000000-0000-4000-8000-000000000002",
+        "graph_revision": 1,
+        "policy_version": 1,
+        "candidates": [],
+        "chosen": null,
+        "estimate": [],
+        "reason": "复现核验",
+        "created_at": "2026-12-26T02:00:00Z",
+        "price_version": null
+      }
+    }
+  },
+  {
+    "name": "view/reviews",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "reviews",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "request": {
+          "review_id": "00000000-0000-4000-8000-000000000011",
+          "task_id": "00000000-0000-4000-8000-000000000002",
+          "target_run_id": "00000000-0000-4000-8000-000000000003",
+          "snapshot_id": "00000000-0000-4000-8000-000000000010",
+          "criteria_version": 1,
+          "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "criteria": [
+            "fixture"
+          ],
+          "evidence": [],
+          "reviewer_id": "00000000-0000-4000-8000-000000000001",
+          "policy_version": 1,
+          "version": 1,
+          "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "graph_revision": 1,
+          "required_checks": [
+            {
+              "key": "local.1",
+              "text": "fixture"
+            }
+          ]
+        },
+        "status": "pending",
+        "reviewer_kind": "deterministic",
+        "evidence": [],
+        "reason": null,
+        "checks": []
+      }
+    }
+  },
+  {
+    "name": "view/messages",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "messages",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "sender_id": "00000000-0000-4000-8000-000000000001",
+        "recipient_id": "00000000-0000-4000-8000-000000000001",
+        "channel": null,
+        "body": "已核验输入版本",
+        "refs": [],
+        "reply_to": null,
+        "created_at": "2026-12-26T02:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "view/knowledge",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "knowledge",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "visibility": "project",
+        "owner_agent_id": null,
+        "head_accepted_id": null,
+        "accepted_revision": 0,
+        "revision_refs": []
+      }
+    }
+  },
+  {
+    "name": "view/knowledge_versions",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "knowledge_versions",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "item_id": "00000000-0000-4000-8000-000000000001",
+        "revision": 1,
+        "base_revision": 0,
+        "body": null,
+        "status": "proposed",
+        "author_id": "00000000-0000-4000-8000-000000000001",
+        "provenance": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kind": "artifact",
+            "version": 1
+          }
+        ],
+        "author_run_id": null,
+        "sha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "shares": []
+      }
+    }
+  },
+  {
+    "name": "view/snapshots",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "snapshots",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "graph_revision": 1,
+        "knowledge_epoch": 0,
+        "global_epoch": 0,
+        "spec_id": null,
+        "policy_version": 1,
+        "criteria_version": 1,
+        "refs": [],
+        "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "coverage": "complete",
+        "token_limit": 1,
+        "stale": true,
+        "input_evidence": [],
+        "bindings": []
+      }
+    }
+  },
+  {
+    "name": "view/artifacts",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "artifacts",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "run_id": null,
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "size": 0,
+        "mime": "text/plain",
+        "provenance": [],
+        "available": true,
+        "stale": true
+      }
+    }
+  },
+  {
+    "name": "view/budgets",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "budgets",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "scope": {
+          "kind": "global",
+          "id": "00000000-0000-4000-8000-000000000001"
+        },
+        "mode": "simulated",
+        "unit": "micro_usd",
+        "parent_id": null,
+        "limit_amount": 0,
+        "settled": 0,
+        "reserved": 0,
+        "unsettled": 0,
+        "excess": 0,
+        "frozen": true,
+        "earmarked": 0,
+        "config_revision": 1
+      }
+    }
+  },
+  {
+    "name": "view/approvals",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "approvals",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "intent_id": "00000000-0000-4000-8000-000000000001",
+        "mode": "simulated",
+        "summary": "fixture",
+        "action_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "object": {
+          "schema_version": 1,
+          "intent_id": "00000000-0000-4000-8000-000000000001",
+          "scope": {
+            "kind": "global",
+            "id": "00000000-0000-4000-8000-000000000001"
+          },
+          "purpose": "校对结果",
+          "action": {
+            "mode": "simulated",
+            "tool_id": "00000000-0000-4000-8000-000000000017",
+            "tool_revision": 1,
+            "target": {
+              "namespace": "local-simulator",
+              "slot": "report"
+            },
+            "params": {
+              "artifact_version": {
+                "kind": "artifact",
+                "id": "00000000-0000-4000-8000-000000000001",
+                "version": 1,
+                "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+              },
+              "copies": 1
+            }
+          },
+          "input_manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "budget_cap": [
+            {
+              "unit": "micro_usd",
+              "amount": 0
+            }
+          ],
+          "risk": "requires_approval",
+          "policy_version": 1,
+          "expires_at": "2026-12-26T02:00:00Z",
+          "account_refs": [
+            {
+              "id": "00000000-0000-4000-8000-000000000081",
+              "kind": "budget",
+              "version": 1
+            }
+          ],
+          "tool_binding_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        },
+        "status": "pending",
+        "requested_by": "00000000-0000-4000-8000-000000000001",
+        "decided_by": null,
+        "consumed_by": null
+      }
+    }
+  },
+  {
+    "name": "view/effects",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "effects",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "intent_id": "00000000-0000-4000-8000-000000000001",
+        "scope": {
+          "kind": "global",
+          "id": "00000000-0000-4000-8000-000000000001"
+        },
+        "mode": "simulated",
+        "status": {
+          "intent_id": "00000000-0000-4000-8000-000000000001",
+          "slot": "report",
+          "state": "proposed",
+          "approval_id": null,
+          "receipt": null
+        },
+        "attempts": [],
+        "case_id": null
+      }
+    }
+  },
+  {
+    "name": "view/reconciliations",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "reconciliations",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "run_id": "00000000-0000-4000-8000-000000000003",
+        "items": [],
+        "unresolved": 0
+      }
+    }
+  },
+  {
+    "name": "view/reservations",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "reservations",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "run_id": "00000000-0000-4000-8000-000000000003",
+        "account_id": "00000000-0000-4000-8000-000000000001",
+        "amount": 0,
+        "state": "reserved",
+        "actual": null,
+        "details": []
+      }
+    }
+  },
+  {
+    "name": "view/capabilities",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "capabilities",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "alias": "fake",
+        "kind": "runtime",
+        "mode": "simulated",
+        "revision": 1,
+        "enabled": true,
+        "probe": null
+      }
+    }
+  },
+  {
+    "name": "view/grants",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "grants",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "principal_id": "00000000-0000-4000-8000-000000000001",
+        "scope": {
+          "kind": "global",
+          "id": "00000000-0000-4000-8000-000000000001"
+        },
+        "actions": [
+          "agent.create"
+        ],
+        "capability_id": "00000000-0000-4000-8000-000000000018",
+        "expires_at": null,
+        "revoked_at": null,
+        "policy_version": 1
+      }
+    }
+  },
+  {
+    "name": "view/workers",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "workers",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "name": "科研复现",
+        "project_ids": [],
+        "runtime_ids": [],
+        "last_seen": null,
+        "expires_at": "2026-12-26T02:00:00Z",
+        "enabled": true,
+        "trust_class": "business"
+      }
+    }
+  },
+  {
+    "name": "view/system",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "system",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "paused": true,
+        "reason": null,
+        "phase": "M1",
+        "live_effects": true,
+        "execution_epoch": 0,
+        "global_scope_id": "00000000-0000-4000-8000-000000000001"
+      }
+    }
+  },
+  {
+    "name": "view/health",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "health",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "db_ready": true,
+        "worker_count": 0,
+        "disk_free_bytes": 0,
+        "outbox_lag_seconds": 0,
+        "alerts": []
+      }
+    }
+  },
+  {
+    "name": "view/outbox",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "outbox",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "pending": 0,
+        "failed": 0,
+        "oldest_at": null,
+        "last_error": null
+      }
+    }
+  },
+  {
+    "name": "view/schedules",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "schedules",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "cron": "0 10 * * *",
+        "timezone": "Asia/Shanghai",
+        "misfire_policy": "skip",
+        "template_task_id": "00000000-0000-4000-8000-000000000001",
+        "template_version": 1,
+        "enabled": true,
+        "next_at": null
+      }
+    }
+  },
+  {
+    "name": "view/occurrences",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "occurrences",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "schedule_id": "00000000-0000-4000-8000-000000000001",
+        "scheduled_at": "2026-12-26T02:00:00Z",
+        "task_id": null,
+        "state": "coalesced",
+        "schedule_revision": 1,
+        "covered_until": null
+      }
+    }
+  },
+  {
+    "name": "view/delegations",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "delegations",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "parent_task_id": "00000000-0000-4000-8000-000000000019",
+        "parent_run_id": "00000000-0000-4000-8000-000000000001",
+        "child_task_id": "00000000-0000-4000-8000-000000000001",
+        "resume_task_id": "00000000-0000-4000-8000-000000000001",
+        "state": "waiting"
+      }
+    }
+  },
+  {
+    "name": "view/blackboard",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "blackboard",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "goals": [],
+        "blocked": [],
+        "accepted": [],
+        "artifacts": [],
+        "decisions": []
+      }
+    }
+  },
+  {
+    "name": "C01",
+    "definition": "MissionCreate",
+    "valid": false,
+    "data": {
+      "space_id": "00000000-0000-4000-8000-000000000001",
+      "objective": "计算样本均值",
+      "acceptance": [],
+      "first_project": {
+        "name": "科研复现"
+      },
+      "deadline": null
+    },
+    "error": {
+      "pointer": "/acceptance",
+      "keyword": "minItems"
+    }
+  },
+  {
+    "name": "C02",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "space.create",
+      "expected_version": 9,
+      "payload": {
+        "name": "科研复现"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "C03",
+    "definition": "EntityState",
+    "valid": false,
+    "data": {
+      "resource": {
+        "kind": "space",
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "state": "ready"
+    },
+    "error": {
+      "pointer": "/state",
+      "keyword": "enum"
+    }
+  },
+  {
+    "name": "C04",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "system.pause",
+      "expected_version": null,
+      "payload": {
+        "paused": false,
+        "reason": "恢复"
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "C05",
+    "definition": "ApprovalResolve",
+    "valid": false,
+    "data": {
+      "approval_id": "00000000-0000-4000-8000-000000000014",
+      "action_digest": "x",
+      "verdict": "approved"
+    },
+    "error": {
+      "pointer": "/action_digest",
+      "keyword": "pattern"
+    }
+  },
+  {
+    "name": "C06",
+    "definition": "RunReconcile",
+    "valid": false,
+    "data": {
+      "case_id": "00000000-0000-4000-8000-000000000001",
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "items": [
+        {
+          "intent_id": "00000000-0000-4000-8000-000000000001",
+          "attempt_id": "00000000-0000-4000-8000-000000000001",
+          "expected_version": 1,
+          "outcome": "effect_confirmed",
+          "evidence": [],
+          "reason": "复现核验"
+        }
+      ],
+      "request_reapproval": []
+    },
+    "error": {
+      "pointer": "/items/0/evidence",
+      "keyword": "minItems"
+    }
+  },
+  {
+    "name": "C07",
+    "definition": "GrantConfigure",
+    "valid": false,
+    "data": {
+      "action": "grant",
+      "grant_id": null,
+      "principal_id": "00000000-0000-4000-8000-000000000001",
+      "scope": {
+        "kind": "project",
+        "id": "00000000-0000-4000-8000-000000000006"
+      },
+      "capability_id": "00000000-0000-4000-8000-000000000018",
+      "actions": [],
+      "expires_at": null
+    },
+    "error": {
+      "pointer": "/actions",
+      "keyword": "minItems"
+    }
+  },
+  {
+    "name": "C08",
+    "definition": "ScheduleCreate",
+    "valid": false,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "cron": "bad",
+      "timezone": "Asia/Shanghai",
+      "misfire_policy": "skip",
+      "template_task_id": "00000000-0000-4000-8000-000000000001",
+      "template_version": 1,
+      "enabled": true
+    },
+    "error": {
+      "pointer": "/cron",
+      "keyword": "pattern"
+    }
+  },
+  {
+    "name": "C09",
+    "definition": "ReviewSubmit",
+    "valid": false,
+    "data": {
+      "review_id": "00000000-0000-4000-8000-000000000011",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "target_run_id": "00000000-0000-4000-8000-000000000003",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "criteria_version": 1,
+      "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "verdict": "pass",
+      "evidence": [
+        {
+          "kind": "team",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reason": "复现核验",
+      "checks": [
+        {
+          "key": "calculation",
+          "evidence": [
+            {
+              "kind": "team",
+              "id": "00000000-0000-4000-8000-000000000001",
+              "version": 1,
+              "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          ]
+        }
+      ]
+    },
+    "error": {
+      "pointer": "/evidence/0/kind",
+      "keyword": "enum"
+    }
+  },
+  {
+    "name": "C10",
+    "definition": "Claim",
+    "valid": false,
+    "data": {
+      "runtime_ids": []
+    },
+    "error": {
+      "pointer": "/runtime_ids",
+      "keyword": "minItems"
+    }
+  },
+  {
+    "name": "C11",
+    "definition": "Effect",
+    "valid": false,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 1,
+      "slot": "report",
+      "action": {
+        "mode": "simulated",
+        "tool_id": "00000000-0000-4000-8000-000000000017",
+        "tool_revision": 1,
+        "target": {
+          "namespace": "local-simulator",
+          "slot": "report"
+        },
+        "params": {
+          "artifact_version": {
+            "kind": "artifact",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "copies": 1
+        }
+      },
+      "outcome": "confirmed"
+    },
+    "error": {
+      "pointer": "",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "C12",
+    "definition": "EffectSettlement",
+    "valid": false,
+    "data": {
+      "intent_id": "00000000-0000-4000-8000-000000000001",
+      "attempt_id": "00000000-0000-4000-8000-000000000001",
+      "outcome": null,
+      "provider_ref": null,
+      "evidence": [
+        {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "usage": []
+    },
+    "error": {
+      "pointer": "/outcome",
+      "keyword": "enum"
+    }
+  },
+  {
+    "name": "C13",
+    "definition": "ArtifactUpload",
+    "valid": false,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 1,
+      "mime": "text/plain",
+      "data_base64": "A"
+    },
+    "error": {
+      "pointer": "/data_base64",
+      "keyword": "minLength"
+    }
+  },
+  {
+    "name": "C14",
+    "definition": "Resource",
+    "valid": false,
+    "data": {
+      "kind": "unmapped",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {}
+    },
+    "error": {
+      "pointer": "/kind",
+      "keyword": "const"
+    }
+  },
+  {
+    "name": "C15",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "knowledge.propose",
+      "expected_version": null,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "item_id": "00000000-0000-4000-8000-000000000023",
+        "base_revision": 1,
+        "visibility": "project",
+        "body": "已核验输入版本",
+        "provenance": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kind": "artifact",
+            "version": 1
+          }
+        ]
+      }
+    },
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "C15-provenance",
+    "definition": "KnowledgePropose",
+    "valid": false,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "item_id": null,
+      "base_revision": 0,
+      "visibility": "project",
+      "body": "已核验输入版本",
+      "provenance": []
+    },
+    "error": {
+      "pointer": "/provenance",
+      "keyword": "minItems"
+    }
+  },
+  {
+    "name": "C16",
+    "definition": "RunResult",
+    "valid": false,
+    "data": {
+      "status": "succeeded",
+      "output_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "artifact",
+          "version": 1
+        }
+      ],
+      "usage": [
+        {
+          "unit": "calls",
+          "amount": 1
+        }
+      ],
+      "error_code": "FAILED"
+    },
+    "error": {
+      "pointer": "/error_code",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "bad-base64-length",
+    "definition": "ArtifactUpload",
+    "valid": false,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 1,
+      "mime": "text/plain",
+      "data_base64": "AAAAA"
+    },
+    "error": {
+      "pointer": "/data_base64",
+      "keyword": "pattern"
+    }
+  },
+  {
+    "name": "old-mission-first-project",
+    "definition": "MissionCreate",
+    "valid": false,
+    "data": {
+      "space_id": "00000000-0000-4000-8000-000000000001",
+      "objective": "计算样本均值",
+      "acceptance": [
+        {
+          "key": "calculation",
+          "text": "计算和证据一致"
+        },
+        {
+          "key": "traceability",
+          "text": "报告可追溯"
+        }
+      ],
+      "deadline": null
+    },
+    "error": {
+      "pointer": "",
+      "keyword": "required"
+    }
+  },
+  {
+    "name": "run-no-principal",
+    "definition": "ClaimResult",
+    "valid": false,
+    "data": {
+      "lease": {
+        "claim_id": "00000000-0000-4000-8000-000000000020",
+        "run_id": "00000000-0000-4000-8000-000000000003",
+        "fence": 1,
+        "lease_until": "2026-12-26T02:00:00Z"
+      },
+      "run_token": "client-value"
+    },
+    "error": {
+      "pointer": "",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "agent-ready-scope",
+    "definition": "EntityState",
+    "valid": false,
+    "data": {
+      "resource": {
+        "kind": "agent",
+        "id": "00000000-0000-4000-8000-000000000005"
+      },
+      "state": "active"
+    },
+    "error": {
+      "pointer": "/state",
+      "keyword": "enum"
+    }
+  },
+  {
+    "name": "invalid-action",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "grant.configure",
+      "expected_version": null,
+      "payload": {
+        "action": "grant",
+        "grant_id": null,
+        "principal_id": "00000000-0000-4000-8000-000000000001",
+        "scope": {
+          "kind": "project",
+          "id": "00000000-0000-4000-8000-000000000006"
+        },
+        "capability_id": "00000000-0000-4000-8000-000000000018",
+        "actions": [
+          "admin"
+        ],
+        "expires_at": null
+      }
+    },
+    "error": {
+      "pointer": "/payload/actions/0",
+      "keyword": "enum"
+    }
+  },
+  {
+    "name": "forged-parent",
+    "definition": "AgentCreate",
+    "valid": false,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "spec": {
+        "name": "科研复现",
+        "role": "researcher",
+        "objective": "计算样本均值",
+        "kind": "persistent",
+        "runtime_id": "00000000-0000-4000-8000-000000000008",
+        "model_id": null,
+        "fallback_model_ids": [],
+        "skill_ids": [],
+        "tool_ids": [],
+        "context_scope_ids": [],
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "limits": {
+          "max_iterations": 3,
+          "max_attempts": 2,
+          "max_concurrency": 1,
+          "timeout_seconds": 120,
+          "max_children": 2,
+          "max_depth": 2,
+          "can_spawn": true,
+          "max_nodes": 100,
+          "max_resume_segments": 8,
+          "max_auto_seconds": 3600
+        },
+        "instructions": "仅处理当前项目",
+        "ttl_seconds": null
+      },
+      "allocations": [],
+      "parent_id": "00000000-0000-4000-8000-000000000008"
+    },
+    "error": {
+      "pointer": "",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "both-recipients",
+    "definition": "MessageSend",
+    "valid": false,
+    "data": {
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "recipient_id": "00000000-0000-4000-8000-000000000005",
+      "channel": "project",
+      "body": "已核验输入版本",
+      "refs": [],
+      "reply_to": null
+    },
+    "error": {
+      "pointer": "/channel",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "empty-pass",
+    "definition": "ReviewSubmit",
+    "valid": false,
+    "data": {
+      "review_id": "00000000-0000-4000-8000-000000000011",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "target_run_id": "00000000-0000-4000-8000-000000000003",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "criteria_version": 1,
+      "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "verdict": "pass",
+      "evidence": [],
+      "reason": "复现核验",
+      "checks": []
+    },
+    "error": {
+      "pointer": "/evidence",
+      "keyword": "minItems"
+    }
+  },
+  {
+    "name": "bad-priority",
+    "definition": "TaskSpec",
+    "valid": false,
+    "data": {
+      "client_ref": "A",
+      "objective": "计算样本均值",
+      "criteria": [
+        "输出 n、sum、mean 并提供输入引用"
+      ],
+      "priority": 101,
+      "deadline": null,
+      "max_attempts": 2,
+      "iteration": 0,
+      "supersedes_id": null,
+      "assigned_agent_id": null,
+      "model_override_id": null,
+      "required_inputs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000024",
+          "kind": "knowledge_version",
+          "version": 1
+        }
+      ],
+      "required_tool_ids": [],
+      "new_input_confirmed": false
+    },
+    "error": {
+      "pointer": "/priority",
+      "keyword": "maximum"
+    }
+  },
+  {
+    "name": "zero-fence",
+    "definition": "Finish",
+    "valid": false,
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "fence": 0,
+      "result": {
+        "status": "succeeded",
+        "output_refs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kind": "artifact",
+            "version": 1
+          }
+        ],
+        "usage": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "error_code": null
+      }
+    },
+    "error": {
+      "pointer": "/fence",
+      "keyword": "minimum"
+    }
+  },
+  {
+    "name": "missing-ttl",
+    "definition": "AgentSpec",
+    "valid": false,
+    "data": {
+      "name": "科研复现",
+      "role": "researcher",
+      "objective": "计算样本均值",
+      "kind": "ephemeral",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "fallback_model_ids": [],
+      "skill_ids": [],
+      "tool_ids": [],
+      "context_scope_ids": [],
+      "policy_id": "00000000-0000-4000-8000-000000000009",
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "instructions": "仅处理当前项目",
+      "ttl_seconds": null
+    },
+    "error": {
+      "pointer": "/ttl_seconds",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "invalid-date",
+    "definition": "Event",
+    "valid": false,
+    "data": {
+      "event_id": "00000000-0000-4000-8000-000000000015",
+      "seq": 1,
+      "schema_version": 2,
+      "type": "task.changed",
+      "ts": "2026-02-30T00:00:00Z",
+      "actor": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "kind": "owner",
+        "version": 1
+      },
+      "subject": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "kind": "task",
+        "version": 1
+      },
+      "scope_id": null,
+      "trace_id": "00000000-0000-4000-8000-000000000016",
+      "causation_id": null,
+      "payload": {
+        "version": 1,
+        "state": null,
+        "reason": null,
+        "refs": []
+      }
+    },
+    "error": {
+      "pointer": "/ts",
+      "keyword": "format"
+    }
+  },
+  {
+    "name": "invalid-id",
+    "definition": "Heartbeat",
+    "valid": false,
+    "data": {
+      "run_id": "not-uuid",
+      "fence": 1
+    },
+    "error": {
+      "pointer": "/run_id",
+      "keyword": "format"
+    }
+  },
+  {
+    "name": "invalid-runtime",
+    "definition": "AgentSpec",
+    "valid": false,
+    "data": {
+      "name": "科研复现",
+      "role": "researcher",
+      "objective": "计算样本均值",
+      "kind": "persistent",
+      "runtime_id": "fake",
+      "model_id": null,
+      "fallback_model_ids": [],
+      "skill_ids": [],
+      "tool_ids": [],
+      "context_scope_ids": [],
+      "policy_id": "00000000-0000-4000-8000-000000000009",
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "instructions": "仅处理当前项目",
+      "ttl_seconds": null
+    },
+    "error": {
+      "pointer": "/runtime_id",
+      "keyword": "format"
+    }
+  },
+  {
+    "name": "old-actor",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "system.pause",
+      "expected_version": 1,
+      "payload": {
+        "paused": true,
+        "reason": "暂停所有新派发"
+      },
+      "actor": "owner"
+    },
+    "error": {
+      "pointer": "",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "idle-claim",
+    "definition": "ClaimResult",
+    "valid": true,
+    "data": {
+      "lease": null
+    }
+  },
+  {
+    "name": "temporary-agent",
+    "definition": "AgentSpec",
+    "valid": true,
+    "data": {
+      "name": "科研复现",
+      "role": "researcher",
+      "objective": "计算样本均值",
+      "kind": "ephemeral",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "fallback_model_ids": [],
+      "skill_ids": [],
+      "tool_ids": [],
+      "context_scope_ids": [],
+      "policy_id": "00000000-0000-4000-8000-000000000009",
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "instructions": "仅处理当前项目",
+      "ttl_seconds": 3600
+    }
+  },
+  {
+    "name": "update-knowledge",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "knowledge.propose",
+      "expected_version": 3,
+      "payload": {
+        "project_id": "00000000-0000-4000-8000-000000000006",
+        "item_id": "00000000-0000-4000-8000-000000000023",
+        "base_revision": 1,
+        "visibility": "project",
+        "body": "已核验输入版本",
+        "provenance": [
+          {
+            "id": "00000000-0000-4000-8000-000000000001",
+            "kind": "artifact",
+            "version": 1
+          }
+        ]
+      }
+    }
+  },
+  {
+    "name": "revoke-grant",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "grant.configure",
+      "expected_version": 1,
+      "payload": {
+        "action": "revoke",
+        "grant_id": "00000000-0000-4000-8000-000000000023",
+        "reason": "撤回授权"
+      }
+    }
+  },
+  {
+    "name": "emergency-stop",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "system.pause",
+      "expected_version": null,
+      "payload": {
+        "paused": true,
+        "reason": "暂停所有新派发"
+      }
+    }
+  },
+  {
+    "name": "type/MaterialRef",
+    "definition": "MaterialRef",
+    "data": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "kind": "artifact",
+      "version": 1
+    },
+    "valid": true
+  },
+  {
+    "name": "type/CheckEvidence",
+    "definition": "CheckEvidence",
+    "data": {
+      "key": "calculation",
+      "evidence": [
+        {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    },
+    "valid": true
+  },
+  {
+    "name": "type/RunBinding",
+    "definition": "RunBinding",
+    "data": {
+      "spec": {
+        "name": "科研复现",
+        "role": "researcher",
+        "objective": "计算样本均值",
+        "kind": "persistent",
+        "runtime_id": "00000000-0000-4000-8000-000000000008",
+        "model_id": null,
+        "fallback_model_ids": [],
+        "skill_ids": [],
+        "tool_ids": [],
+        "context_scope_ids": [],
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "limits": {
+          "max_iterations": 3,
+          "max_attempts": 2,
+          "max_concurrency": 1,
+          "timeout_seconds": 120,
+          "max_children": 2,
+          "max_depth": 2,
+          "can_spawn": true,
+          "max_nodes": 100,
+          "max_resume_segments": 8,
+          "max_auto_seconds": 3600
+        },
+        "instructions": "仅处理当前项目",
+        "ttl_seconds": null
+      },
+      "agent_spec_revision": 1,
+      "runtime_revision": 1,
+      "model_revision": null,
+      "policy_id": "00000000-0000-4000-8000-000000000009",
+      "skill_revisions": [],
+      "tool_bindings": [],
+      "cost_caps": [
+        {
+          "unit": "calls",
+          "amount": 1
+        }
+      ],
+      "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "checkpoint_refs": []
+    },
+    "valid": true
+  },
+  {
+    "name": "type/WriteBaseline",
+    "definition": "WriteBaseline",
+    "data": {
+      "kind": "team",
+      "id": "00000000-0000-4000-8000-000000000007",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "version": 2
+    },
+    "valid": true
+  },
+  {
+    "name": "knowledge-write-baseline",
+    "definition": "WriteBaseline",
+    "data": {
+      "kind": "knowledge_item",
+      "id": "00000000-0000-4000-8000-000000000023",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "version": 3,
+      "accepted_revision": 1
+    },
+    "valid": true
+  },
+  {
+    "name": "no-obligation-checks",
+    "definition": "ReviewSubmit",
+    "data": {
+      "review_id": "00000000-0000-4000-8000-000000000011",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "target_run_id": "00000000-0000-4000-8000-000000000003",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "criteria_version": 1,
+      "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "verdict": "pass",
+      "evidence": [
+        {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reason": "复现核验",
+      "checks": []
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/checks",
+      "keyword": "minItems"
+    }
+  },
+  {
+    "name": "no-team-as-material",
+    "definition": "TaskSpec",
+    "data": {
+      "client_ref": "A",
+      "objective": "计算样本均值",
+      "criteria": [
+        "输出 n、sum、mean 并提供输入引用"
+      ],
+      "priority": 50,
+      "deadline": null,
+      "max_attempts": 2,
+      "iteration": 0,
+      "supersedes_id": null,
+      "assigned_agent_id": null,
+      "model_override_id": null,
+      "required_inputs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "team",
+          "version": 1
+        }
+      ],
+      "required_tool_ids": [],
+      "new_input_confirmed": false
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/required_inputs/0/kind",
+      "keyword": "enum"
+    }
+  },
+  {
+    "name": "no-team-as-delivery",
+    "definition": "RunResult",
+    "data": {
+      "status": "succeeded",
+      "output_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "team",
+          "version": 1
+        }
+      ],
+      "usage": [
+        {
+          "unit": "calls",
+          "amount": 1
+        }
+      ],
+      "error_code": null
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/output_refs/0/kind",
+      "keyword": "enum"
+    }
+  },
+  {
+    "name": "no-delegation-from-empty-graph",
+    "definition": "TaskDelegate",
+    "data": {
+      "parent_task_id": "00000000-0000-4000-8000-000000000019",
+      "base_revision": 0,
+      "criteria_version": 1,
+      "child_spec": {
+        "client_ref": "C",
+        "objective": "计算样本均值",
+        "criteria": [
+          "输出 n、sum、mean 并提供输入引用"
+        ],
+        "priority": 50,
+        "deadline": null,
+        "max_attempts": 2,
+        "iteration": 0,
+        "supersedes_id": null,
+        "assigned_agent_id": "00000000-0000-4000-8000-000000000005",
+        "model_override_id": null,
+        "required_inputs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000024",
+            "kind": "knowledge_version",
+            "version": 1
+          }
+        ],
+        "required_tool_ids": [],
+        "new_input_confirmed": false
+      },
+      "resume_spec": {
+        "client_ref": "P2",
+        "objective": "计算样本均值",
+        "criteria": [
+          "输出 n、sum、mean 并提供输入引用"
+        ],
+        "priority": 50,
+        "deadline": null,
+        "max_attempts": 2,
+        "iteration": 0,
+        "supersedes_id": "00000000-0000-4000-8000-000000000019",
+        "assigned_agent_id": null,
+        "model_override_id": null,
+        "required_inputs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000024",
+            "kind": "knowledge_version",
+            "version": 1
+          }
+        ],
+        "required_tool_ids": [],
+        "new_input_confirmed": false
+      },
+      "assignment": "00000000-0000-4000-8000-000000000005",
+      "allocations": [
+        {
+          "unit": "calls",
+          "amount": 1
+        }
+      ],
+      "reason": "复现核验"
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/base_revision",
+      "keyword": "minimum"
+    }
+  },
+  {
+    "name": "release-obligation",
+    "definition": "Mapping",
+    "data": {
+      "criterion_key": "calculation",
+      "targets": []
+    },
+    "valid": true
+  },
+  {
+    "name": "unknown-segment",
+    "definition": "RunView",
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "worker_id": null,
+      "agent_id": null,
+      "spec_id": null,
+      "decision_id": "00000000-0000-4000-8000-000000000001",
+      "attempt": 1,
+      "execution_round_id": null,
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "state": "queued",
+      "fence": 0,
+      "lease_until": null,
+      "usage": [],
+      "stop_requested": true,
+      "result_refs": [],
+      "error_code": null,
+      "case_id": null,
+      "segment_kind": "repeat",
+      "dispatch_intent_id": null,
+      "recovery_point_id": null
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/segment_kind",
+      "keyword": "enum"
+    }
+  },
+  {
+    "name": "dispatch-missing-intent",
+    "definition": "RunView",
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "worker_id": null,
+      "agent_id": null,
+      "spec_id": null,
+      "decision_id": "00000000-0000-4000-8000-000000000001",
+      "attempt": 1,
+      "execution_round_id": null,
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "state": "queued",
+      "fence": 0,
+      "lease_until": null,
+      "usage": [],
+      "stop_requested": true,
+      "result_refs": [],
+      "error_code": null,
+      "case_id": null,
+      "segment_kind": "dispatch",
+      "dispatch_intent_id": null,
+      "recovery_point_id": "00000000-0000-4000-8000-000000000030"
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/dispatch_intent_id",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "resume-missing-checkpoint",
+    "definition": "RunLease",
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": "00000000-0000-4000-8000-000000000005",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "spec_id": "00000000-0000-4000-8000-000000000021",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "graph_revision": 1,
+      "criteria_version": 1,
+      "policy_version": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000001",
+      "fence": 1,
+      "lease_until": "2026-12-26T02:00:00Z",
+      "objective": "计算样本均值",
+      "criteria": [
+        "fixture"
+      ],
+      "tool_ids": [],
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "actions": [],
+      "project_version": 1,
+      "task_version": 1,
+      "required_inputs": [],
+      "required_tool_ids": [],
+      "graph": null,
+      "segment_kind": "resume",
+      "dispatch_intent_id": null,
+      "recovery_point_id": null,
+      "binding": {
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 3,
+            "max_attempts": 2,
+            "max_concurrency": 1,
+            "timeout_seconds": 120,
+            "max_children": 2,
+            "max_depth": 2,
+            "can_spawn": true,
+            "max_nodes": 100,
+            "max_resume_segments": 8,
+            "max_auto_seconds": 3600
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        },
+        "agent_spec_revision": 1,
+        "runtime_revision": 1,
+        "model_revision": null,
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "skill_revisions": [],
+        "tool_bindings": [],
+        "cost_caps": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "checkpoint_refs": []
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/recovery_point_id",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "reject-owner-as-account",
+    "definition": "ApprovalObject",
+    "data": {
+      "schema_version": 1,
+      "intent_id": "00000000-0000-4000-8000-000000000001",
+      "scope": {
+        "kind": "global",
+        "id": "00000000-0000-4000-8000-000000000001"
+      },
+      "purpose": "校对结果",
+      "action": {
+        "mode": "simulated",
+        "tool_id": "00000000-0000-4000-8000-000000000017",
+        "tool_revision": 1,
+        "target": {
+          "namespace": "local-simulator",
+          "slot": "report"
+        },
+        "params": {
+          "artifact_version": {
+            "kind": "artifact",
+            "id": "00000000-0000-4000-8000-000000000001",
+            "version": 1,
+            "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+          },
+          "copies": 1
+        }
+      },
+      "input_manifest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "budget_cap": [
+        {
+          "unit": "micro_usd",
+          "amount": 0
+        }
+      ],
+      "risk": "requires_approval",
+      "policy_version": 1,
+      "expires_at": "2026-12-26T02:00:00Z",
+      "account_refs": [
+        {
+          "id": "00000000-0000-4000-8000-000000000001",
+          "kind": "owner",
+          "version": 1
+        }
+      ],
+      "tool_binding_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/account_refs/0/kind",
+      "keyword": "const"
+    }
+  },
+  {
+    "name": "prior-lease-no-binding",
+    "definition": "RunLease",
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": "00000000-0000-4000-8000-000000000005",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "spec_id": "00000000-0000-4000-8000-000000000021",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "graph_revision": 1,
+      "criteria_version": 1,
+      "policy_version": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000001",
+      "fence": 1,
+      "lease_until": "2026-12-26T02:00:00Z",
+      "objective": "计算样本均值",
+      "criteria": [
+        "fixture"
+      ],
+      "tool_ids": [],
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "actions": [],
+      "project_version": 1,
+      "task_version": 1,
+      "required_inputs": [],
+      "required_tool_ids": [],
+      "graph": null,
+      "segment_kind": "work",
+      "dispatch_intent_id": null,
+      "recovery_point_id": null
+    },
+    "valid": false,
+    "error": {
+      "pointer": "",
+      "keyword": "required"
+    }
+  },
+  {
+    "name": "prior-review-no-rules",
+    "definition": "ReviewRequest",
+    "data": {
+      "review_id": "00000000-0000-4000-8000-000000000011",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "target_run_id": "00000000-0000-4000-8000-000000000003",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "criteria_version": 1,
+      "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "criteria": [
+        "fixture"
+      ],
+      "evidence": [
+        {
+          "kind": "artifact",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ],
+      "reviewer_id": "00000000-0000-4000-8000-000000000001",
+      "policy_version": 1,
+      "version": 1,
+      "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "graph_revision": 1
+    },
+    "valid": false,
+    "error": {
+      "pointer": "",
+      "keyword": "required"
+    }
+  },
+  {
+    "name": "dispatch-scoped",
+    "definition": "RunLease",
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": null,
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "spec_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "graph_revision": 1,
+      "criteria_version": 1,
+      "policy_version": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000001",
+      "fence": 1,
+      "lease_until": "2026-12-26T02:00:00Z",
+      "objective": "执行已批准动作",
+      "criteria": [
+        "记录可信回执"
+      ],
+      "tool_ids": [
+        "00000000-0000-4000-8000-000000000017"
+      ],
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "actions": [
+        {
+          "intent_id": "00000000-0000-4000-8000-000000000072",
+          "slot": "report",
+          "state": "approved",
+          "approval_id": "00000000-0000-4000-8000-000000000073",
+          "receipt": null
+        }
+      ],
+      "project_version": 1,
+      "task_version": 1,
+      "required_inputs": [],
+      "required_tool_ids": [
+        "00000000-0000-4000-8000-000000000017"
+      ],
+      "graph": null,
+      "segment_kind": "dispatch",
+      "dispatch_intent_id": "00000000-0000-4000-8000-000000000072",
+      "recovery_point_id": "00000000-0000-4000-8000-000000000070",
+      "binding": {
+        "spec": null,
+        "agent_spec_revision": null,
+        "runtime_revision": 1,
+        "model_revision": null,
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "skill_revisions": [],
+        "tool_bindings": [
+          {
+            "tool_id": "00000000-0000-4000-8000-000000000017",
+            "tool_revision": 1,
+            "params_schema_id": null
+          }
+        ],
+        "cost_caps": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "checkpoint_refs": []
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "dispatch-isolated",
+    "definition": "RunLease",
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": "00000000-0000-4000-8000-000000000005",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "spec_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "graph_revision": 1,
+      "criteria_version": 1,
+      "policy_version": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000001",
+      "fence": 1,
+      "lease_until": "2026-12-26T02:00:00Z",
+      "objective": "执行已批准动作",
+      "criteria": [
+        "记录可信回执"
+      ],
+      "tool_ids": [
+        "00000000-0000-4000-8000-000000000017"
+      ],
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "actions": [
+        {
+          "intent_id": "00000000-0000-4000-8000-000000000072",
+          "slot": "report",
+          "state": "approved",
+          "approval_id": "00000000-0000-4000-8000-000000000073",
+          "receipt": null
+        }
+      ],
+      "project_version": 1,
+      "task_version": 1,
+      "required_inputs": [],
+      "required_tool_ids": [
+        "00000000-0000-4000-8000-000000000017"
+      ],
+      "graph": null,
+      "segment_kind": "dispatch",
+      "dispatch_intent_id": "00000000-0000-4000-8000-000000000072",
+      "recovery_point_id": "00000000-0000-4000-8000-000000000070",
+      "binding": {
+        "spec": null,
+        "agent_spec_revision": null,
+        "runtime_revision": 1,
+        "model_revision": null,
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "skill_revisions": [],
+        "tool_bindings": [
+          {
+            "tool_id": "00000000-0000-4000-8000-000000000017",
+            "tool_revision": 1,
+            "params_schema_id": null
+          }
+        ],
+        "cost_caps": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "checkpoint_refs": []
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/agent_id",
+      "keyword": "const"
+    }
+  },
+  {
+    "name": "dispatch-one-action",
+    "definition": "RunLease",
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": null,
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "spec_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "graph_revision": 1,
+      "criteria_version": 1,
+      "policy_version": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000001",
+      "fence": 1,
+      "lease_until": "2026-12-26T02:00:00Z",
+      "objective": "执行已批准动作",
+      "criteria": [
+        "记录可信回执"
+      ],
+      "tool_ids": [
+        "00000000-0000-4000-8000-000000000017"
+      ],
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "actions": [],
+      "project_version": 1,
+      "task_version": 1,
+      "required_inputs": [],
+      "required_tool_ids": [
+        "00000000-0000-4000-8000-000000000017"
+      ],
+      "graph": null,
+      "segment_kind": "dispatch",
+      "dispatch_intent_id": "00000000-0000-4000-8000-000000000072",
+      "recovery_point_id": "00000000-0000-4000-8000-000000000070",
+      "binding": {
+        "spec": null,
+        "agent_spec_revision": null,
+        "runtime_revision": 1,
+        "model_revision": null,
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "skill_revisions": [],
+        "tool_bindings": [
+          {
+            "tool_id": "00000000-0000-4000-8000-000000000017",
+            "tool_revision": 1,
+            "params_schema_id": null
+          }
+        ],
+        "cost_caps": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "checkpoint_refs": []
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/actions",
+      "keyword": "minItems"
+    }
+  },
+  {
+    "name": "dispatch-no-spec",
+    "definition": "RunLease",
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": null,
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "spec_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "graph_revision": 1,
+      "criteria_version": 1,
+      "policy_version": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000001",
+      "fence": 1,
+      "lease_until": "2026-12-26T02:00:00Z",
+      "objective": "执行已批准动作",
+      "criteria": [
+        "记录可信回执"
+      ],
+      "tool_ids": [
+        "00000000-0000-4000-8000-000000000017"
+      ],
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "actions": [
+        {
+          "intent_id": "00000000-0000-4000-8000-000000000072",
+          "slot": "report",
+          "state": "approved",
+          "approval_id": "00000000-0000-4000-8000-000000000073",
+          "receipt": null
+        }
+      ],
+      "project_version": 1,
+      "task_version": 1,
+      "required_inputs": [],
+      "required_tool_ids": [
+        "00000000-0000-4000-8000-000000000017"
+      ],
+      "graph": null,
+      "segment_kind": "dispatch",
+      "dispatch_intent_id": "00000000-0000-4000-8000-000000000072",
+      "recovery_point_id": "00000000-0000-4000-8000-000000000070",
+      "binding": {
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 3,
+            "max_attempts": 2,
+            "max_concurrency": 1,
+            "timeout_seconds": 120,
+            "max_children": 2,
+            "max_depth": 2,
+            "can_spawn": true,
+            "max_nodes": 100,
+            "max_resume_segments": 8,
+            "max_auto_seconds": 3600
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        },
+        "agent_spec_revision": null,
+        "runtime_revision": 1,
+        "model_revision": null,
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "skill_revisions": [],
+        "tool_bindings": [
+          {
+            "tool_id": "00000000-0000-4000-8000-000000000017",
+            "tool_revision": 1,
+            "params_schema_id": null
+          }
+        ],
+        "cost_caps": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "checkpoint_refs": []
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/binding/spec",
+      "keyword": "const"
+    }
+  },
+  {
+    "name": "resume-scoped",
+    "definition": "RunLease",
+    "data": {
+      "run_id": "00000000-0000-4000-8000-000000000003",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": "00000000-0000-4000-8000-000000000005",
+      "project_id": "00000000-0000-4000-8000-000000000006",
+      "worker_id": "00000000-0000-4000-8000-000000000004",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "spec_id": "00000000-0000-4000-8000-000000000021",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "graph_revision": 1,
+      "criteria_version": 1,
+      "policy_version": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000001",
+      "fence": 1,
+      "lease_until": "2026-12-26T02:00:00Z",
+      "objective": "计算样本均值",
+      "criteria": [
+        "fixture"
+      ],
+      "tool_ids": [],
+      "limits": {
+        "max_iterations": 3,
+        "max_attempts": 2,
+        "max_concurrency": 1,
+        "timeout_seconds": 120,
+        "max_children": 2,
+        "max_depth": 2,
+        "can_spawn": true,
+        "max_nodes": 100,
+        "max_resume_segments": 8,
+        "max_auto_seconds": 3600
+      },
+      "actions": [],
+      "project_version": 1,
+      "task_version": 1,
+      "required_inputs": [],
+      "required_tool_ids": [],
+      "graph": null,
+      "segment_kind": "resume",
+      "dispatch_intent_id": null,
+      "recovery_point_id": "00000000-0000-4000-8000-000000000070",
+      "binding": {
+        "spec": {
+          "name": "科研复现",
+          "role": "researcher",
+          "objective": "计算样本均值",
+          "kind": "persistent",
+          "runtime_id": "00000000-0000-4000-8000-000000000008",
+          "model_id": null,
+          "fallback_model_ids": [],
+          "skill_ids": [],
+          "tool_ids": [],
+          "context_scope_ids": [],
+          "policy_id": "00000000-0000-4000-8000-000000000009",
+          "limits": {
+            "max_iterations": 3,
+            "max_attempts": 2,
+            "max_concurrency": 1,
+            "timeout_seconds": 120,
+            "max_children": 2,
+            "max_depth": 2,
+            "can_spawn": true,
+            "max_nodes": 100,
+            "max_resume_segments": 8,
+            "max_auto_seconds": 3600
+          },
+          "instructions": "仅处理当前项目",
+          "ttl_seconds": null
+        },
+        "agent_spec_revision": 1,
+        "runtime_revision": 1,
+        "model_revision": null,
+        "policy_id": "00000000-0000-4000-8000-000000000009",
+        "skill_revisions": [],
+        "tool_bindings": [],
+        "cost_caps": [
+          {
+            "unit": "calls",
+            "amount": 1
+          }
+        ],
+        "input_manifest_hash": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "checkpoint_refs": []
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "running-without-claim",
+    "definition": "RunView",
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "worker_id": null,
+      "agent_id": null,
+      "spec_id": null,
+      "decision_id": "00000000-0000-4000-8000-000000000001",
+      "attempt": 1,
+      "execution_round_id": "00000000-0000-4000-8000-000000000071",
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "state": "running",
+      "fence": 1,
+      "lease_until": "2026-12-26T00:00:00Z",
+      "usage": [],
+      "stop_requested": true,
+      "result_refs": [],
+      "error_code": null,
+      "case_id": null,
+      "segment_kind": "work",
+      "dispatch_intent_id": null,
+      "recovery_point_id": null
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/worker_id",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "exclude-before-snapshot",
+    "definition": "Candidate",
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": null,
+      "spec_id": null,
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "snapshot_id": null,
+      "estimate": [],
+      "exclusion_reasons": [
+        "NO_READ_ACCESS"
+      ],
+      "priority": 0,
+      "wait_bonus": 0,
+      "deadline_bonus": 0,
+      "score": 0,
+      "score600": 0,
+      "eligible_wait_seconds": 0,
+      "required_tool_ids": []
+    },
+    "valid": true
+  },
+  {
+    "name": "no-selection-without-input",
+    "definition": "Candidate",
+    "data": {
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "agent_id": null,
+      "spec_id": null,
+      "runtime_id": "00000000-0000-4000-8000-000000000008",
+      "model_id": null,
+      "snapshot_id": null,
+      "estimate": [],
+      "exclusion_reasons": [],
+      "priority": 0,
+      "wait_bonus": 0,
+      "deadline_bonus": 0,
+      "score": 0,
+      "score600": 0,
+      "eligible_wait_seconds": 0,
+      "required_tool_ids": []
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/snapshot_id",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "reserved-key",
+    "definition": "MissionCreate",
+    "data": {
+      "space_id": "00000000-0000-4000-8000-000000000001",
+      "objective": "计算样本均值",
+      "acceptance": [
+        {
+          "key": "local.1",
+          "text": "不允许混同"
+        }
+      ],
+      "first_project": {
+        "name": "科研复现"
+      },
+      "deadline": null
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/acceptance/0/key",
+      "keyword": "not"
+    }
+  },
+  {
+    "name": "delegate-no-reset",
+    "definition": "TaskDelegate",
+    "data": {
+      "parent_task_id": "00000000-0000-4000-8000-000000000019",
+      "base_revision": 1,
+      "criteria_version": 1,
+      "child_spec": {
+        "client_ref": "C",
+        "objective": "计算样本均值",
+        "criteria": [
+          "输出 n、sum、mean 并提供输入引用"
+        ],
+        "priority": 50,
+        "deadline": null,
+        "max_attempts": 2,
+        "iteration": 0,
+        "supersedes_id": null,
+        "assigned_agent_id": "00000000-0000-4000-8000-000000000005",
+        "model_override_id": null,
+        "required_inputs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000024",
+            "kind": "knowledge_version",
+            "version": 1
+          }
+        ],
+        "required_tool_ids": [],
+        "new_input_confirmed": false
+      },
+      "resume_spec": {
+        "client_ref": "P2",
+        "objective": "计算样本均值",
+        "criteria": [
+          "输出 n、sum、mean 并提供输入引用"
+        ],
+        "priority": 50,
+        "deadline": null,
+        "max_attempts": 2,
+        "iteration": 0,
+        "supersedes_id": "00000000-0000-4000-8000-000000000019",
+        "assigned_agent_id": null,
+        "model_override_id": null,
+        "required_inputs": [
+          {
+            "id": "00000000-0000-4000-8000-000000000024",
+            "kind": "knowledge_version",
+            "version": 1
+          }
+        ],
+        "required_tool_ids": [],
+        "new_input_confirmed": true
+      },
+      "assignment": "00000000-0000-4000-8000-000000000005",
+      "allocations": [
+        {
+          "unit": "calls",
+          "amount": 1
+        }
+      ],
+      "reason": "复现核验"
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/resume_spec/new_input_confirmed",
+      "keyword": "const"
+    }
+  },
+  {
+    "name": "decline-missing-proof",
+    "definition": "ReviewSubmit",
+    "data": {
+      "review_id": "00000000-0000-4000-8000-000000000011",
+      "task_id": "00000000-0000-4000-8000-000000000002",
+      "target_run_id": "00000000-0000-4000-8000-000000000003",
+      "snapshot_id": "00000000-0000-4000-8000-000000000010",
+      "criteria_version": 1,
+      "manifest_hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "verdict": "fail",
+      "evidence": [],
+      "reason": "复现核验",
+      "checks": []
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/checks",
+      "keyword": "minItems"
+    }
+  }
+]

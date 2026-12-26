@@ -1,0 +1,126 @@
+{
+  "version": "1.1.1",
+  "transitions": {
+    "TaskState": {
+      "pending": [
+        "ready",
+        "verifying",
+        "blocked",
+        "cancelled"
+      ],
+      "ready": [
+        "running",
+        "blocked",
+        "cancelled"
+      ],
+      "running": [
+        "verifying",
+        "ready",
+        "blocked",
+        "failed",
+        "cancelled"
+      ],
+      "verifying": [
+        "succeeded",
+        "ready",
+        "blocked",
+        "failed",
+        "cancelled"
+      ],
+      "blocked": [
+        "pending",
+        "cancelled"
+      ],
+      "succeeded": [],
+      "failed": [],
+      "cancelled": []
+    },
+    "RunState": {
+      "queued": [
+        "running",
+        "cancelled"
+      ],
+      "running": [
+        "yielded",
+        "succeeded",
+        "failed",
+        "cancelled",
+        "unknown"
+      ],
+      "yielded": [],
+      "succeeded": [],
+      "failed": [],
+      "cancelled": [],
+      "unknown": []
+    },
+    "ScopeState": {
+      "active": [
+        "paused",
+        "archived"
+      ],
+      "paused": [
+        "active",
+        "archived"
+      ],
+      "archived": [
+        "active"
+      ]
+    },
+    "AgentState": {
+      "provisioning": [
+        "ready",
+        "archived"
+      ],
+      "ready": [
+        "paused",
+        "archived"
+      ],
+      "paused": [
+        "ready",
+        "archived"
+      ],
+      "archived": []
+    },
+    "ApprovalState": {
+      "pending": [
+        "approved",
+        "denied",
+        "expired"
+      ],
+      "approved": [
+        "consumed",
+        "expired",
+        "revoked"
+      ],
+      "consumed": [],
+      "expired": [],
+      "denied": [],
+      "revoked": []
+    },
+    "ReviewState": {
+      "pending": [
+        "pass",
+        "fail",
+        "abstain",
+        "superseded"
+      ],
+      "pass": [],
+      "fail": [],
+      "abstain": [],
+      "superseded": []
+    },
+    "AttemptState": {
+      "dispatching": [
+        "confirmed",
+        "no_effect",
+        "unknown"
+      ],
+      "unknown": [
+        "confirmed",
+        "no_effect"
+      ],
+      "confirmed": [],
+      "no_effect": []
+    }
+  }
+}

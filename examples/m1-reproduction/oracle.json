@@ -1,0 +1,45 @@
+{
+  "v1": {
+    "input": "v1.csv",
+    "input_sha256": "cd6402401a8cd9a399bf1218c25d2a688e243c5b85d35671b87855ab3db0e226",
+    "A": {
+      "n": 4,
+      "sum": 20,
+      "mean": 5.0
+    },
+    "B": "n=4, mean=5.0\n",
+    "B_sha256": "ee5d92fac460d5ea8f0a5864837e142463f0141316a622e09c5228e992939fd8"
+  },
+  "v2": {
+    "input": "v2.csv",
+    "input_sha256": "f9182420503669d3b0287574ece861ac9772a87c8f2e7da76b1dbc9d4c9c0b50",
+    "A": {
+      "n": 4,
+      "sum": 24,
+      "mean": 6.0
+    },
+    "B": "n=4, mean=6.0\n",
+    "B_sha256": "3e8b81c6bd9f270124545cf89e2adf6bed0b5da391e347a5ce0dbbb66a702d1a"
+  },
+  "reject": [
+    {
+      "input": "v1.csv",
+      "A": {
+        "n": 4,
+        "sum": 20,
+        "mean": 6.0
+      },
+      "reason": "数值错误"
+    },
+    {
+      "input": "v2.csv",
+      "A": {
+        "n": 4,
+        "sum": 24,
+        "mean": 6.0
+      },
+      "evidence_input_sha256": "cd6402401a8cd9a399bf1218c25d2a688e243c5b85d35671b87855ab3db0e226",
+      "reason": "证据与目标版本不匹配"
+    }
+  ]
+}

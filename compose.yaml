@@ -1,0 +1,19 @@
+name: closure-local
+services:
+  db:
+    image: postgres:16.16
+    ports: ["127.0.0.1:55432:5432"]
+    environment:
+      POSTGRES_USER: closure
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?provide a random local password}
+      POSTGRES_DB: closure
+    volumes:
+      - data:/var/lib/postgresql/data
+      - ./scripts/testdb.sql:/docker-entrypoint-initdb.d/01-test.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U closure -d closure"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+volumes:
+  data: {}

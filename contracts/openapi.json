@@ -1,0 +1,4186 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "CLOSURE local API",
+    "version": "1.1.1"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "paths": {
+    "/session/pair": {
+      "post": {
+        "operationId": "pairOwner",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Origin",
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "一次配对成功，取得 CSRF 令牌后提交会话写请求。",
+            "headers": {
+              "Set-Cookie": {
+                "required": true,
+                "schema": {
+                  "type": "string"
+                },
+                "description": "closure_session=…; HttpOnly; SameSite=Strict; Path=/api/v1"
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "仅 loopback，单次短时配对，显式允许来源。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Pair"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/session/csrf": {
+      "get": {
+        "operationId": "getCsrf",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Csrf"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "同源，Cache-Control: no-store。"
+      }
+    },
+    "/commands": {
+      "post": {
+        "operationId": "submitCommand",
+        "security": [
+          {
+            "ownerSession": [],
+            "csrf": []
+          },
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Origin",
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "in": "header",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/CommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "会话分支还要求 Origin。逐命令校验阶段、当前授权和版本。内部验证主体不能通过此 HTTP 入口冒充。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Command"
+              }
+            }
+          }
+        },
+        "x-command-policy": "./commands.json"
+      }
+    },
+    "/preview": {
+      "post": {
+        "operationId": "previewCommand",
+        "security": [
+          {
+            "ownerSession": [],
+            "csrf": []
+          },
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Origin",
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "in": "header",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Preview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "会话分支要求 Origin。仅读校验，不消耗幂等键，不预留额度。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Command"
+              }
+            }
+          }
+        },
+        "x-command-policy": "./commands.json"
+      }
+    },
+    "/resources/{kind}": {
+      "get": {
+        "operationId": "listResources",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "spaces",
+                "missions",
+                "projects",
+                "teams",
+                "agents",
+                "agent_specs",
+                "templates",
+                "graphs",
+                "tasks",
+                "runs",
+                "decisions",
+                "reviews",
+                "messages",
+                "knowledge",
+                "knowledge_versions",
+                "snapshots",
+                "artifacts",
+                "budgets",
+                "approvals",
+                "effects",
+                "reconciliations",
+                "reservations",
+                "capabilities",
+                "grants",
+                "workers",
+                "system",
+                "health",
+                "outbox",
+                "schedules",
+                "occurrences",
+                "delegations",
+                "blackboard"
+              ]
+            },
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "pattern": "\\S"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "project_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "space_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "state",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z][A-Za-z0-9_.-]{0,79}$"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "order",
+            "schema": {
+              "enum": [
+                "created_asc",
+                "created_desc"
+              ],
+              "default": "created_asc"
+            },
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/ResourcePage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "CURSOR_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "x-kind-phase": {
+          "spaces": "M1",
+          "missions": "M1",
+          "projects": "M1",
+          "teams": "M1",
+          "agents": "M1",
+          "agent_specs": "M1",
+          "templates": "M1",
+          "graphs": "M1",
+          "tasks": "M1",
+          "runs": "M1",
+          "decisions": "M1",
+          "reviews": "M1",
+          "messages": "M1",
+          "knowledge": "M1",
+          "knowledge_versions": "M1",
+          "snapshots": "M1",
+          "artifacts": "M1",
+          "budgets": "M1",
+          "approvals": "M1",
+          "effects": "M1",
+          "reconciliations": "M1",
+          "reservations": "M1",
+          "capabilities": "M1",
+          "grants": "M1",
+          "workers": "M1",
+          "system": "M1",
+          "health": "M1",
+          "outbox": "M1",
+          "schedules": "M3",
+          "occurrences": "M3",
+          "delegations": "M1",
+          "blackboard": "M1"
+        }
+      }
+    },
+    "/resources/{kind}/{id}": {
+      "get": {
+        "operationId": "getResource",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "spaces",
+                "missions",
+                "projects",
+                "teams",
+                "agents",
+                "agent_specs",
+                "templates",
+                "graphs",
+                "tasks",
+                "runs",
+                "decisions",
+                "reviews",
+                "messages",
+                "knowledge",
+                "knowledge_versions",
+                "snapshots",
+                "artifacts",
+                "budgets",
+                "approvals",
+                "effects",
+                "reconciliations",
+                "reservations",
+                "capabilities",
+                "grants",
+                "workers",
+                "system",
+                "health",
+                "outbox",
+                "schedules",
+                "occurrences",
+                "delegations",
+                "blackboard"
+              ]
+            },
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Resource"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "x-kind-phase": {
+          "spaces": "M1",
+          "missions": "M1",
+          "projects": "M1",
+          "teams": "M1",
+          "agents": "M1",
+          "agent_specs": "M1",
+          "templates": "M1",
+          "graphs": "M1",
+          "tasks": "M1",
+          "runs": "M1",
+          "decisions": "M1",
+          "reviews": "M1",
+          "messages": "M1",
+          "knowledge": "M1",
+          "knowledge_versions": "M1",
+          "snapshots": "M1",
+          "artifacts": "M1",
+          "budgets": "M1",
+          "approvals": "M1",
+          "effects": "M1",
+          "reconciliations": "M1",
+          "reservations": "M1",
+          "capabilities": "M1",
+          "grants": "M1",
+          "workers": "M1",
+          "system": "M1",
+          "health": "M1",
+          "outbox": "M1",
+          "schedules": "M3",
+          "occurrences": "M3",
+          "delegations": "M1",
+          "blackboard": "M1"
+        }
+      }
+    },
+    "/snapshot": {
+      "get": {
+        "operationId": "getSnapshot",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "project_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "view_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "pattern": "\\S"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/SnapshotView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "CURSOR_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1"
+      }
+    },
+    "/events": {
+      "get": {
+        "operationId": "streamEvents",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Last-Event-ID",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "in": "header",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "id=seq, event=type, data=Event JSON",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string",
+                  "x-data-schema": {
+                    "$ref": "./domain.schema.json#/$defs/Event"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "CURSOR_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1"
+      }
+    },
+    "/artifact/import": {
+      "post": {
+        "operationId": "importArtifact",
+        "security": [
+          {
+            "ownerSession": [],
+            "csrf": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Origin",
+            "schema": {
+              "type": "string",
+              "format": "uri"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/ArtifactRef"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/ArtifactImport"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/artifact/{id}/content": {
+      "get": {
+        "operationId": "getArtifactContent",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "授权内容",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1"
+      }
+    },
+    "/worker/bootstrap": {
+      "post": {
+        "operationId": "bootstrapWorker",
+        "security": [],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/WorkerCredential"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "已登记本机 Worker 使用短时一次性引导材料，禁止从浏览器调用。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Bootstrap"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worker/claim": {
+      "post": {
+        "operationId": "claimWorker",
+        "security": [
+          {
+            "workerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/ClaimResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Claim"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worker/exchange": {
+      "post": {
+        "operationId": "exchangeWorker",
+        "security": [
+          {
+            "workerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/RunCredential"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "轮换票据，不延长租期。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Exchange"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worker/receipts/{id}": {
+      "get": {
+        "operationId": "getReceipt",
+        "security": [
+          {
+            "workerToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Receipt"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "id 为原幂等键，仅允许同一有效登记主体核验。"
+      }
+    },
+    "/worker/lease": {
+      "get": {
+        "operationId": "readLease",
+        "security": [
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/RunLease"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1"
+      }
+    },
+    "/worker/context/{id}": {
+      "get": {
+        "operationId": "getContext",
+        "security": [
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/ContextBundle"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1"
+      }
+    },
+    "/worker/messages": {
+      "get": {
+        "operationId": "getMessages",
+        "security": [
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "cursor",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 240,
+              "pattern": "\\S"
+            },
+            "in": "query",
+            "required": false
+          },
+          {
+            "name": "limit",
+            "schema": {
+              "type": "integer",
+              "default": 50,
+              "minimum": 1,
+              "maximum": 200
+            },
+            "in": "query",
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Inbox"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "CURSOR_EXPIRED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1"
+      }
+    },
+    "/worker/evidence/{id}": {
+      "get": {
+        "operationId": "getEvidence",
+        "security": [
+          {
+            "runToken": []
+          },
+          {
+            "evidenceToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "artifact",
+                "knowledge_version",
+                "receipt",
+                "check_report"
+              ]
+            },
+            "in": "query",
+            "required": true
+          },
+          {
+            "name": "version",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "required": true
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "授权内容",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1"
+      }
+    },
+    "/worker/heartbeat": {
+      "post": {
+        "operationId": "heartbeatWorker",
+        "security": [
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/HeartbeatResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Heartbeat"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worker/artifact": {
+      "post": {
+        "operationId": "artifactWorker",
+        "security": [
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/ArtifactRef"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/ArtifactUpload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/worker/effect": {
+      "post": {
+        "operationId": "effectWorker",
+        "security": [
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/CommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "M1 仅受控模拟提案。真实出站最早 M2。结算仅限可信网关内部命令。",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Effect"
+              }
+            }
+          }
+        },
+        "x-mode-phase": {
+          "simulated": "M1",
+          "live": "M2"
+        }
+      }
+    },
+    "/worker/finish": {
+      "post": {
+        "operationId": "finishWorker",
+        "security": [
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "Idempotency-Key",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/CommandResult"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "./domain.schema.json#/$defs/Finish"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/reviews/{review_id}/evidence/{id}": {
+      "get": {
+        "operationId": "readReviewEvidence",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "artifact",
+                "knowledge_version",
+                "receipt",
+                "check_report"
+              ]
+            },
+            "in": "query",
+            "required": true
+          },
+          {
+            "name": "version",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "in": "query",
+            "required": true
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "review_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "授权内容",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "Only the assigned owner may read evidence in this review. Verify the requested kind, version, current access and manifest."
+      }
+    },
+    "/worker/targets/{target_kind}/{id}": {
+      "get": {
+        "operationId": "getWriteBaseline",
+        "security": [
+          {
+            "runToken": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.1.1"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "name": "id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "in": "path",
+            "required": true
+          },
+          {
+            "name": "target_kind",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "team",
+                "knowledge_item"
+              ]
+            },
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/WriteBaseline"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M1",
+        "description": "Minimum version for team.member or knowledge.propose in the current Run. Requires the matching action and existing visibility of the referenced entity."
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ownerSession": {
+        "type": "apiKey",
+        "name": "closure_session",
+        "in": "cookie"
+      },
+      "csrf": {
+        "type": "apiKey",
+        "name": "X-CSRF-Token",
+        "in": "header"
+      },
+      "workerToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Worker registration, claim, exchange, receipts only"
+      },
+      "runToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Current worker / run / fence / epochs"
+      },
+      "evidenceToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Assigned proof read only"
+      }
+    }
+  },
+  "x-error-map": {
+    "400": [
+      "BAD_REQUEST"
+    ],
+    "401": [
+      "INVALID_CREDENTIAL"
+    ],
+    "403": [
+      "SCOPE_DENIED",
+      "ORIGIN_DENIED",
+      "REVIEW_CONFLICT"
+    ],
+    "404": [
+      "NOT_FOUND"
+    ],
+    "409": [
+      "STALE_VERSION",
+      "IDEMPOTENCY_CONFLICT",
+      "LEASE_LOST",
+      "SNAPSHOT_STALE",
+      "EFFECT_UNKNOWN",
+      "APPROVAL_STALE",
+      "PAUSED"
+    ],
+    "410": [
+      "CURSOR_EXPIRED"
+    ],
+    "422": [
+      "INVALID_TRANSITION",
+      "GRAPH_CYCLE",
+      "INVALID_INPUT",
+      "NO_PROGRESS",
+      "BUDGET_EXCEEDED",
+      "SPAWN_LIMIT",
+      "EVIDENCE_MISMATCH"
+    ],
+    "429": [
+      "CAPACITY_BUSY"
+    ],
+    "501": [
+      "FEATURE_DISABLED"
+    ],
+    "503": [
+      "DEPENDENCY_UNAVAILABLE"
+    ]
+  }
+}

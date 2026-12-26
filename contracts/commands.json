@@ -1,0 +1,527 @@
+{
+  "version": "1.1.1",
+  "commands": {
+    "space.create": {
+      "target": "新 Space",
+      "cas": "null",
+      "tests": [
+        "T04",
+        "T15"
+      ],
+      "payload": "SpaceCreate",
+      "min_phase": "M1",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "mission.create": {
+      "target": "新 Mission 和首 Project",
+      "cas": "null，锁 active Space",
+      "tests": [
+        "T04",
+        "T15"
+      ],
+      "payload": "MissionCreate",
+      "min_phase": "M1",
+      "scope_by": "space_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "project.create": {
+      "target": "新 Project",
+      "cas": "null，锁 active Mission",
+      "tests": [
+        "T04"
+      ],
+      "payload": "ProjectCreate",
+      "min_phase": "M1",
+      "scope_by": "mission_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "entity.state": {
+      "target": "指定资源",
+      "cas": "resource.version，分 kind 转换",
+      "tests": [
+        "T04",
+        "T09"
+      ],
+      "payload": "EntityState",
+      "min_phase": "M1",
+      "scope_by": "resource.id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "team.create": {
+      "target": "新 Team",
+      "cas": "null，锁 Project",
+      "tests": [
+        "T04",
+        "T11"
+      ],
+      "payload": "TeamCreate",
+      "min_phase": "M1",
+      "scope_by": "project_id",
+      "principals": [
+        "ownerSession",
+        "runToken"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "team.member": {
+      "target": "Team",
+      "cas": "team.version",
+      "tests": [
+        "T04",
+        "T11"
+      ],
+      "payload": "TeamMember",
+      "min_phase": "M1",
+      "scope_by": "team_id",
+      "principals": [
+        "ownerSession",
+        "runToken"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "agent.create": {
+      "target": "新 Agent",
+      "cas": "null，按运行身份锁祖先与额度",
+      "tests": [
+        "T05",
+        "T15"
+      ],
+      "payload": "AgentCreate",
+      "min_phase": "M1",
+      "scope_by": "project_id",
+      "principals": [
+        "ownerSession",
+        "runToken"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "agent.revise": {
+      "target": "Agent",
+      "cas": "agent.version",
+      "tests": [
+        "T04",
+        "T12"
+      ],
+      "payload": "AgentRevise",
+      "min_phase": "M1",
+      "scope_by": "agent_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "graph.revise": {
+      "target": "Project",
+      "cas": "project.version + graph_revision + criteria_version",
+      "tests": [
+        "T07",
+        "T15"
+      ],
+      "payload": "GraphRevise",
+      "min_phase": "M1",
+      "scope_by": "project_id",
+      "principals": [
+        "ownerSession",
+        "runToken"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "task.control": {
+      "target": "Task",
+      "cas": "task.version",
+      "tests": [
+        "T07",
+        "T10",
+        "T13"
+      ],
+      "payload": "TaskControl",
+      "min_phase": "M1",
+      "scope_by": "task_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "message.send": {
+      "target": "新 Message",
+      "cas": "null，重查引用权限",
+      "tests": [
+        "T03",
+        "T11"
+      ],
+      "payload": "MessageSend",
+      "min_phase": "M1",
+      "scope_by": "project_id",
+      "principals": [
+        "ownerSession",
+        "runToken"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "knowledge.propose": {
+      "target": "KnowledgeItem",
+      "cas": "新建 null/0，已有 item.version + accepted_revision",
+      "tests": [
+        "T06"
+      ],
+      "payload": "KnowledgePropose",
+      "min_phase": "M1",
+      "scope_by": "project_id",
+      "principals": [
+        "ownerSession",
+        "runToken"
+      ],
+      "live_guard": false,
+      "version_rule": "upsert"
+    },
+    "knowledge.review": {
+      "target": "KnowledgeItem",
+      "cas": "item.version + 待审版本基线",
+      "tests": [
+        "T06"
+      ],
+      "payload": "KnowledgeReview",
+      "min_phase": "M1",
+      "scope_by": "version_id",
+      "principals": [
+        "ownerSession",
+        "internalVerifier"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "review.submit": {
+      "target": "Review",
+      "cas": "review.version + 固定目标和快照",
+      "tests": [
+        "T12",
+        "T15"
+      ],
+      "payload": "ReviewSubmit",
+      "min_phase": "M1",
+      "scope_by": "review_id",
+      "principals": [
+        "ownerSession",
+        "internalVerifier"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "approval.resolve": {
+      "target": "Approval",
+      "cas": "approval.version + 服务端摘要",
+      "tests": [
+        "T10",
+        "T13",
+        "T18"
+      ],
+      "payload": "ApprovalResolve",
+      "min_phase": "M1",
+      "scope_by": "approval_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "update"
+    },
+    "system.pause": {
+      "target": "SystemControl",
+      "cas": "control.version，紧急停允许 null",
+      "tests": [
+        "T10",
+        "T13"
+      ],
+      "payload": "SystemPause",
+      "min_phase": "M1",
+      "scope_by": "global",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "pause"
+    },
+    "run.reconcile": {
+      "target": "Run 的对账单",
+      "cas": "reconciliation.version + 每项版本",
+      "tests": [
+        "T10",
+        "T18",
+        "T19"
+      ],
+      "payload": "RunReconcile",
+      "min_phase": "M1",
+      "scope_by": "case_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "update"
+    },
+    "capability.configure": {
+      "target": "Capability",
+      "cas": "新建 null，更新 version",
+      "tests": [
+        "T02",
+        "T03",
+        "T16"
+      ],
+      "payload": "CapabilityConfigure",
+      "min_phase": "M1",
+      "scope_by": "global",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "upsert"
+    },
+    "budget.configure": {
+      "target": "BudgetAccount",
+      "cas": "新建 null，更新 version",
+      "tests": [
+        "T05",
+        "T08"
+      ],
+      "payload": "BudgetConfigure",
+      "min_phase": "M1",
+      "scope_by": "scope.id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "upsert"
+    },
+    "grant.configure": {
+      "target": "Grant",
+      "cas": "新建 null，改撤 grant.version",
+      "tests": [
+        "T03",
+        "T11"
+      ],
+      "payload": "GrantConfigure",
+      "min_phase": "M1",
+      "scope_by": "grant_id|scope.id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "upsert"
+    },
+    "schedule.create": {
+      "target": "新 Schedule",
+      "cas": "null，冻结 template_task_id 对应版本",
+      "tests": [
+        "T20"
+      ],
+      "payload": "ScheduleCreate",
+      "min_phase": "M3",
+      "scope_by": "project_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "mission.revise": {
+      "target": "Mission",
+      "cas": "mission.version",
+      "tests": [
+        "T04",
+        "T07",
+        "T12",
+        "T15"
+      ],
+      "payload": "MissionRevise",
+      "min_phase": "M1",
+      "scope_by": "mission_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "project.revise": {
+      "target": "Project",
+      "cas": "project.version",
+      "tests": [
+        "T04",
+        "T07"
+      ],
+      "payload": "ProjectRevise",
+      "min_phase": "M1",
+      "scope_by": "project_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "scope.steward": {
+      "target": "Space/Team",
+      "cas": "目标 version",
+      "tests": [
+        "T04",
+        "T14"
+      ],
+      "payload": "ScopeSteward",
+      "min_phase": "M1",
+      "scope_by": "scope_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "worker.register": {
+      "target": "新 Worker",
+      "cas": "null，单次本地引导",
+      "tests": [
+        "T03",
+        "T09"
+      ],
+      "payload": "WorkerRegister",
+      "min_phase": "M1",
+      "scope_by": "project_ids",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "worker.revoke": {
+      "target": "Worker",
+      "cas": "worker.version",
+      "tests": [
+        "T03",
+        "T09"
+      ],
+      "payload": "WorkerRevoke",
+      "min_phase": "M1",
+      "scope_by": "worker_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "task.delegate": {
+      "target": "父 Task",
+      "cas": "task.version + graph_revision + criteria_version",
+      "tests": [
+        "T05",
+        "T11",
+        "T15"
+      ],
+      "payload": "TaskDelegate",
+      "min_phase": "M1",
+      "scope_by": "parent_task_id",
+      "principals": [
+        "runToken"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "knowledge.share": {
+      "target": "KnowledgeItem",
+      "cas": "item.version + 固定 version_id",
+      "tests": [
+        "T03",
+        "T06"
+      ],
+      "payload": "KnowledgeShare",
+      "min_phase": "M1",
+      "scope_by": "version_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "budget.reconcile": {
+      "target": "Reservation",
+      "cas": "reservation.version + 指定明细",
+      "tests": [
+        "T08",
+        "T10"
+      ],
+      "payload": "BudgetReconcile",
+      "min_phase": "M1",
+      "scope_by": "reservation_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "update"
+    },
+    "approval.revoke": {
+      "target": "Approval",
+      "cas": "approval.version",
+      "tests": [
+        "T10",
+        "T13",
+        "T18"
+      ],
+      "payload": "ApprovalRevoke",
+      "min_phase": "M1",
+      "scope_by": "approval_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "update"
+    },
+    "schedule.revise": {
+      "target": "Schedule",
+      "cas": "schedule.version",
+      "tests": [
+        "T20"
+      ],
+      "payload": "ScheduleRevise",
+      "min_phase": "M3",
+      "scope_by": "schedule_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "schedule.state": {
+      "target": "Schedule",
+      "cas": "schedule.version",
+      "tests": [
+        "T20"
+      ],
+      "payload": "ScheduleState",
+      "min_phase": "M3",
+      "scope_by": "schedule_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    }
+  }
+}

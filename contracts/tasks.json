@@ -1,0 +1,720 @@
+{
+  "version": "1.1",
+  "package_version": "1.1.1",
+  "tasks": [
+    {
+      "id": "M0-01",
+      "source": "M0-01",
+      "phase": "M0",
+      "depends_on": [],
+      "responsible_role": "工程",
+      "deliverable": "隔离脚手架与版本锁定，建立逐行映射检查和无凭据 CI",
+      "local_acceptance": "全新目录按锁文件启动隔离数据库与测试环境，不读取个人密钥或旧项目。篡改任务映射会使校验失败。",
+      "acceptance": []
+    },
+    {
+      "id": "M0-02",
+      "source": "M0-02",
+      "phase": "M0",
+      "depends_on": [
+        "M0-01"
+      ],
+      "responsible_role": "契约",
+      "deliverable": "冻结命令、读模型、权限和状态矩阵，跨端样例，迁移升级及回滚",
+      "local_acceptance": "同一批有效、无效样例在服务端与客户端给出一致结果。实测升级、支持的降级和失败回滚，核对索引列及约束。",
+      "acceptance": [
+        "T01"
+      ]
+    },
+    {
+      "id": "M1-01",
+      "source": "M1-01",
+      "phase": "M1",
+      "depends_on": [
+        "M0-02"
+      ],
+      "responsible_role": "内核",
+      "deliverable": "Owner 配对、Worker 凭据守卫、事务幂等、事件、暂停、审计和模拟能力配置",
+      "local_acceptance": "拒绝引导复用及无效凭据。暂停可持久化。模拟能力并发创建仅一次，同键重放同回执，回滚无成功事件。",
+      "acceptance": [
+        "T02"
+      ]
+    },
+    {
+      "id": "M1-02a",
+      "source": "M1-02",
+      "phase": "M1",
+      "depends_on": [
+        "M1-01"
+      ],
+      "responsible_role": "目标",
+      "deliverable": "Space、Mission 与首项目、追加项目、单 Agent 生命周期和项目内 Worker 登记引导",
+      "local_acceptance": "首项目失败则整笔回滚。拒绝空验收。无祖先划拨创建根身份，保留规格历史。登记需有效项目，单次引导不可重放。",
+      "acceptance": []
+    },
+    {
+      "id": "M1-03",
+      "source": "M1-03",
+      "phase": "M1",
+      "depends_on": [
+        "M1-02a"
+      ],
+      "responsible_role": "知识",
+      "deliverable": "产物、知识提议与独立核验、跨域授权、快照、黑板和失效",
+      "local_acceptance": "验证知识专用指派与作者回避，竞争一次提交。未接受版本不能共享，撤销后拒读。损坏文件不可引用，快照引用必须二选一。",
+      "acceptance": []
+    },
+    {
+      "id": "M1-04",
+      "source": "M1-04",
+      "phase": "M1",
+      "depends_on": [
+        "M1-03"
+      ],
+      "responsible_role": "规划",
+      "deliverable": "DAG 校验、替代链、验收映射和迭代停止",
+      "local_acceptance": "预览零写入，图与验收映射原子提交。环、跨项目边、无效替代、过期基线与超限扩展均拒绝。",
+      "acceptance": []
+    },
+    {
+      "id": "M1-05",
+      "source": "M1-05",
+      "phase": "M1",
+      "depends_on": [
+        "M1-04"
+      ],
+      "responsible_role": "调度",
+      "deliverable": "候选、定价、模拟预算、祖先额度、预留、可信调用计量与未知费用结算",
+      "local_acceptance": "复算候选和等待加分。按 charge_id 验重复回执、未知占额、补差和超额冻结，层级约束不重复计费。",
+      "acceptance": []
+    },
+    {
+      "id": "M1-06a",
+      "source": "M1-06",
+      "phase": "M1",
+      "depends_on": [
+        "M1-05"
+      ],
+      "responsible_role": "执行",
+      "deliverable": "调度与恢复、领取和运行票、失租、只读上下文、并发槽、确定性执行",
+      "local_acceptance": "两个调度器只占最后一个槽一次。换票不续租。对失租纯计算重领和旧票拒绝做实测，不提前判定验收成功。",
+      "acceptance": [
+        "T09"
+      ]
+    },
+    {
+      "id": "M1-08a",
+      "source": "M1-08",
+      "phase": "M1",
+      "depends_on": [
+        "M1-06a"
+      ],
+      "responsible_role": "验证",
+      "deliverable": "固定评审与人审、证据、同版提交、目标聚合与无进展停止",
+      "local_acceptance": "独立验证逐项证据。只有同版有效 PASS 计入进度。跨项目共同负责的条目不漏算。执行次数与无进展轮次各有停止记录。",
+      "acceptance": [
+        "T06",
+        "T07"
+      ]
+    },
+    {
+      "id": "M1-09a",
+      "source": "M1-09",
+      "phase": "M1",
+      "depends_on": [
+        "M0-02"
+      ],
+      "responsible_role": "前端",
+      "deliverable": "按冻结契约并行开发交互原型和客户端，示例视图不计为集成通过",
+      "local_acceptance": "用固定响应检查类型、错误、空态、陈旧提示与键盘操作。把示例数据入口和正式 API 隔离。",
+      "acceptance": []
+    },
+    {
+      "id": "M1-10a",
+      "source": "M1-10",
+      "phase": "M1",
+      "depends_on": [
+        "M1-08a",
+        "M1-09a"
+      ],
+      "responsible_role": "集成",
+      "deliverable": "空库 A→B、评审前后改版竞争、暂停恢复、Home 与命令行最小演示，内部检查点",
+      "local_acceptance": "实际前后端完成 T15 步骤 1–7 和两条改版竞争支线，作者账户结算 5 calls，暂停跨进程重启有效。",
+      "acceptance": []
+    },
+    {
+      "id": "M1-02b",
+      "source": "M1-02",
+      "phase": "M1",
+      "depends_on": [
+        "M1-10a"
+      ],
+      "responsible_role": "组织",
+      "deliverable": "多 Agent、Team、配额、祖先授权、TTL 与历史",
+      "local_acceptance": "同一 Agent 加入两个 Team 后解散一个，另一关系不变。并发配额不超限，普通到期身份排空后归档。",
+      "acceptance": [
+        "T04"
+      ]
+    },
+    {
+      "id": "M1-06b",
+      "source": "M1-06",
+      "phase": "M1",
+      "depends_on": [
+        "M1-10a"
+      ],
+      "responsible_role": "执行",
+      "deliverable": "本地模拟动作、持久待批、网关专用派发、续段、逐项核对与真实 PG 重启",
+      "local_acceptance": "正式提案后经批准派发。双动作跨段核对，失回执并重启 PostgreSQL 后没有重复接收，执行轮次不因续段增加。",
+      "acceptance": [
+        "T10"
+      ]
+    },
+    {
+      "id": "M1-07",
+      "source": "M1-07",
+      "phase": "M1",
+      "depends_on": [
+        "M1-02b"
+      ],
+      "responsible_role": "协作",
+      "deliverable": "受限读、游标消息、原子委派、父任务后继与单槽唤醒",
+      "local_acceptance": "消息去重且撤权拒读。单槽委派释放父槽，子验收仅唤醒一份后继。委派前调用逐笔入账，不增加授权或总额。",
+      "acceptance": [
+        "T05",
+        "T11"
+      ]
+    },
+    {
+      "id": "M1-08b",
+      "source": "M1-08",
+      "phase": "M1",
+      "depends_on": [
+        "M1-07",
+        "M1-06b"
+      ],
+      "responsible_role": "验证",
+      "deliverable": "委派回避、未决动作下的 TTL 排空、模拟审批、已批准后撤权、停止和反馈的联合验证",
+      "local_acceptance": "作者派生的评审身份被拒。撤权后不能消费批准。临时身份归档不丢未决动作，三轮无进展时停止。",
+      "acceptance": [
+        "T08",
+        "T12",
+        "T13"
+      ]
+    },
+    {
+      "id": "M1-09b",
+      "source": "M1-09",
+      "phase": "M1",
+      "depends_on": [
+        "M1-08b",
+        "M1-09a"
+      ],
+      "responsible_role": "前端",
+      "deliverable": "完整六区、双图、键盘、Inspector、拒绝反馈和断线恢复的真实集成",
+      "local_acceptance": "Playwright 操作六区、双图和键盘替代路径。410 后重建一致视图，撤权清缓存，错误操作无成功提示。",
+      "acceptance": [
+        "T14"
+      ]
+    },
+    {
+      "id": "M1-10b",
+      "source": "M1-10",
+      "phase": "M1",
+      "depends_on": [
+        "M1-09b"
+      ],
+      "responsible_role": "集成",
+      "deliverable": "全量 T02–T15 回归，CLI、导出、故障证据与模拟数据备份回读",
+      "local_acceptance": "全新环境重跑 T02–T15、三组联合检查和五个故障边界。两遍完整 T15 均达标，备份可回读，UI、CLI 和导出相符。",
+      "acceptance": [
+        "T03",
+        "T15"
+      ]
+    },
+    {
+      "id": "M2-03a",
+      "source": "M2-03",
+      "phase": "M2",
+      "depends_on": [
+        "M1-10b"
+      ],
+      "responsible_role": "网关",
+      "deliverable": "真实接入前验证默认拒绝、出域清单、计费、取消、回执和恢复隔离，先跑桩",
+      "local_acceptance": "离线实测探测前授权、隔离、费用硬上界、取消和恢复缺口冻结。按量付费无可执行上界则禁用，订阅时长与次数另限。",
+      "acceptance": []
+    },
+    {
+      "id": "M2-01",
+      "source": "M2-01",
+      "phase": "M2",
+      "depends_on": [
+        "M2-03a"
+      ],
+      "responsible_role": "模型",
+      "deliverable": "两提供商的异构模型、能力探测、重授权与重预留",
+      "local_acceptance": "两家获准提供商各用一个异构模型。降级重新鉴权和预留，保留实测用量与未知项。",
+      "acceptance": [
+        "T16"
+      ]
+    },
+    {
+      "id": "M2-02",
+      "source": "M2-02",
+      "phase": "M2",
+      "depends_on": [
+        "M2-03a"
+      ],
+      "responsible_role": "宿主",
+      "deliverable": "两个 CLI 单独实测、工作树及出站隔离、会话恢复和取消",
+      "local_acceptance": "分别给出 Codex、Claude Code 的版本、隔离工作树输出、越界拒绝、取消和会话恢复条件证据。",
+      "acceptance": [
+        "T17"
+      ]
+    },
+    {
+      "id": "M2-03b",
+      "source": "M2-03",
+      "phase": "M2",
+      "depends_on": [
+        "M2-01",
+        "M2-02"
+      ],
+      "responsible_role": "网关",
+      "deliverable": "MCP 模拟写和实机只读，单独记录外部写能力是否获准和验证",
+      "local_acceptance": "恶意工具描述不能扩大授权，MCP 模拟写入可核对。另有获准真实只读证据，实写单独判定。",
+      "acceptance": [
+        "T18"
+      ]
+    },
+    {
+      "id": "M2-04",
+      "source": "M2-04",
+      "phase": "M2",
+      "depends_on": [
+        "M2-03b"
+      ],
+      "responsible_role": "集成",
+      "deliverable": "两类试点、备份后效果缺口与恢复演练",
+      "local_acceptance": "两类试点可复查。还原后旧票与旧批准失效。即使旧库无意图也能登记独立事实，缺证范围冻结。记录实测 RPO 和 RTO。",
+      "acceptance": [
+        "T19"
+      ]
+    },
+    {
+      "id": "M3-01",
+      "source": "M3-01",
+      "phase": "M3",
+      "depends_on": [
+        "M2-04"
+      ],
+      "responsible_role": "触发",
+      "deliverable": "冻结模板、启停、时区、错过合并和去重",
+      "local_acceptance": "同一发生时刻并发只建一个任务。实测时区、夏令时、停用重开、暂停、跳过与合并。",
+      "acceptance": [
+        "T20"
+      ]
+    },
+    {
+      "id": "M3-02a",
+      "source": "M3-02",
+      "phase": "M3",
+      "depends_on": [
+        "M3-01"
+      ],
+      "responsible_role": "运维",
+      "deliverable": "目标 Mac 启停、睡眠、断网、重启、健康与还原",
+      "local_acceptance": "目标 Mac 验证启动次序、就绪与退避、断网和唤醒恢复、未知动作隔离、备份还原，保留健康记录。",
+      "acceptance": []
+    },
+    {
+      "id": "M3-02b",
+      "source": "M3-02",
+      "phase": "M3",
+      "depends_on": [
+        "M3-02a"
+      ],
+      "responsible_role": "运营",
+      "deliverable": "逐源授权、时效和缺源，旧自动化不变，shadow 草稿",
+      "local_acceptance": "各来源授权与时效分列，缺源明确降级。影子简报零发送，既有自动化未改。另做恢复演练，核对模拟接收次数。",
+      "acceptance": [
+        "T21"
+      ]
+    },
+    {
+      "id": "M3-03",
+      "source": "M3-03",
+      "phase": "M3",
+      "depends_on": [
+        "M3-02b"
+      ],
+      "responsible_role": "策略",
+      "deliverable": "离线回放、降级、回退，全程不重放效果",
+      "local_acceptance": "非法候选经硬约束过滤，预测缺失降级，策略可回退，历史回放不触发任何外部调用。",
+      "acceptance": [
+        "T22"
+      ]
+    },
+    {
+      "id": "R-01",
+      "source": "R-01",
+      "phase": "R",
+      "depends_on": [
+        "M3-03"
+      ],
+      "responsible_role": "研究",
+      "deliverable": "固定共享验证容量，配对对照与独立隐藏评测，可选",
+      "local_acceptance": "固定预算和验证容量，竞争项目组配对，记录隐藏评测结果、区间与负结果，不改变发布状态。",
+      "acceptance": [
+        "T23"
+      ]
+    }
+  ],
+  "test_gate": {
+    "T01": {
+      "at": "M0-02",
+      "needs": [
+        "M0-01",
+        "M0-02"
+      ],
+      "observe": "冷启动无凭据，迁移失败不损坏数据，错换测试归属的变体被拒"
+    },
+    "T02": {
+      "at": "M1-01",
+      "needs": [
+        "M1-01"
+      ],
+      "observe": "并发同键同体一个提交，同键异体 409，回滚无成功回执"
+    },
+    "T03": {
+      "at": "M1-10b",
+      "needs": [
+        "M1-01",
+        "M1-03",
+        "M1-06a",
+        "M1-06b",
+        "M1-07",
+        "M1-09b",
+        "M1-10b"
+      ],
+      "observe": "分阶段验证主体、来源、跨域、撤销、失租、事件顺序和重复投递"
+    },
+    "T04": {
+      "at": "M1-02b",
+      "needs": [
+        "M1-02a",
+        "M1-02b",
+        "M1-06a"
+      ],
+      "observe": "首项目同事务，共享 Agent 不连带归档，暂停禁领取，历史不变"
+    },
+    "T05": {
+      "at": "M1-07",
+      "needs": [
+        "M1-02b",
+        "M1-05",
+        "M1-06a",
+        "M1-07"
+      ],
+      "observe": "递归、并发配额、祖先额度、回收和授权取交"
+    },
+    "T06": {
+      "at": "M1-08a",
+      "needs": [
+        "M1-03",
+        "M1-06a",
+        "M1-08a"
+      ],
+      "observe": "并发冲突、错误散列、作者回避、定向分享固定版本、撤销与再授权后旧票拒绝"
+    },
+    "T07": {
+      "at": "M1-08a",
+      "needs": [
+        "M1-04",
+        "M1-06a",
+        "M1-08a"
+      ],
+      "observe": "环拒绝，A 验收后才放行 B，旧图与累计上限守卫，跨项目责任不因换版消失"
+    },
+    "T08": {
+      "at": "M1-08b",
+      "needs": [
+        "M1-05",
+        "M1-06a",
+        "M1-06b",
+        "M1-02b",
+        "M1-07",
+        "M1-08b"
+      ],
+      "observe": "预算 10 争 7 只一成功，未知保留，逐笔结算，委派、续段和层级不重计，等待加分可复算"
+    },
+    "T09": {
+      "at": "M1-06a",
+      "needs": [
+        "M1-01",
+        "M1-06a"
+      ],
+      "observe": "纯计算失租另起尝试，旧凭证无效，双调度不超配"
+    },
+    "T10": {
+      "at": "M1-06b",
+      "needs": [
+        "M1-01",
+        "M1-05",
+        "M1-06a",
+        "M1-06b"
+      ],
+      "observe": "提案、网关派发、恢复分段，两动作逐项核对，PG 重启后暂停有效且不重发"
+    },
+    "T11": {
+      "at": "M1-07",
+      "needs": [
+        "M1-05",
+        "M1-06a",
+        "M1-07",
+        "M1-08a"
+      ],
+      "observe": "消息去重、撤权、无隐式唤醒，单槽委派只恢复一次，父后继保留已用轮次与支出"
+    },
+    "T12": {
+      "at": "M1-08b",
+      "needs": [
+        "M1-08a",
+        "M1-07",
+        "M1-08b"
+      ],
+      "observe": "指派独立性、固定图与输入、逐项证据覆盖，拒绝作者及其派生身份，弃权与失败有界"
+    },
+    "T13": {
+      "at": "M1-08b",
+      "needs": [
+        "M1-06b",
+        "M1-08a",
+        "M1-08b"
+      ],
+      "observe": "一次消费，重批改参过期撤权拒绝，暂停停止与无进展计数"
+    },
+    "T14": {
+      "at": "M1-09b",
+      "needs": [
+        "M1-09a",
+        "M1-08b",
+        "M1-09b"
+      ],
+      "observe": "六区双图、预览、错误反馈、键盘、SSE 和跨页一致恢复"
+    },
+    "T15": {
+      "at": "M1-10b",
+      "needs": [
+        "M1-10a",
+        "M1-07",
+        "M1-06b",
+        "M1-08b",
+        "M1-09b",
+        "M1-10b"
+      ],
+      "observe": "两遍独立全量剧本，作者各结 5 calls，故障、改版、导出、CLI 和回执重放，真实调用 0"
+    },
+    "T16": {
+      "at": "M2-01",
+      "needs": [
+        "M2-03a",
+        "M2-01"
+      ],
+      "observe": "两个不同提供商，失败降级重授权并重预留"
+    },
+    "T17": {
+      "at": "M2-02",
+      "needs": [
+        "M2-03a",
+        "M2-02"
+      ],
+      "observe": "Codex 和 Claude Code 分别留下实机隔离与取消证据"
+    },
+    "T18": {
+      "at": "M2-03b",
+      "needs": [
+        "M2-03a",
+        "M2-03b"
+      ],
+      "observe": "模拟写加授权只读 MCP，未批准外部写为关闭"
+    },
+    "T19": {
+      "at": "M2-04",
+      "needs": [
+        "M2-03b",
+        "M2-04"
+      ],
+      "observe": "两类试点，DB 与文件一致，区分旧库无记录及存有旧批准，恢复不重复发送"
+    },
+    "T20": {
+      "at": "M3-01",
+      "needs": [
+        "M3-01"
+      ],
+      "observe": "上海 10 点、夏令时、合并、停用及并发去重"
+    },
+    "T21": {
+      "at": "M3-02b",
+      "needs": [
+        "M3-01",
+        "M3-02a",
+        "M3-02b"
+      ],
+      "observe": "目标 Mac 恢复，来源时效和缺失可见，原自动化无变更，影子简报零发送"
+    },
+    "T22": {
+      "at": "M3-03",
+      "needs": [
+        "M3-03"
+      ],
+      "observe": "非法候选被滤，缺预测降级，策略回退与离线回放零调用"
+    },
+    "T23": {
+      "at": "R-01",
+      "needs": [
+        "M3-03",
+        "R-01"
+      ],
+      "observe": "固定工作负载共享资源，隐藏验收与配对区间，接受负结果"
+    }
+  },
+  "features": {
+    "F01": [
+      "T03",
+      "T08",
+      "T10",
+      "T13",
+      "T14",
+      "T15"
+    ],
+    "F02": [
+      "T04",
+      "T05",
+      "T09",
+      "T14",
+      "T15"
+    ],
+    "F03": [
+      "T04",
+      "T05",
+      "T11",
+      "T14",
+      "T15"
+    ],
+    "F04": [
+      "T04",
+      "T06",
+      "T07",
+      "T12",
+      "T14",
+      "T15"
+    ],
+    "F05": [
+      "T02",
+      "T07",
+      "T08",
+      "T09",
+      "T10",
+      "T12",
+      "T13",
+      "T14",
+      "T15"
+    ],
+    "F06": [
+      "T03",
+      "T11",
+      "T14",
+      "T15"
+    ],
+    "F07": [
+      "T03",
+      "T06",
+      "T07",
+      "T12",
+      "T14",
+      "T15"
+    ],
+    "F08": [
+      "T02",
+      "T03",
+      "T05",
+      "T08",
+      "T10",
+      "T13",
+      "T14",
+      "T15"
+    ],
+    "F09": [
+      "T16",
+      "T17",
+      "T18",
+      "T19"
+    ],
+    "F10": [
+      "T20",
+      "T21",
+      "T22"
+    ],
+    "F11": [
+      "T23"
+    ]
+  },
+  "cross_checks": [
+    {
+      "id": "old_run_write",
+      "tests": [
+        "T03",
+        "T09",
+        "T11"
+      ],
+      "at": "M1-10b",
+      "needs": [
+        "M1-06a",
+        "M1-08a",
+        "M1-02b",
+        "M1-06b",
+        "M1-07"
+      ],
+      "observe": "旧运行票在动作、委派、受限读取及其他入口均拒绝，独立凭据仅可按范围取回执"
+    },
+    {
+      "id": "ttl_unresolved",
+      "tests": [
+        "T04",
+        "T05",
+        "T10"
+      ],
+      "at": "M1-08b",
+      "needs": [
+        "M1-02b",
+        "M1-06b",
+        "M1-07"
+      ],
+      "observe": "TTL 排空与归档不能抹去未知动作"
+    },
+    {
+      "id": "review_input_race",
+      "tests": [
+        "T06",
+        "T07",
+        "T12",
+        "T15"
+      ],
+      "at": "M1-10a",
+      "needs": [
+        "M1-03",
+        "M1-04",
+        "M1-08a"
+      ],
+      "observe": "分别检查改版先于和晚于评审的两个顺序"
+    }
+  ],
+  "phase_end": {
+    "M0": "M0-02",
+    "M1": "M1-10b",
+    "M2": "M2-04",
+    "M3": "M3-03",
+    "R": "R-01"
+  }
+}
