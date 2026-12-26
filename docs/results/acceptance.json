@@ -1,0 +1,757 @@
+{
+  "runs": [
+    {
+      "environment": {
+        "revision": "b76c86884be221d845f9d89f5cd8273d91db80d3",
+        "run": "cce16e9d30",
+        "started": "2026-12-26T13:12:06.110680+00:00",
+        "system": "Darwin",
+        "arch": "arm64",
+        "python": "3.13.13",
+        "node": "v26.0.0",
+        "inputs": {
+          "uv.lock": "41c9dd110a2bc6edaa1a3036f21a3c0500d3ffe5d908247d501ee0011b3f837f",
+          "web/package-lock.json": "f6090288c4cc3c47063623e2cb3b5dd892a90178bca49994644ccaee51c8b1a0",
+          "migrations/versions/0001_core.py": "516f0d083314d020dce9905d8ed0a2ff638116639cef8497b072d989535e8d05",
+          "examples/m1-reproduction/v2.csv": "f9182420503669d3b0287574ece861ac9772a87c8f2e7da76b1dbc9d4c9c0b50",
+          "examples/m1-reproduction/v1.csv": "cd6402401a8cd9a399bf1218c25d2a688e243c5b85d35671b87855ab3db0e226",
+          "examples/m1-reproduction/oracle.json": "96b71f89a791bb7feb6f259f4665b86c18a4feae238ae3c8a68d3b510a891f52"
+        },
+        "commands": [
+          {
+            "command": "make contract",
+            "start": "2026-12-26T13:12:06.247818+00:00",
+            "end": "2026-12-26T13:12:12.957904+00:00",
+            "elapsed_seconds": 6.71,
+            "exit_code": 0
+          },
+          {
+            "command": "ruff check --select E7,E9,F backend tests",
+            "start": "2026-12-26T13:12:12.960504+00:00",
+            "end": "2026-12-26T13:12:12.989085+00:00",
+            "elapsed_seconds": 0.029,
+            "exit_code": 0
+          },
+          {
+            "command": "python -m pytest -p tests.record -o enable_assertion_pass_hook=true -q --tb=short",
+            "start": "2026-12-26T13:12:12.990336+00:00",
+            "end": "2026-12-26T13:13:19.199454+00:00",
+            "elapsed_seconds": 66.209,
+            "exit_code": 0
+          },
+          {
+            "command": "cd web && python scripts/e2e.py --grep T14",
+            "start": "2026-12-26T13:13:19.201762+00:00",
+            "end": "2026-12-26T13:13:59.410237+00:00",
+            "elapsed_seconds": 40.208,
+            "exit_code": 0
+          }
+        ],
+        "status": "passed",
+        "postgresql": "16.16",
+        "pytest": 224,
+        "assertions": 3609,
+        "ended": "2026-12-26T13:13:59.510077+00:00"
+      },
+      "seconds": 113.399,
+      "tests": {
+        "T01": {
+          "passed": 9,
+          "log_sha256": "77e6651e1ca5a62edfc9b24e3239f6d2794be52f0286e8a8aa228eb987fe5b71"
+        },
+        "T02": {
+          "passed": 4,
+          "log_sha256": "8d922f3d1503bd2c6d5c7de1f62d06b853e2bef311f5cc076950d252748cb37f"
+        },
+        "T03": {
+          "passed": 84,
+          "log_sha256": "b1eeb1cb08cde3d09b30fb15d1142e39283ac71124ae391de6c61e6ee782f5d6"
+        },
+        "T04": {
+          "passed": 2,
+          "log_sha256": "856cf9f86fd903d26309a9bb73b7bd821d6d45bd7b9d918aca626297bf239349"
+        },
+        "T05": {
+          "passed": 4,
+          "log_sha256": "7303ba50483a0d55b1f202fccd5ad87a34a513b134f96ee4ba07170666db0546"
+        },
+        "T06": {
+          "passed": 11,
+          "log_sha256": "29815f1204615907d87cfea8d27cb6306a5cd18e4fd0c6e7f931f0f93c287797"
+        },
+        "T07": {
+          "passed": 12,
+          "log_sha256": "cf9cd997db5a7ff4694bc84308a14ed230430b817db32dd10a1ed88f1f9e5d81"
+        },
+        "T08": {
+          "passed": 20,
+          "log_sha256": "f837dce672ef244a2f21fb36228bd36e2d40997893c8215003bd9e4209ff05d0"
+        },
+        "T09": {
+          "passed": 13,
+          "log_sha256": "122e3a603c710245275cc04e9b02872fe78c949053c7e62995734dd3fc98981b"
+        },
+        "T10": {
+          "passed": 14,
+          "log_sha256": "2f60a9db2254cf006cb1f25782f2777b6c3857b31ae85efeb2143166df4301a1"
+        },
+        "T11": {
+          "passed": 9,
+          "log_sha256": "3d40dea17e9befcdc43394c4130c96a85ee0fe9ec2a1e94cba31a79d6f2da0e1"
+        },
+        "T12": {
+          "passed": 10,
+          "log_sha256": "ae25ce3e8cc4fa47247a5d56c4ceb4eafdbe749059285f463c3b60c7f72485d8"
+        },
+        "T13": {
+          "passed": 16,
+          "log_sha256": "0b1b6d0154d2c77e38e23e79bf79e05238c0e2b7bdaf05bbff8c63a826d4e793"
+        },
+        "T14": {
+          "passed": 2,
+          "log_sha256": "b75300cead7c01b4e1cf43eebb2c48fe6cfbe7480f49970510814937cf3f3612"
+        },
+        "T15": {
+          "passed": 23,
+          "log_sha256": "a8bb37494813e354f91fb873a738cce6367507529111a578807936dcce952d46"
+        },
+        "old_run_write": {
+          "passed": 5,
+          "log_sha256": "b8ce152d4f653b716ce9383ea0dabeb0b86bfac99515d8584d40fe4ba64a2b2b"
+        },
+        "review_input_race": {
+          "passed": 2,
+          "log_sha256": "99f17063962cf50dbabc64b9a77b85521e0482f03d0d61e5c0251f6d66d0a267"
+        },
+        "ttl_unresolved": {
+          "passed": 1,
+          "log_sha256": "e4db17816f3687eaf9735df2a40f2124db1a716a7a883f3c63509824dbb0a426"
+        }
+      },
+      "artifacts": {
+        "assertions.json": "a8bb37494813e354f91fb873a738cce6367507529111a578807936dcce952d46",
+        "pytest.json": "1e073c25d7a9d355a614b8e4620003053d27dccaf5402193ea01c5420c6bd53d",
+        "reproduction.json": "20f9516d29dfe33a3304f104edd91ef773b558b92d51e964f52030ab004d2ef1",
+        "restart.json": "c59c4d991ecad5be74d4fa98cbbb6624d8a7d7c8cf506ad91775c33d3875fb89",
+        "run.json": "1cddc2a6f736a42013cdc0c3b4cc3168db0dfeef0501e369c502f1e708656336",
+        "t14-conflict.png": "953c53213cd8c450a8ab3a8d5a57bc9abe57268f67770117868fb528f05ef4f0",
+        "t14-denied.png": "6d44fb00b67fb92795c8982b2fc3df9d68b0f96a803a051d4f49079a1bb2a87e",
+        "t14-empty.png": "c2cb247a3b617b1a0ed3f2db8d5cf809d301aff603e6af831e726948084b3463",
+        "t14-graph-v1.png": "ca321498ef2008abf4b326f2c088e2f0ab7db898cfc6c6ce977dc08ff27a85e9",
+        "t14-graph-v2.png": "09c4fe9b56df6d4cbc6274441a51bf2dd060f0a404310d626f11c0c9ab4acf33",
+        "t14-home-v1.png": "0119e74de71df248aabb64292c29fd1240c7bf1387d57a1ac2e3e6a838708897",
+        "t14-home-v2.png": "b63193743641cc1496a0457ed8eb304bb31118a4830ad7a491af01f73a9d28e0",
+        "t14-offline.png": "35a32a7a50306afa8179468c478e4035c4d9cdc9f10504b46e8e3150b587b04c",
+        "t14-preview.png": "d02256660d97637c31cae3cbd600a7a3bb93a98cb9af10173ee7b842f6f7eb6c",
+        "t14-report.png": "2e36756b92adb28d427742cb1621a230a41de767bb075ad9fb8785692b5500ed",
+        "t14-teams.png": "e7cfeb92f36a5f6e600fe391a1b00a64e4e525435016313585e883c22dc01b3d",
+        "t14-transport.json": "7279298f3055b28851a12a024b9771c602dd73d873bedf3e3560d1ede4a6bfcd",
+        "t14-workspace.json": "f867cb186e59630cea38dab7271c47757e5ee2fa82cedefcff67a0121054574e",
+        "workbench.png": "5b4722ce01ae61810a9e7e04f3adb6ea7bb026fdfd8a84dfb09ab279c1b1e95c"
+      }
+    },
+    {
+      "environment": {
+        "revision": "b76c86884be221d845f9d89f5cd8273d91db80d3",
+        "run": "58c8d1a3b9",
+        "started": "2026-12-26T13:12:48.948930+00:00",
+        "system": "Darwin",
+        "arch": "arm64",
+        "python": "3.13.13",
+        "node": "v26.0.0",
+        "inputs": {
+          "uv.lock": "41c9dd110a2bc6edaa1a3036f21a3c0500d3ffe5d908247d501ee0011b3f837f",
+          "web/package-lock.json": "f6090288c4cc3c47063623e2cb3b5dd892a90178bca49994644ccaee51c8b1a0",
+          "migrations/versions/0001_core.py": "516f0d083314d020dce9905d8ed0a2ff638116639cef8497b072d989535e8d05",
+          "examples/m1-reproduction/v2.csv": "f9182420503669d3b0287574ece861ac9772a87c8f2e7da76b1dbc9d4c9c0b50",
+          "examples/m1-reproduction/v1.csv": "cd6402401a8cd9a399bf1218c25d2a688e243c5b85d35671b87855ab3db0e226",
+          "examples/m1-reproduction/oracle.json": "96b71f89a791bb7feb6f259f4665b86c18a4feae238ae3c8a68d3b510a891f52"
+        },
+        "commands": [
+          {
+            "command": "make contract",
+            "start": "2026-12-26T13:12:53.649021+00:00",
+            "end": "2026-12-26T13:13:02.139675+00:00",
+            "elapsed_seconds": 8.491,
+            "exit_code": 0
+          },
+          {
+            "command": "ruff check --select E7,E9,F backend tests",
+            "start": "2026-12-26T13:13:02.142799+00:00",
+            "end": "2026-12-26T13:13:02.611950+00:00",
+            "elapsed_seconds": 0.469,
+            "exit_code": 0
+          },
+          {
+            "command": "python -m pytest -p tests.record -o enable_assertion_pass_hook=true -q --tb=short",
+            "start": "2026-12-26T13:13:02.613756+00:00",
+            "end": "2026-12-26T13:14:13.624490+00:00",
+            "elapsed_seconds": 71.011,
+            "exit_code": 0
+          },
+          {
+            "command": "cd web && python scripts/e2e.py --grep T14",
+            "start": "2026-12-26T13:14:13.626829+00:00",
+            "end": "2026-12-26T13:14:50.112751+00:00",
+            "elapsed_seconds": 36.486,
+            "exit_code": 0
+          }
+        ],
+        "status": "passed",
+        "postgresql": "16.16",
+        "pytest": 224,
+        "assertions": 3609,
+        "ended": "2026-12-26T13:14:50.192272+00:00"
+      },
+      "seconds": 121.243,
+      "tests": {
+        "T01": {
+          "passed": 9,
+          "log_sha256": "5512446dab2531c300de2b9c345349048d3a85ab594b385fa32aa490047ec6b2"
+        },
+        "T02": {
+          "passed": 4,
+          "log_sha256": "ff167963b030d14238dce454aaa1fad213f5bd329ffa71ef57903f790f9d04ff"
+        },
+        "T03": {
+          "passed": 84,
+          "log_sha256": "23a2b411a9f3d4fadd93e83067982c62f322e03110775a896381770d06a58317"
+        },
+        "T04": {
+          "passed": 2,
+          "log_sha256": "4cb7432016770c41b9b7921c935f7f0851cbff819e4e6ea7165eafa794593960"
+        },
+        "T05": {
+          "passed": 4,
+          "log_sha256": "9dd5a6c4d6e501c62751374246328c82d34d110737b52643cf1cc70cc33556ed"
+        },
+        "T06": {
+          "passed": 11,
+          "log_sha256": "4cf3931efc9f978cbe7cde04b7e6b3b21ba026b814b4ebc462d7a36be738c4bf"
+        },
+        "T07": {
+          "passed": 12,
+          "log_sha256": "a742e1477082fb0da088b2fb104c85ad44194d8295bbf28c255434271d0f6103"
+        },
+        "T08": {
+          "passed": 20,
+          "log_sha256": "0e3d0faa45705c383ef87114ca8eaa86249f822662de61120b4528c3b43d590a"
+        },
+        "T09": {
+          "passed": 13,
+          "log_sha256": "1bae33269d39eef63d083d2dbd6d3bb3b66aa0ea87fb806a7f18c69e49afad89"
+        },
+        "T10": {
+          "passed": 14,
+          "log_sha256": "6449f625e5c5626cadcc78c486b62c9989984f266f607a51db683fe1bfe4abce"
+        },
+        "T11": {
+          "passed": 9,
+          "log_sha256": "ff63abb73cf60db1aacfe197ad02d5a02049783f054c284f0985beff9bbd8a6f"
+        },
+        "T12": {
+          "passed": 10,
+          "log_sha256": "9bacb96becad1c621458156dea61d59a92c8c7e2126687e22f5c5dfbd17c1201"
+        },
+        "T13": {
+          "passed": 16,
+          "log_sha256": "725cee0fff7488f0118016eeb76ae44b34fada86f3dd1e69bf3b8768a57a5dfd"
+        },
+        "T14": {
+          "passed": 2,
+          "log_sha256": "803790c062d8534aa97ea29607eab20df9b9692db40b79b49cd64f734834f5de"
+        },
+        "T15": {
+          "passed": 23,
+          "log_sha256": "d66480792f031568aa77b7c251f16ef0ede2f0437fd8d8356d7d65b767caea37"
+        },
+        "old_run_write": {
+          "passed": 5,
+          "log_sha256": "aed814fc65b9e5b3961b9fd1c682e3be358f253248098e6a6415b35abac9f218"
+        },
+        "review_input_race": {
+          "passed": 2,
+          "log_sha256": "d54d983b79bf07f16f05c713891aa5f132023db0cec764601700849301558378"
+        },
+        "ttl_unresolved": {
+          "passed": 1,
+          "log_sha256": "f056deb1a57586e8b89aba9016b72495f02e69dc6dce48335e3ec7b5539bb9bc"
+        }
+      },
+      "artifacts": {
+        "assertions.json": "d66480792f031568aa77b7c251f16ef0ede2f0437fd8d8356d7d65b767caea37",
+        "pytest.json": "1e073c25d7a9d355a614b8e4620003053d27dccaf5402193ea01c5420c6bd53d",
+        "reproduction.json": "fb30a2aa5eea9cab3885e7a8f5a3a769e7c8bb6bbfa469cd22ba703990e66c69",
+        "restart.json": "82c28ef7332ef80a6e138872576324b43f3037af5dcf0e5a07ad60a2755c1a24",
+        "run.json": "6fc3371f54bfcf29c713b11950fac7288af2df9fd1dbb3046d7bdf3cba4a7546",
+        "t14-conflict.png": "bbd5d6b9cb32f496bb2b10e8617799ed4a995075d0365de4bcc5164afb79eeb0",
+        "t14-denied.png": "6d44fb00b67fb92795c8982b2fc3df9d68b0f96a803a051d4f49079a1bb2a87e",
+        "t14-empty.png": "976d15db67b9c4913852b7a33d63741aabbcb6bd04fb95e36e473c6bf5f6e590",
+        "t14-graph-v1.png": "29b68b87ecd8de6a7b3a4d8144a91d828068982a5e16f857b9e1c8968629d9fd",
+        "t14-graph-v2.png": "0c9284ce2db40a41f5c7524a3ba76b0b1dfa070fca5359c40d09a597beca4ebe",
+        "t14-home-v1.png": "d56fe88fde2486f212c6cfbf6924d4ef93b3638cbdbd479007d53dc930c7f8cb",
+        "t14-home-v2.png": "ea16f84c7aaa09ee20f468ca4f4af83e22c0a9f7a4840fe9b84a899c4d1c648e",
+        "t14-offline.png": "9ce194a39db0bd55249ffa86f6863f6834ea2a08b69dd200f5560121808db19c",
+        "t14-preview.png": "c7ad37db6ef1b3e5134f8a0aedd4ec2097aad36f31a68d3c15dfa43cb08a1454",
+        "t14-report.png": "d376a9a7a5360073931aa936c02230471dd7432600f06035b1cf799aa2cc2d9b",
+        "t14-teams.png": "c64d123938c515b8b6e468f1e0227f5c8827f879f8588e1571369b2eb846d313",
+        "t14-transport.json": "7279298f3055b28851a12a024b9771c602dd73d873bedf3e3560d1ede4a6bfcd",
+        "t14-workspace.json": "f867cb186e59630cea38dab7271c47757e5ee2fa82cedefcff67a0121054574e",
+        "workbench.png": "46a11bef985e59ac224c56fe379e431940cdf10c498b6a9ce1f487416f50b369"
+      }
+    }
+  ],
+  "reproduction": {
+    "browser": true,
+    "checkpoints": [
+      {
+        "label": "v1 graph",
+        "settled": 0,
+        "reserved": 0,
+        "unsettled": 0,
+        "available": 10,
+        "progress": 0,
+        "cursor": 26
+      },
+      {
+        "label": "bad mean",
+        "settled": 1,
+        "reserved": 0,
+        "unsettled": 0,
+        "available": 9,
+        "progress": 0,
+        "cursor": 53
+      },
+      {
+        "label": "receipt only",
+        "settled": 2,
+        "reserved": 0,
+        "unsettled": 0,
+        "available": 8,
+        "progress": 0,
+        "cursor": 77
+      },
+      {
+        "label": "B queued",
+        "settled": 2,
+        "reserved": 1,
+        "unsettled": 0,
+        "available": 7,
+        "progress": 1,
+        "cursor": 89
+      },
+      {
+        "label": "paused restart",
+        "settled": 2,
+        "reserved": 1,
+        "unsettled": 0,
+        "available": 7,
+        "progress": 1,
+        "cursor": 90
+      },
+      {
+        "label": "v1 complete",
+        "settled": 3,
+        "reserved": 0,
+        "unsettled": 0,
+        "available": 7,
+        "progress": 2,
+        "cursor": 112
+      },
+      {
+        "label": "v2 accepted",
+        "settled": 3,
+        "reserved": 0,
+        "unsettled": 0,
+        "available": 7,
+        "progress": 0,
+        "cursor": 124
+      },
+      {
+        "label": "v2 A",
+        "settled": 4,
+        "reserved": 0,
+        "unsettled": 0,
+        "available": 6,
+        "progress": 1,
+        "cursor": 158
+      },
+      {
+        "label": "v2 complete",
+        "settled": 5,
+        "reserved": 0,
+        "unsettled": 0,
+        "available": 5,
+        "progress": 2,
+        "cursor": 186
+      }
+    ],
+    "controls": [
+      {
+        "browser": {
+          "action": "pause",
+          "cursor": 90,
+          "version": 2,
+          "paused": true,
+          "settled": 2,
+          "progress": 1,
+          "reserved": 1
+        },
+        "cli_version": 2,
+        "cli_cursor": 90
+      },
+      {
+        "browser": {
+          "action": "read",
+          "cursor": 91,
+          "version": 3,
+          "paused": false
+        },
+        "cli_version": 3,
+        "cli_cursor": 91
+      },
+      {
+        "browser": {
+          "action": "read",
+          "cursor": 187,
+          "version": 4,
+          "paused": true
+        },
+        "cli_version": 4,
+        "cli_cursor": 187
+      },
+      {
+        "browser": {
+          "action": "resume",
+          "cursor": 188,
+          "version": 5,
+          "paused": false
+        },
+        "cli_version": 5,
+        "cli_cursor": 188
+      },
+      {
+        "browser": {
+          "action": "read",
+          "cursor": 188,
+          "version": 5,
+          "paused": false,
+          "settled": 5,
+          "progress": 2,
+          "reserved": 0
+        },
+        "cli_version": 5,
+        "cli_cursor": 188
+      }
+    ],
+    "outputs": [
+      {
+        "edition": "v1",
+        "step": "A",
+        "sha256": "f264ed9b2cf5c1b39aec91903c881850dc3ebf1af60cfd52dfda811d0ebbc884",
+        "incorrect": true
+      },
+      {
+        "edition": "v1",
+        "step": "A",
+        "sha256": "e5481906fb826330ee8ec2ecdc71e058d99b69192ced3633bf64579585c2ef20",
+        "incorrect": false
+      },
+      {
+        "edition": "v1",
+        "step": "B",
+        "sha256": "ee5d92fac460d5ea8f0a5864837e142463f0141316a622e09c5228e992939fd8",
+        "incorrect": false
+      },
+      {
+        "edition": "v2",
+        "step": "A",
+        "sha256": "525774066c78dd0ddae5382a53f9d40f6134b8686d84d54e2136b3893c657a89",
+        "incorrect": false
+      },
+      {
+        "edition": "v2",
+        "step": "B",
+        "sha256": "3e8b81c6bd9f270124545cf89e2adf6bed0b5da391e347a5ce0dbbb66a702d1a",
+        "incorrect": false
+      }
+    ],
+    "receipts": [
+      {
+        "cursor": 50,
+        "status": "committed"
+      },
+      {
+        "cursor": 77,
+        "status": "committed"
+      },
+      {
+        "cursor": 108,
+        "status": "committed"
+      },
+      {
+        "cursor": 153,
+        "status": "committed"
+      },
+      {
+        "cursor": 182,
+        "status": "committed"
+      }
+    ],
+    "exports": {
+      "candidates.jsonl": 5,
+      "decisions.jsonl": 5,
+      "evidence.jsonl": 5
+    },
+    "stream": [
+      187,
+      188,
+      410,
+      188
+    ],
+    "backup": {
+      "files": 7,
+      "cursor": 188
+    }
+  },
+  "restart": {
+    "test": "T10",
+    "postgres_start_before": "2026-12-26T21:12:40.744602+08:00",
+    "postgres_start_after": "2026-12-26T21:12:42.078125+08:00",
+    "before_restart": {
+      "paused": true,
+      "task": "blocked",
+      "runs": [
+        "yielded",
+        "yielded",
+        "yielded",
+        "unknown"
+      ],
+      "approvals": [
+        "consumed",
+        "consumed"
+      ],
+      "actions": [
+        "confirmed",
+        "unknown"
+      ],
+      "send_attempts": [
+        1,
+        1
+      ],
+      "independent_deliveries": [
+        1,
+        1
+      ],
+      "unresolved": 1,
+      "calls": {
+        "settled": 3,
+        "reserved": 1,
+        "unsettled": 1
+      }
+    },
+    "backup": {
+      "cursor": 103,
+      "verified_files": 1,
+      "isolated": true,
+      "observed": {
+        "paused": true,
+        "task": "blocked",
+        "runs": [
+          "yielded",
+          "yielded",
+          "yielded",
+          "unknown"
+        ],
+        "approvals": [
+          "consumed",
+          "consumed"
+        ],
+        "actions": [
+          "confirmed",
+          "unknown"
+        ],
+        "send_attempts": [
+          1,
+          1
+        ],
+        "independent_deliveries": [
+          1,
+          1
+        ],
+        "unresolved": 1,
+        "calls": {
+          "settled": 3,
+          "reserved": 1,
+          "unsettled": 1
+        }
+      }
+    },
+    "after_restart": {
+      "paused": true,
+      "task": "blocked",
+      "runs": [
+        "yielded",
+        "yielded",
+        "yielded",
+        "unknown"
+      ],
+      "approvals": [
+        "consumed",
+        "consumed"
+      ],
+      "actions": [
+        "confirmed",
+        "unknown"
+      ],
+      "send_attempts": [
+        1,
+        1
+      ],
+      "independent_deliveries": [
+        1,
+        1
+      ],
+      "unresolved": 1,
+      "calls": {
+        "settled": 3,
+        "reserved": 1,
+        "unsettled": 1
+      }
+    },
+    "after_effect_reconciliation": {
+      "paused": false,
+      "task": "ready",
+      "runs": [
+        "yielded",
+        "yielded",
+        "yielded",
+        "unknown"
+      ],
+      "approvals": [
+        "consumed",
+        "consumed"
+      ],
+      "actions": [
+        "confirmed",
+        "confirmed"
+      ],
+      "send_attempts": [
+        1,
+        1
+      ],
+      "independent_deliveries": [
+        1,
+        1
+      ],
+      "unresolved": 0,
+      "calls": {
+        "settled": 3,
+        "reserved": 1,
+        "unsettled": 1
+      }
+    },
+    "after_independent_verification": {
+      "paused": false,
+      "task": "succeeded",
+      "runs": [
+        "yielded",
+        "yielded",
+        "yielded",
+        "unknown",
+        "succeeded"
+      ],
+      "approvals": [
+        "consumed",
+        "consumed"
+      ],
+      "actions": [
+        "confirmed",
+        "confirmed"
+      ],
+      "send_attempts": [
+        1,
+        1
+      ],
+      "independent_deliveries": [
+        1,
+        1
+      ],
+      "unresolved": 0,
+      "calls": {
+        "settled": 5,
+        "reserved": 0,
+        "unsettled": 0
+      }
+    }
+  },
+  "browser": [
+    {
+      "suite": "workspace",
+      "contract": "1.1.1",
+      "status": "passed",
+      "checkpoints": [
+        {
+          "revision": 1,
+          "stale": 0,
+          "settled": 2,
+          "reserved": 0,
+          "unsettled": 0,
+          "accepted": "2"
+        },
+        {
+          "revision": 2,
+          "stale": 2,
+          "settled": 4,
+          "reserved": 0,
+          "unsettled": 0,
+          "accepted": "2"
+        }
+      ],
+      "writes": 24,
+      "sections": 6,
+      "graphs": 2,
+      "sharedTeams": 2,
+      "failedRequests": [
+        403,
+        409
+      ],
+      "cycleRejected": true,
+      "previewWrites": 0,
+      "browserPause": true,
+      "cliResume": true,
+      "consoleErrors": 0
+    },
+    {
+      "suite": "transport",
+      "contract": "1.1.1",
+      "status": "passed",
+      "pageSize": 200,
+      "pages": 6,
+      "resources": 1001,
+      "initialCursor": 998,
+      "updatedCursor": 1000,
+      "revocationStatuses": [
+        200,
+        410,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "reconnectedCursor": 1001,
+      "injectedFrames": 2,
+      "resourceReads": 1,
+      "streamCursors": [
+        1004,
+        1007,
+        1004
+      ],
+      "streamExpiry": 410,
+      "writes": 0,
+      "cacheCleared": true
+    }
+  ]
+}

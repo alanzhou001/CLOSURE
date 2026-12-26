@@ -1,0 +1,898 @@
+{
+  "tests/test_api.py::test_t02_t03_real_routes_enforce_identity_origin_csrf_replay": {
+    "status": "passed",
+    "assertions": 16
+  },
+  "tests/test_api.py::test_t14_frozen_view_and_revoke": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_api.py::test_t09_worker_routes": {
+    "status": "passed",
+    "assertions": 8
+  },
+  "tests/test_api.py::test_t03_reject_ambiguous_json_and_invalid_payload_types": {
+    "status": "passed",
+    "assertions": 10
+  },
+  "tests/test_audit.py::test_t06_agent_private_write_never_discloses_body_in_owner_read_models": {
+    "status": "passed",
+    "assertions": 10
+  },
+  "tests/test_audit.py::test_t15_export_cannot_move_from_one_project_view_to_another": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_audit.py::test_t07_no_second_attempt_by_releasing_mapping_then_readding_identical_input": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_audit.py::test_t07_retracted_graph_node_cannot_contribute_artifact_to_new_input": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_audit.py::test_t03_future_phase_control_paths_never_write": {
+    "status": "passed",
+    "assertions": 11
+  },
+  "tests/test_audit.py::test_t06_shared_read_expiry_excludes_past_acceptance_on_first_owner_read[False]": {
+    "status": "passed",
+    "assertions": 11
+  },
+  "tests/test_audit.py::test_t06_shared_read_expiry_excludes_past_acceptance_on_first_owner_read[True]": {
+    "status": "passed",
+    "assertions": 14
+  },
+  "tests/test_audit.py::test_t06_context_is_checked_before_any_run_or_cost_reservation[scope]": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_audit.py::test_t06_context_is_checked_before_any_run_or_cost_reservation[grant]": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_audit.py::test_t06_context_is_checked_before_any_run_or_cost_reservation[size]": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_audit.py::test_t13_poll_can_restart_but_does_not_plan_the_same_denial_twice": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_audit.py::test_t13_a_real_blocker_resolves_only_once_in_its_open_planning_round": {
+    "status": "passed",
+    "assertions": 8
+  },
+  "tests/test_domain_rules.py::test_frozen_hashes_match_published_interoperability_examples": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_domain_rules.py::test_t15_calculation_and_exact_report_bytes[v1]": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_domain_rules.py::test_t15_calculation_and_exact_report_bytes[v2]": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_domain_rules.py::test_t15_false_or_malformed_results_never_satisfy_checker[{\"n\":4,\"sum\":20,\"mean\":6.0}]": {
+    "status": "passed",
+    "assertions": 1
+  },
+  "tests/test_domain_rules.py::test_t15_false_or_malformed_results_never_satisfy_checker[{\"n\":4,\"sum\":20,\"mean\":6.0,\"mean\":5.0}]": {
+    "status": "passed",
+    "assertions": 1
+  },
+  "tests/test_domain_rules.py::test_t15_false_or_malformed_results_never_satisfy_checker[{\"n\":4,\"sum\":20,\"mean\":\"5.0\"}]": {
+    "status": "passed",
+    "assertions": 1
+  },
+  "tests/test_domain_rules.py::test_t15_false_or_malformed_results_never_satisfy_checker[{\"n\":4,\"sum\":20,\"mean\":NaN}]": {
+    "status": "passed",
+    "assertions": 1
+  },
+  "tests/test_domain_rules.py::test_t15_false_or_malformed_results_never_satisfy_checker[{]": {
+    "status": "passed",
+    "assertions": 1
+  },
+  "tests/test_domain_rules.py::test_t15_false_or_malformed_results_never_satisfy_checker[\\xff]": {
+    "status": "passed",
+    "assertions": 1
+  },
+  "tests/test_domain_rules.py::test_t15_no_hard_coded_average": {
+    "status": "passed",
+    "assertions": 2
+  },
+  "tests/test_domain_rules.py::test_t12_pass_requires_exact_key_coverage_and_matching_union": {
+    "status": "passed",
+    "assertions": 9
+  },
+  "tests/test_domain_rules.py::test_t12_failure_and_abstention_differ": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_domain_rules.py::test_t07_topological_order_accepts_diamond_and_rejects_back_edge": {
+    "status": "passed",
+    "assertions": 4
+  },
+  "tests/test_domain_rules.py::test_t07_input_identity_survives_renames_and_propagates_to_dependents": {
+    "status": "passed",
+    "assertions": 4
+  },
+  "tests/test_domain_rules.py::test_t06_file_roundtrip_size_mime_and_corruption": {
+    "status": "passed",
+    "assertions": 4
+  },
+  "tests/test_domain_transactions.py::test_t06_owner_cannot_accept_own_knowledge_and_updates_serialize": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_domain_transactions.py::test_t06_pinned_share_does_not_follow_new_head_or_resurrect[False]": {
+    "status": "passed",
+    "assertions": 9
+  },
+  "tests/test_domain_transactions.py::test_t06_pinned_share_does_not_follow_new_head_or_resurrect[True]": {
+    "status": "passed",
+    "assertions": 10
+  },
+  "tests/test_domain_transactions.py::test_t07_rejected_edits_do_not_move_revision_or_create_tasks": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_domain_transactions.py::test_t04_07_cross_project_obligations_survive_criteria_revision": {
+    "status": "passed",
+    "assertions": 8
+  },
+  "tests/test_domain_transactions.py::test_t13_planning_replay_and_no_progress_are_not_execution_attempts": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_domain_transactions.py::test_t12_human_review_scope_disallows_cross_job_or_author": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_domain_transactions.py::test_t15_two_versions_one_wrong_answer_and_three_transitions": {
+    "status": "passed",
+    "assertions": 38
+  },
+  "tests/test_domain_transactions.py::test_t15_actual_submission_order_and_superseded_evidence[True]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_domain_transactions.py::test_t15_actual_submission_order_and_superseded_evidence[False]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_domain_transactions.py::test_t11_single_slot_delegation_does_not_repeat_parent_or_lose_prior_pass[cancel]": {
+    "status": "passed",
+    "assertions": 15
+  },
+  "tests/test_domain_transactions.py::test_t11_single_slot_delegation_does_not_repeat_parent_or_lose_prior_pass[pass]": {
+    "status": "passed",
+    "assertions": 27
+  },
+  "tests/test_domain_transactions.py::test_t11_single_slot_delegation_does_not_repeat_parent_or_lose_prior_pass[fail]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_domain_transactions.py::test_t11_single_slot_delegation_does_not_repeat_parent_or_lose_prior_pass[timeout]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_domain_transactions.py::test_t11_single_slot_delegation_does_not_repeat_parent_or_lose_prior_pass[revoke]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_domain_transactions.py::test_t11_single_slot_delegation_does_not_repeat_parent_or_lose_prior_pass[stale]": {
+    "status": "passed",
+    "assertions": 23
+  },
+  "tests/test_domain_transactions.py::test_t07_old_plan_cannot_finish_after_revision": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_domain_transactions.py::test_t07_replacing_a_task_does_not_reset_attempts_on_same_bytes": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_domain_transactions.py::test_t06_file_corruption_makes_verified_result_unusable": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_domain_transactions.py::test_t07_all_projects_must_satisfy_each_assigned_criterion_after_revise[pass]": {
+    "status": "passed",
+    "assertions": 20
+  },
+  "tests/test_domain_transactions.py::test_t07_all_projects_must_satisfy_each_assigned_criterion_after_revise[release]": {
+    "status": "passed",
+    "assertions": 15
+  },
+  "tests/test_domain_transactions.py::test_t15_owner_previews_then_revises_only_the_report_criterion": {
+    "status": "passed",
+    "assertions": 23
+  },
+  "tests/test_domain_transactions.py::test_t12_pending_artifact_removed_supersedes_review_and_never_succeeds": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_domain_transactions.py::test_t12_review_targets_must_match_and_only_one_competing_verdict_commits": {
+    "status": "passed",
+    "assertions": 25
+  },
+  "tests/test_domain_transactions.py::test_t12_ticket_read_only_and_bound_to_pending_round[pause]": {
+    "status": "passed",
+    "assertions": 8
+  },
+  "tests/test_domain_transactions.py::test_t12_ticket_read_only_and_bound_to_pending_round[expiry]": {
+    "status": "passed",
+    "assertions": 8
+  },
+  "tests/test_domain_transactions.py::test_t12_ticket_read_only_and_bound_to_pending_round[graph]": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_domain_transactions.py::test_t12_abstain_handoff_then_decline_preserves_both_decisions": {
+    "status": "passed",
+    "assertions": 11
+  },
+  "tests/test_domain_transactions.py::test_t12_two_rejections_exhaust_work_and_no_manual_retry": {
+    "status": "passed",
+    "assertions": 15
+  },
+  "tests/test_domain_transactions.py::test_t11_two_active_parents_cannot_delegate_into_a_deadlock": {
+    "status": "passed",
+    "assertions": 9
+  },
+  "tests/test_domain_transactions.py::test_t13_manual_block_cannot_bypass_approval_and_cancel_retires_both_states[True]": {
+    "status": "passed",
+    "assertions": 8
+  },
+  "tests/test_domain_transactions.py::test_t13_manual_block_cannot_bypass_approval_and_cancel_retires_both_states[False]": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_domain_transactions.py::test_t07_planning_leaf_requires_explicit_scope_and_keeps_parent_mapping[True]": {
+    "status": "passed",
+    "assertions": 8
+  },
+  "tests/test_domain_transactions.py::test_t07_planning_leaf_requires_explicit_scope_and_keeps_parent_mapping[False]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_export.py::test_t15_export_reconstruct_and_redact": {
+    "status": "passed",
+    "assertions": 38
+  },
+  "tests/test_export.py::test_t15_export_aborts_midstream_and_never_publishes_partial_directory[revoke]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_export.py::test_t15_export_aborts_midstream_and_never_publishes_partial_directory[expire]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_export.py::test_t15_export_aborts_midstream_and_never_publishes_partial_directory[deny]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_export.py::test_t15_export_only_accepts_paired_owner_and_current_scope": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_joint.py::test_t02_mission_failpoint_and_replay": {
+    "status": "passed",
+    "assertions": 4
+  },
+  "tests/test_joint.py::test_t03_commit_order_and_dedup[True]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_joint.py::test_t03_commit_order_and_dedup[False]": {
+    "status": "passed",
+    "assertions": 14
+  },
+  "tests/test_joint.py::test_t03_delivery_backoff_has_bounded_failures": {
+    "status": "passed",
+    "assertions": 14
+  },
+  "tests/test_joint.py::test_t03_t09_old_run_write[lease]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_joint.py::test_t03_t09_old_run_write[revoke]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_joint.py::test_t03_t09_old_run_write[rotate]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_joint.py::test_t03_t09_old_run_write[scope]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_joint.py::test_t03_t09_old_run_write[worker]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_joint.py::test_t11_t15_two_messages_delegation_with_lost_response": {
+    "status": "passed",
+    "assertions": 23
+  },
+  "tests/test_joint.py::test_t11_no_read_on_old_cursor": {
+    "status": "passed",
+    "assertions": 2
+  },
+  "tests/test_joint.py::test_t14_real_1001_rows_same_cut_despite_concurrent_change": {
+    "status": "passed",
+    "assertions": 20
+  },
+  "tests/test_kernel.py::test_t02_idempotency_and_conflict": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_kernel.py::test_t02_rollback_and_preview": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_m0.py::test_t01_mapping": {
+    "status": "passed",
+    "assertions": 0
+  },
+  "tests/test_m0.py::test_t01_types": {
+    "status": "passed",
+    "assertions": 187
+  },
+  "tests/test_m0.py::test_t01_migrations": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_m0.py::test_t01_negative_control[swap]": {
+    "status": "passed",
+    "assertions": 0
+  },
+  "tests/test_m0.py::test_t01_negative_control[prerequisite]": {
+    "status": "passed",
+    "assertions": 0
+  },
+  "tests/test_m0.py::test_t01_negative_control[unknown]": {
+    "status": "passed",
+    "assertions": 0
+  },
+  "tests/test_m0.py::test_t01_negative_control[phase]": {
+    "status": "passed",
+    "assertions": 0
+  },
+  "tests/test_m0.py::test_t01_state_formats": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_permissions.py::test_t03_every_command_has_a_positive_and_negative_wire_case": {
+    "status": "passed",
+    "assertions": 38
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[space.create]": {
+    "status": "passed",
+    "assertions": 25
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[mission.create]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[project.create]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[entity.state]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[team.create]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[team.member]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[agent.create]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[agent.revise]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[graph.revise]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[task.control]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[message.send]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[knowledge.propose]": {
+    "status": "passed",
+    "assertions": 25
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[knowledge.review]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[review.submit]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[approval.resolve]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[system.pause]": {
+    "status": "passed",
+    "assertions": 28
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[run.reconcile]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[capability.configure]": {
+    "status": "passed",
+    "assertions": 26
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[budget.configure]": {
+    "status": "passed",
+    "assertions": 26
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[grant.configure]": {
+    "status": "passed",
+    "assertions": 25
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[schedule.create]": {
+    "status": "passed",
+    "assertions": 26
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[mission.revise]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[project.revise]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[scope.steward]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[worker.register]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[worker.revoke]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[task.delegate]": {
+    "status": "passed",
+    "assertions": 26
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[knowledge.share]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[budget.reconcile]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[approval.revoke]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[schedule.revise]": {
+    "status": "passed",
+    "assertions": 26
+  },
+  "tests/test_permissions.py::test_t03_http_matrix_denies_worker_and_active_ungranted_run[schedule.state]": {
+    "status": "passed",
+    "assertions": 26
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[space.create]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[mission.create]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[project.create]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[entity.state]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[team.create]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[team.member]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[agent.create]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[agent.revise]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[graph.revise]": {
+    "status": "passed",
+    "assertions": 20
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[task.control]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[message.send]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[knowledge.propose]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[knowledge.review]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[review.submit]": {
+    "status": "passed",
+    "assertions": 22
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[approval.resolve]": {
+    "status": "passed",
+    "assertions": 21
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[system.pause]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[run.reconcile]": {
+    "status": "passed",
+    "assertions": 30
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[capability.configure]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[budget.configure]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[grant.configure]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[mission.revise]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[project.revise]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[scope.steward]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[worker.register]": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[worker.revoke]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[knowledge.share]": {
+    "status": "passed",
+    "assertions": 20
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[budget.reconcile]": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_permissions.py::test_t03_owner_can_preview_commit_and_replay_authorized_command[approval.revoke]": {
+    "status": "passed",
+    "assertions": 21
+  },
+  "tests/test_permissions.py::test_t03_authorized_run_and_lost_authority[team.create]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_permissions.py::test_t03_authorized_run_and_lost_authority[team.member]": {
+    "status": "passed",
+    "assertions": 25
+  },
+  "tests/test_permissions.py::test_t03_authorized_run_and_lost_authority[agent.create]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_permissions.py::test_t03_authorized_run_and_lost_authority[graph.revise]": {
+    "status": "passed",
+    "assertions": 24
+  },
+  "tests/test_permissions.py::test_t03_authorized_run_and_lost_authority[message.send]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_permissions.py::test_t03_authorized_run_and_lost_authority[knowledge.propose]": {
+    "status": "passed",
+    "assertions": 19
+  },
+  "tests/test_permissions.py::test_t03_authorized_run_and_lost_authority[task.delegate]": {
+    "status": "passed",
+    "assertions": 25
+  },
+  "tests/test_permissions.py::test_t03_versioned_upsert_requires_matching_current_resource[knowledge.propose]": {
+    "status": "passed",
+    "assertions": 29
+  },
+  "tests/test_permissions.py::test_t03_versioned_upsert_requires_matching_current_resource[capability.configure]": {
+    "status": "passed",
+    "assertions": 29
+  },
+  "tests/test_permissions.py::test_t03_versioned_upsert_requires_matching_current_resource[budget.configure]": {
+    "status": "passed",
+    "assertions": 29
+  },
+  "tests/test_permissions.py::test_t03_versioned_upsert_requires_matching_current_resource[grant.configure]": {
+    "status": "passed",
+    "assertions": 29
+  },
+  "tests/test_permissions.py::test_t03_emergency_stop_needs_no_version_but_resume_checks_it": {
+    "status": "passed",
+    "assertions": 30
+  },
+  "tests/test_restart.py::test_t10_dual_effects_pg_restart_and_independent_verification": {
+    "status": "passed",
+    "assertions": 113
+  },
+  "tests/test_runtime_effects.py::test_t10_serial_actions_reconcile_without_replay[lost_receipt]": {
+    "status": "passed",
+    "assertions": 45
+  },
+  "tests/test_runtime_effects.py::test_t10_serial_actions_reconcile_without_replay[no_effect]": {
+    "status": "passed",
+    "assertions": 54
+  },
+  "tests/test_runtime_effects.py::test_t13_one_dispatch_authority_with_two_consumers": {
+    "status": "passed",
+    "assertions": 15
+  },
+  "tests/test_runtime_effects.py::test_t13_revocation_or_pause_before_consumption_disables_send[revoke]": {
+    "status": "passed",
+    "assertions": 14
+  },
+  "tests/test_runtime_effects.py::test_t13_revocation_or_pause_before_consumption_disables_send[pause]": {
+    "status": "passed",
+    "assertions": 14
+  },
+  "tests/test_runtime_effects.py::test_t13_revocation_or_pause_before_consumption_disables_send[tool]": {
+    "status": "passed",
+    "assertions": 14
+  },
+  "tests/test_runtime_effects.py::test_t13_revocation_or_pause_before_consumption_disables_send[grant]": {
+    "status": "passed",
+    "assertions": 14
+  },
+  "tests/test_runtime_effects.py::test_t13_revocation_or_pause_before_consumption_disables_send[expire]": {
+    "status": "passed",
+    "assertions": 14
+  },
+  "tests/test_runtime_effects.py::test_t10_authority_committed_but_send_not_observed_blocks_retry": {
+    "status": "passed",
+    "assertions": 20
+  },
+  "tests/test_runtime_effects.py::test_t10_late_receipt_after_lost_lease_preserves_unknown_run": {
+    "status": "passed",
+    "assertions": 21
+  },
+  "tests/test_runtime_effects.py::test_t10_crash_before_dispatch_authority_uses_a_new_point": {
+    "status": "passed",
+    "assertions": 26
+  },
+  "tests/test_runtime_effects.py::test_t13_new_effect_needs_dispatch_and_resume_capacity[limits0]": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_runtime_effects.py::test_t13_new_effect_needs_dispatch_and_resume_capacity[limits1]": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_runtime_effects.py::test_t13_reconcile_during_pause_releases_only_after_resume": {
+    "status": "passed",
+    "assertions": 15
+  },
+  "tests/test_runtime_effects.py::test_t05_t10_ttl_unresolved_archival_preserves_history_and_unknown_cost": {
+    "status": "passed",
+    "assertions": 29
+  },
+  "tests/test_runtime_effects.py::test_t10_unconsumed_approval_requires_explicit_successor[denied]": {
+    "status": "passed",
+    "assertions": 11
+  },
+  "tests/test_runtime_effects.py::test_t10_unconsumed_approval_requires_explicit_successor[revoked]": {
+    "status": "passed",
+    "assertions": 11
+  },
+  "tests/test_runtime_effects.py::test_t10_unconsumed_approval_requires_explicit_successor[expired]": {
+    "status": "passed",
+    "assertions": 11
+  },
+  "tests/test_runtime_effects.py::test_t10_unconsumed_approval_requires_explicit_successor[superseded]": {
+    "status": "passed",
+    "assertions": 11
+  },
+  "tests/test_runtime_effects.py::test_t10_unknown_prevents_successor_delivery_and_late_confirmation_revives_no_cancelled_task": {
+    "status": "passed",
+    "assertions": 18
+  },
+  "tests/test_runtime_effects.py::test_t13_manual_block_must_not_be_undone_by_approval": {
+    "status": "passed",
+    "assertions": 15
+  },
+  "tests/test_runtime_effects.py::test_t10_cross_project_cases_and_evidence_remain_independent": {
+    "status": "passed",
+    "assertions": 30
+  },
+  "tests/test_runtime_identity.py::test_t04_shared_teams_stewardship_and_old_spec_retention": {
+    "status": "passed",
+    "assertions": 17
+  },
+  "tests/test_runtime_identity.py::test_t05_hierarchy_grant_intersection_and_last_child_race": {
+    "status": "passed",
+    "assertions": 16
+  },
+  "tests/test_runtime_identity.py::test_t05_project_lifetime_and_global_active_limits": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_runtime_identity.py::test_t05_ttl_drains_once_and_retains_unknown_meter": {
+    "status": "passed",
+    "assertions": 17
+  },
+  "tests/test_runtime_identity.py::test_t08_parent_six_child_four_reserve_spend_three_release_one": {
+    "status": "passed",
+    "assertions": 38
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[50-6600-None-36600]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[60-0-None-36000]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[0-12000-None-12000]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[0-100000-None-12000]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[58-1200-28800-42000]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[60-5400-None-41400]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[100-12000-86400-78000]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[100-12000-86401-72000]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[10--1-0-6000]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_sorting_uses_exact_seconds[10-1--1-6001]": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_policy.py::test_t08_protected_budget_cannot_be_spent_twice": {
+    "status": "passed",
+    "assertions": 10
+  },
+  "tests/test_runtime_policy.py::test_t10_simulator_records_each_delivery_even_when_key_reused": {
+    "status": "passed",
+    "assertions": 7
+  },
+  "tests/test_runtime_transactions.py::test_t09_last_slot_is_reserved_once_and_survives_pause": {
+    "status": "passed",
+    "assertions": 12
+  },
+  "tests/test_runtime_transactions.py::test_t09_rotate_expire_and_recover_without_reclaiming_same_run": {
+    "status": "passed",
+    "assertions": 13
+  },
+  "tests/test_runtime_transactions.py::test_t08_budget_contention_unknown_and_late_metering": {
+    "status": "passed",
+    "assertions": 16
+  },
+  "tests/test_runtime_transactions.py::test_t08_record_overage_and_block_even_small_new_calls": {
+    "status": "passed",
+    "assertions": 8
+  },
+  "tests/test_runtime_transactions.py::test_t13_resume_does_not_restore_old_tickets": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_runtime_transactions.py::test_t09_durable_clock_checked_again_before_heartbeat_commit": {
+    "status": "passed",
+    "assertions": 2
+  },
+  "tests/test_runtime_transactions.py::test_t08_capped_correction_applies_once_to_all_affected_accounts": {
+    "status": "passed",
+    "assertions": 10
+  },
+  "tests/test_runtime_transactions.py::test_t08_unusable_tool_is_excluded_before_priority": {
+    "status": "passed",
+    "assertions": 4
+  },
+  "tests/test_runtime_transactions.py::test_t09_queued_cancellation_not_counted_as_a_round": {
+    "status": "passed",
+    "assertions": 5
+  },
+  "tests/test_runtime_transactions.py::test_t08_eligibility_clock_excludes_paused_intervals": {
+    "status": "passed",
+    "assertions": 1
+  },
+  "tests/test_runtime_transactions.py::test_t09_token_rotates_on_live_claim_without_extending_it": {
+    "status": "passed",
+    "assertions": 2
+  },
+  "tests/test_runtime_transactions.py::test_t09_global_three_project_one_two_schedulers_one_slot": {
+    "status": "passed",
+    "assertions": 9
+  },
+  "tests/test_runtime_transactions.py::test_t08_block_new_constrained_account_at_claim_or_invocation": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_runtime_transactions.py::test_t08_expired_deadline_and_deterministic_rank_tie": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_runtime_transactions.py::test_t08_model_override_is_spent_once_and_cannot_select_unauthorized_fallback": {
+    "status": "passed",
+    "assertions": 6
+  },
+  "tests/test_runtime_transactions.py::test_t09_request_waiting_on_database_lock_cannot_cross_lease_deadline": {
+    "status": "passed",
+    "assertions": 3
+  },
+  "tests/test_workbench.py::test_t15_reproduction": {
+    "status": "passed",
+    "assertions": 163
+  },
+  "tests/test_workbench.py::test_t15_gateway_crash_receipt_survives_separate_service_and_pg_restart": {
+    "status": "passed",
+    "assertions": 25
+  },
+  "tests/test_workbench.py::test_t15_local_launcher_demo_and_paused_restart": {
+    "status": "passed",
+    "assertions": 7
+  }
+}

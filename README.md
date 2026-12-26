@@ -1,21 +1,76 @@
 # CLOSURE
 
-A local-first workbench for planning, running and independently checking reproducible tasks.
-The M0/M1 implementation uses PostgreSQL and deterministic local tools. External model
-calls and live actions remain disabled. This is an engineering preview.
+[![验收](https://github.com/alanzhou001/CLOSURE/actions/workflows/test.yml/badge.svg)](https://github.com/alanzhou001/CLOSURE/actions/workflows/test.yml) · [MIT](LICENSE) · [M0 / M1 验收记录](IMPLEMENTATION_STATUS.md)
 
-## Architecture
+CLOSURE 是一个本地任务工作台。可以给研究目标设定验收标准，把任务连成依赖图，分配执行身份和调用预算，再由独立检查器核验产物。输入换版会撤下过时的成果，历史记录仍可回查。
 
-| Module | Design |
+M1 只提供确定性执行器、模拟计量和独立的本地接收器。无需模型密钥。真实模型、外部写入和定时调度都已关闭。
+
+![科研复现工作台，两个标准均通过，项目额度已使用五次](docs/results/workbench.png)
+
+## 本地启动
+
+开发环境使用 Python 3.13、uv、Node.js 24、npm 和 PostgreSQL 16。使用 macOS 或 Linux 普通用户运行。请将 PostgreSQL 服务端的 `initdb`、`pg_ctl`、`postgres` 加入 PATH，或设置 `CLOSURE_PG_BINDIR` 为它们所在的目录。
+
+```sh
+git clone https://github.com/alanzhou001/CLOSURE.git
+cd CLOSURE
+make bootstrap
+make local
+```
+
+打开 [本地工作台](http://127.0.0.1:8640)。另开终端进入同一仓库，执行 `scripts/closure issue`，将生成的一次性配对码填入网页。配对码五分钟内有效，不要把它写进脚本或提交到仓库。
+
+`make local` 使用仓库下的私有目录 `.local/`，自动启动独立 PostgreSQL、迁移、API 与模拟调度器。数据库只监听私有 Unix 套接字。按 Ctrl+C 同步停止服务和本次启动的数据库，数据保留。下次从同一目录运行即可继续。请保留系统暂停状态直到核对完成。
+
+## 五分钟示例
+
+首次使用可以在空库执行以下命令。CLI 用独立配对码取得会话。此示例将创建一个新项目，导入 [v1.csv](examples/m1-reproduction/v1.csv)，执行计算与报告两项任务。
+
+```sh
+scripts/closure issue | scripts/closure pair
+make demo
+scripts/closure status
+scripts/closure inspect tasks
+```
+
+在首页查看两个已验收标准。打开「运行」里的报告任务，可读到 `n=4, mean=5.0`。正常示例共结算 2 次模拟调用。上图来自带故障和换版的完整验收，合计 5 次。
+
+也可以从空库在首页选择「科研复现」，登记后在「设置」找到执行器 ID。先独立配对 CLI，再用 `scripts/closure attach <worker-id>` 在本机完成引导。网页示例与 `make demo` 都会创建初始能力和账户，请在各自的空库操作。
+
+| 操作 | 命令 |
 |---|---|
-| Goal | [Specification](docs/subsystems/01-Goal.md) |
-| Cognition | [Specification](docs/subsystems/02-Cognition.md) |
-| Decision | [Specification](docs/subsystems/03-Decision.md) |
-| Composition | [Specification](docs/subsystems/04-Composition.md) |
-| Execution | [Specification](docs/subsystems/05-Execution.md) |
-| Knowledge | [Specification](docs/subsystems/06-Knowledge.md) |
-| Verification | [Specification](docs/subsystems/07-Verification.md) |
-| Kernel | [Specification](docs/subsystems/08-Kernel.md) |
+| 暂停或恢复 | `scripts/closure pause`、`scripts/closure resume` |
+| 查看审批与逐项核对 | `scripts/closure approvals`、`scripts/closure reconcile list` |
+| 导入文件 | `scripts/closure artifact import <project-id> <file.csv>` |
+| 提议知识 | `scripts/closure knowledge propose <project-id> <file.csv> <artifact-id> [--item <id>]` |
+| 先预览再提交完整命令 JSON | `scripts/closure graph preview <file>`、`scripts/closure graph commit <file>` |
+| 查看已生成文件 | `scripts/closure content <artifact-id>` |
+| 导出脱敏记录 | `scripts/closure export <new-directory> <project-id> ...` |
+| 生成本地检查点 | `scripts/closure backup <new-directory>` |
 
-See the [implementation plan](docs/05-Implementation-Plan.md), [acceptance matrix](docs/06-Acceptance.md)
-and [progress ledger](IMPLEMENTATION_STATUS.md). Source is released under the [MIT license](LICENSE).
+## 复现验收
+
+准备一个可创建隔离 schema 的专用 PostgreSQL 测试库。设置 `CLOSURE_TEST_URL`，形式见 [.env.example](.env.example)。完整验收还要求本机有 Chrome 和 PostgreSQL 服务端二进制，可执行 PG 真重启。请在干净的 Git 工作树运行。
+
+```sh
+make test
+make acceptance
+```
+
+普通回归覆盖契约、迁移、领域和 HTTP。完整验收增加真实浏览器、多实例重启与断言记录，路径为 `evidence/<commit>/<case>/<run>/`，任何跳过的必测项都会阻止签收。两遍独立验收需要分别运行两次。若有现成开发数据库，可设置 `CLOSURE_URL` 后用 `make dev` 手动控制调度，再从已配对 CLI 执行 `scripts/closure tick --until-idle`。
+
+## 工程资料
+
+[任务计划](docs/05-Implementation-Plan.md) · [验收剧本](docs/06-Acceptance.md) · [接口](docs/04-Interfaces.md) · [实现决策与限制](docs/ADR.md) · [依赖说明](docs/Dependencies.md) · [前端测试](web/README.md)
+
+| 子系统 | 主要实现 |
+|---|---|
+| [Goal](docs/subsystems/01-Goal.md) | [目标、任务图和验收聚合](backend/closure/goals.py) |
+| [Cognition](docs/subsystems/02-Cognition.md) | [计划快照与有界轮次](backend/closure/planning.py) |
+| [Decision](docs/subsystems/03-Decision.md) | [筛选、排序和准入](backend/closure/decision.py) |
+| [Composition](docs/subsystems/04-Composition.md) | [身份、组织和授权](backend/closure/organization.py) |
+| [Execution](docs/subsystems/05-Execution.md) | [租约](backend/closure/execution.py)、[动作审批](backend/closure/effects.py)、[计量](backend/closure/budget.py) |
+| [Knowledge](docs/subsystems/06-Knowledge.md) | [受控文件、版本和快照](backend/closure/knowledge.py) |
+| [Verification](docs/subsystems/07-Verification.md) | [独立验证及证据清单](backend/closure/verification.py) |
+| [Kernel](docs/subsystems/08-Kernel.md) | [事务和身份边界](backend/closure/kernel.py)、[HTTP](backend/closure/api.py)、[持久化](backend/closure/store.py) |
