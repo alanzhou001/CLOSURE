@@ -111,7 +111,10 @@ def run():
                 "tests.record",
                 "-o",
                 "enable_assertion_pass_hook=true",
-                "-q",
+                "-v",
+                "-o",
+                "faulthandler_timeout=90",
+                "--durations=10",
                 "--tb=short",
             ]
         )

@@ -3,6 +3,7 @@
 import hashlib
 import json
 import os
+import select
 import socket
 import subprocess
 import tempfile
@@ -80,15 +81,28 @@ def clients(origin, with_browser):
         def browser(action, **p):
             proc.stdin.write(json.dumps(dict(action=action, origin=origin, **p)) + "\n")
             proc.stdin.flush()
-            data = json.loads(proc.stdout.readline())
+            if not select.select([proc.stdout], [], [], 60)[0]:
+                proc.terminate()
+                raise TimeoutError(f"Browser did not answer {action} within 60 seconds")
+            line = proc.stdout.readline()
+            if not line:
+                raise RuntimeError(f"Browser exited during {action}")
+            data = json.loads(line)
             assert "error" not in data, data
             return data
 
         try:
+            # Submit before Chrome starts, exercising cold-start stdin buffering.
+            assert browser("ready") == {"action": "ready"}
             yield browser
         finally:
             proc.stdin.close()
-            proc.wait(timeout=20)
+            try:
+                proc.wait(timeout=20)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+                proc.wait()
+                raise
 
 
 def test_t15_reproduction(tmp_path):

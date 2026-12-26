@@ -1,7 +1,6 @@
 // A separate browser session for the CLI/PG restart acceptance test.
 import {chromium} from '../web/node_modules/playwright/index.mjs'
 import {createInterface} from 'node:readline'
-const input=createInterface({input:process.stdin})
 const browser=await chromium.launch({channel:'chrome',headless:true})
 const page=await browser.newPage({viewport:{width:1440,height:960}})
 page.setDefaultTimeout(12000)
@@ -18,9 +17,13 @@ page.on('response',async r=>{
   }
 })
 try {
+// readline starts consuming stdin immediately. Attach the iterator synchronously
+// so a command queued during Chrome startup cannot be emitted without a listener.
+const input=createInterface({input:process.stdin})
 for await(const line of input){
   const {action,origin,token,settled,progress,reserved,path}=JSON.parse(line)
   if(action==='close')break
+  if(action==='ready'){console.log(JSON.stringify({action}));continue}
   try{
     if(action==='pair'){
       await page.goto(origin)
