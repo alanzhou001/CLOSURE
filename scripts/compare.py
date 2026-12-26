@@ -1,0 +1,92 @@
+"""Verify two independent M0 / M1 evidence trees for the current revision."""
+
+import argparse
+import json
+import re
+
+from acceptance import ROOT, digest, git
+
+
+def read(path):
+    return json.loads(path.read_text())
+
+
+def require(condition, message):
+    if not condition:
+        raise SystemExit(message)
+
+
+def verify(revision, tag):
+    require(re.fullmatch("[a-f0-9]{10}", tag), "Invalid run identifier")
+    folder = ROOT / "evidence" / revision
+    main = folder / "T15" / tag
+    run = read(main / "run.json")
+    require(run["revision"] == revision and run["run"] == tag, "Mismatched run")
+    require(
+        run["status"] == "passed" and all(c["exit_code"] == 0 for c in run["commands"]), "Failed gate"
+    )
+    for path, sha in run["inputs"].items():
+        require(digest(ROOT / path) == sha, f"Input changed: {path}")
+    results = read(main / "pytest.json")
+    require(len(results) == run["pytest"] > 0, "Incorrect test count")
+    require(
+        sum(c["assertions"] for c in results.values()) == run["assertions"], "Assertion count changed"
+    )
+    recorded = set()
+    for case in [f"T{i:02d}" for i in range(1, 16)] + [
+        "old_run_write",
+        "review_input_race",
+        "ttl_unresolved",
+    ]:
+        directory = folder / case / tag
+        require(read(directory / "run.json") == run, f"Inconsistent manifest for {case}")
+        checks = read(directory / "assertions.json")
+        require(checks, f"Missing checks for {case}")
+        for test in checks:
+            name = test["test"]
+            require(test["status"] == results[name]["status"] == "passed", name)
+            require(len(test["checks"]) == results[name]["assertions"], name)
+            recorded.add(name)
+    require(recorded == set(results), "Unrecorded tests")
+    browser = {}
+    for suite in ("workspace", "transport", "identity", "revision", "approvals"):
+        item = read(main / f"t14-{suite}.json")
+        require(item["status"] == "passed" and item["suite"] == suite, suite)
+        for image in item.pop("images"):
+            require((main / image).stat().st_size > 0, image)
+        browser[suite] = item
+    # Database clocks and command IDs differ across independent instances.
+    restart = read(main / "restart.json")
+    require(restart.pop("postgres_start_before") != restart.pop("postgres_start_after"), "No PG restart")
+    require(restart["before_restart"] == restart["after_restart"], "Restart changed business state")
+    journey = read(main / "reproduction.json")
+    for receipt in journey["receipts"]:
+        receipt.pop("command_id")
+    for control in journey["controls"]:
+        for key in ("version", "cursor"):
+            require(control["browser"][key] == control["cli_" + key], f"UI and CLI disagree on {key}")
+    for row in journey["checkpoints"]:
+        require(sum(row[k] for k in ("settled", "reserved", "available")) == 10, row["label"])
+        require(0 <= row["unsettled"] <= row["reserved"], row["label"])
+    print(
+        f"{tag}: {len(results)} tests, {run['assertions']} assertion passes, {len(browser)} browser suites"
+    )
+    return {
+        "inputs": run["inputs"],
+        "tests": sorted(results),
+        "journey": journey,
+        "restart": restart,
+        "browser": {k: v["status"] for k, v in browser.items()},
+    }
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("runs", nargs=2, metavar="run")
+    first, second = parser.parse_args().runs
+    require(first != second, "Two distinct runs are required")
+    revision = git("rev-parse", "HEAD")
+    a, b = (verify(revision, tag) for tag in (first, second))
+    for key in a:
+        require(a[key] == b[key], f"Mismatch in {key}")
+    print(f"PASS {revision}: outputs, receipts, budget, restart, export counts and client cursors agree")

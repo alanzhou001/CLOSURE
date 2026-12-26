@@ -90,8 +90,29 @@ function Desktop({session}:{session:SessionState}){
   const system=model.control
   const paused=system?.data.paused
   const stale=session.state!=='ready'
+  // Expiry need not produce a server event. Re-render open views on the next
+  // deadline, including views left open while a tab was in the background.
+  const [clock,setClock]=useState(0)
+  useEffect(()=>{
+    const now=Date.now()
+    let next=Infinity
+    for(const row of model.all('knowledge_versions'))for(const share of row.data.shares){
+      if(!share.revoked_at&&share.expires_at&&Date.parse(share.expires_at)>now)
+        next=Math.min(next,Date.parse(share.expires_at))
+    }
+    for(const row of model.all('approvals')){
+      const end=Date.parse(row.data.object.expires_at)
+      if(row.data.status==='pending'&&end>now)next=Math.min(next,end)
+    }
+    const update=()=>setClock(c=>c+1)
+    const timer=Number.isFinite(next)?window.setTimeout(update,Math.min(2147483647,next-now)):undefined
+    document.addEventListener('visibilitychange',update)
+    return ()=>{window.clearTimeout(timer);document.removeEventListener('visibilitychange',update)}
+  },[model,clock])
   const selected=stack.at(-1)
-  const item=selected&&model.find(selected.kind,selected.id)
+  const current=selected&&model.find(selected.kind,selected.id)
+  const item=page==='知识'&&current?.kind==='knowledge_versions'&&!model.visibleIn(current,project?.id)
+    ?undefined:current
   const open=(title:string,content:ReactNode,wide?:boolean)=>{setNotice(undefined);setModal({title,content,wide})}
   const close=()=>setModal(undefined)
   const go=(next:Page)=>{setPage(next);setStack([]);window.scrollTo(0,0)}

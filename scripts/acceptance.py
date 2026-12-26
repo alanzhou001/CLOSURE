@@ -131,11 +131,17 @@ def run():
         "restart.json",
         "reproduction.json",
         "workbench.png",
-        "t14-workspace.json",
-        "t14-transport.json",
     ):
         if not (work / f).is_file():
             raise RuntimeError("Missing " + f)
+    data["browser"] = []
+    for name in ("workspace", "transport", "identity", "revision", "approvals"):
+        result = json.loads((work / f"t14-{name}.json").read_text())
+        if result["suite"] != name or result["status"] != "passed":
+            raise RuntimeError("Incomplete browser checks for " + name)
+        if not all((work / image).stat().st_size > 0 for image in result["images"]):
+            raise RuntimeError("Empty screenshot for " + name)
+        data["browser"].append(name)
     for case in [f"T{i:02d}" for i in range(1, 16)] + [
         "review_input_race",
         "old_run_write",

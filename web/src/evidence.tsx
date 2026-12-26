@@ -263,7 +263,9 @@ export function KnowledgeActions({row}:{row:View<'knowledge_versions'>}){
     {row.data.shares.map(share=><div className="subform" key={share.id}>
       <strong>{model.name('projects',share.target_project_id)}</strong>
       <p>{share.purpose} · {share.expires_at?date(share.expires_at):'长期'}</p>
-      {share.revoked_at?<Pill state="revoked"/>:<Button onClick={()=>open('撤销分享',
+      {share.revoked_at?<Pill state="revoked"/>:
+        share.expires_at&&Date.parse(share.expires_at)<=Date.now()?<Pill state="expired"/>:
+        <Button onClick={()=>open('撤销分享',
         <Sharing item={item} version={row} share={share}/>)}>撤销分享</Button>}
     </div>)}
     <h3>来源</h3>

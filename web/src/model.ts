@@ -86,6 +86,15 @@ export class Model {
     return id ? this.records.get(kind + id) as View<K> | undefined : undefined
   }
   resolve(r: Ref) { return refPath[r.kind] && this.find(refPath[r.kind]!, r.id) }
+  sharedWith(version:View<'knowledge_versions'>, projectId?:string) {
+    return version.data.shares.some(s=>s.target_project_id===projectId && !s.revoked_at &&
+      (!s.expires_at || Date.parse(s.expires_at)>Date.now()))
+  }
+  visibleIn(version:View<'knowledge_versions'>, projectId?:string) {
+    const item=this.find('knowledge',version.data.item_id)
+    return !!item && (item.data.project_id===projectId || item.data.visibility==='global' ||
+      this.sharedWith(version,projectId))
+  }
   name(kind: Resource['kind'], id?: string | null) {
     const found = this.find(kind, id)
     return found ? title(found) : short(id)

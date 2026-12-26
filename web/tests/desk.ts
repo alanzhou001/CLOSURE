@@ -26,7 +26,7 @@ export async function pair(page:Page,token?:string) {
   expect(await page.evaluate(()=>[sessionStorage.length,localStorage.length])).toEqual([0,0])
 }
 
-export function evidence(page:Page,suite:'workspace'|'transport'){
+export function evidence(page:Page,suite:'workspace'|'transport'|'identity'|'revision'|'approvals'){
   const root=process.env.CLOSURE_EVIDENCE
   if(root&&(!isAbsolute(root)||!fresh))throw Error('Evidence requires an absolute directory and isolated instance')
   const images:string[]=[]

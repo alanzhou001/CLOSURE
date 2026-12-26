@@ -60,6 +60,8 @@ make acceptance
 
 普通回归覆盖契约、迁移、领域和 HTTP。完整验收增加真实浏览器、多实例重启与断言记录，路径为 `evidence/<commit>/<case>/<run>/`，任何跳过的必测项都会阻止签收。两遍独立验收需要分别运行两次。若有现成开发数据库，可设置 `CLOSURE_URL` 后用 `make dev` 手动控制调度，再从已配对 CLI 执行 `scripts/closure tick --until-idle`。
 
+每次完整验收都会打印十位运行号。将同一提交两次运行的证据放在同一个 `evidence/` 下，运行 `.venv/bin/python scripts/compare.py <第一次运行号> <第二次运行号>`。脚本检查每组记录是否齐全，核对两遍的产物散列、回执水位、预算、重启状态和导出行数。运行号相同、缺少必测组或结果不一致时返回非零退出码。
+
 ## 工程资料
 
 [任务计划](docs/05-Implementation-Plan.md) · [验收剧本](docs/06-Acceptance.md) · [接口](docs/04-Interfaces.md) · [实现决策与限制](docs/ADR.md) · [依赖说明](docs/Dependencies.md) · [前端测试](web/README.md)

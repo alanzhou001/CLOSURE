@@ -64,11 +64,14 @@ def run(args):
 
 
 if __name__ == "__main__":
-    # Both suites assert that they start from an empty instance.
+    # Each spec owns its own server, database schema and file store.
     args = sys.argv[1:]
     targets = [args] if any(".spec.ts" in a for a in args) else [
-        [spec, *args] for spec in ("workspace.spec.ts", "transport.spec.ts")
+        [spec.name, *args]
+        for spec in sorted((Path(__file__).resolve().parents[1] / "tests").glob("*.spec.ts"))
     ]
+    if not targets:
+        raise RuntimeError("No workbench browser suites found")
     for target in targets:
         code = run(target)
         if code:

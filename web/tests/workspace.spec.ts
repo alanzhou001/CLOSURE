@@ -38,6 +38,8 @@ test('T14 / T15 · empty instance, revisions, receipts, both diagrams and keyboa
   }
   await test.step('Home provisions a simulated workspace and a separate local worker',async()=>{
     await pair(page,process.env.CLOSURE_PAIRING_TOKEN)
+    await expect(page.locator('.info')).toContainText('已就绪')
+    await expect(page.getByText('还未建立空间')).toBeVisible()
     await proof.capture('empty')
     await get('配置科研复现').press('Enter')
     await get('创建复现环境').click()
@@ -102,6 +104,10 @@ test('T14 / T15 · empty instance, revisions, receipts, both diagrams and keyboa
       expect(read('missions')[0].data.accepted_keys.sort()).toEqual(['calculation','traceability'])
       const stale=read('tasks').filter(t=>t.data.stale).length
       expect(stale).toEqual(2*(revision-1))
+      await expect(page.locator('.stats button').filter({hasText:'已失效'}).locator('b')).toHaveText(String(stale))
+      const status=JSON.parse(cli(['status']))
+      await expect(page.locator('section').filter({hasText:'最近事件'}).locator('.mono')).toHaveText('#'+status.cursor)
+      await expect(page.locator('.info')).toContainText('控制版本v'+status.version)
       const {settled,reserved,unsettled}=read('budgets').find(r=>r.data.scope.kind==='project')!.data
       expect([settled,reserved,unsettled]).toEqual([2*revision,0,0])
       checkpoints.push({revision,stale,settled,reserved,unsettled,accepted:await page.locator('.fraction b').innerText()})
@@ -129,10 +135,18 @@ test('T14 / T15 · empty instance, revisions, receipts, both diagrams and keyboa
     await get('执行').press('Enter')
     await page.locator('.workspace .entry').first().click()
     await expect(page.locator('.inspector')).toContainText('租约截止')
+    await expect(page.locator('.inspector')).toContainText('当时规格')
+    await expect(page.locator('.inspector')).toContainText('预留明细')
+    await page.locator('.inspector dt').filter({hasText:/^快照$/}).locator('..').getByRole('button').click()
+    await expect(page.locator('.inspector')).toContainText('内容摘要')
+    await expect(page.locator('.inspector')).toContainText(/图版本[12]/)
     await close()
     await get('决策').click()
     await page.locator('.workspace .entry').first().click()
     await expect(page.locator('.inspector')).toContainText('候选与排除')
+    await expect(page.locator('.inspector')).toContainText(/优先级 .+得分 /)
+    await expect(page.locator('.inspector')).toContainText('费用上限')
+    await expect(page.locator('.inspector')).toContainText('可选')
     await close()
     await nav(page,'设置').press('Enter')
     await get('预算与预留').click()

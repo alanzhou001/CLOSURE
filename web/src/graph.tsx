@@ -130,7 +130,8 @@ export function GraphEditor({project, mission, graph}:{
   const [links,setLinks]=useState<Link[]>(previous)
   const [source,setSource]=useState('')
   const [target,setTarget]=useState('')
-  const start=Object.fromEntries((graph?.mappings??[]).map(m=>[m.criterion_key,m.targets.map(t=>t.task_id)]))
+  const mappings=graph?.criteria_version===mission.data.criteria_version?graph.mappings:[]
+  const start=Object.fromEntries(mappings.map(m=>[m.criterion_key,m.targets.map(t=>t.task_id)]))
   const [targets,setTargets]=useState<Record<string,string[]>>(start)
   const [release,setRelease]=useState<string[]>([])
   const agents=model.all('agents').filter(x=>x.data.home_project_id===project.id && x.data.state==='ready')
@@ -140,7 +141,7 @@ export function GraphEditor({project, mission, graph}:{
     const item=model.find('knowledge',x.data.item_id)
     return x.data.status==='accepted' && (
       item?.data.head_accepted_id===x.id && (item.data.project_id===project.id||item.data.visibility==='global') ||
-      x.data.shares.some(s=>!s.revoked_at && s.target_project_id===project.id && (!s.expires_at || Date.parse(s.expires_at)>Date.now())))
+      model.sharedWith(x,project.id))
   })
   const artifacts=model.within('artifacts',project.id).filter(x=>x.data.available && !x.data.stale)
   const materials = [...sources,...artifacts]

@@ -62,7 +62,8 @@ function MissionProgress() {
     <progress value={n} max={total} aria-label="验收进度"/>
     <div className="criteria">{m.acceptance.map(c=>{
       const pass=m.accepted_keys.includes(c.key)
-      const mapping=graph?.mappings.find(x=>x.criterion_key===c.key)
+      const mapping=graph?.criteria_version===m.criteria_version
+        ?graph.mappings.find(x=>x.criterion_key===c.key):undefined
       return <div key={c.key}><div>{pass?<CheckCircle2 className="green"/>:<CircleDot/>}<strong>{c.text}</strong></div>
         <small>{pass?'已通过':m.unmapped_keys.includes(c.key)?'验收定义待补':'待验收'}</small>
         {mapping?.targets.map(t=>{
@@ -260,8 +261,7 @@ export function Runs(){
 export function Knowledge(){
   const {model,project}=useApp()
   const rows=model.within('knowledge',project?.id)
-  const versions=model.all('knowledge_versions').filter(v=>rows.some(r=>r.id===v.data.item_id)||
-    v.data.shares.some(s=>s.target_project_id===project?.id&&!s.revoked_at))
+  const versions=model.all('knowledge_versions').filter(v=>model.visibleIn(v,project?.id))
   const [tab,setTab]=useState('全部')
   const visible=versions.filter(v=>tab==='全部'||(tab==='待核验'?v.data.status==='proposed':
     model.find('knowledge',v.data.item_id)?.data.head_accepted_id===v.id))
@@ -280,7 +280,8 @@ export function Knowledge(){
       <Stack>
         <Section title="项目黑板" compact>
           {board?<Entries items={[...board.data.goals,...board.data.blocked,...board.data.accepted,...board.data.artifacts,...board.data.decisions]
-            .flatMap(r=>model.resolve(r)??[])}/>:<Entries items={model.within('tasks',project?.id).filter(r=>r.data.state==='blocked')}/>}
+            .flatMap(r=>model.resolve(r)??[])
+            .filter(r=>r.kind!=='knowledge_versions'||model.visibleIn(r,project?.id))}/>:<Entries items={model.within('tasks',project?.id).filter(r=>r.data.state==='blocked')}/>}
         </Section>
         <Section title="知识条目" compact><Entries items={rows}/></Section>
       </Stack>
