@@ -42,7 +42,12 @@ def validate(name, value):
         error = next(validator(name).iter_errors(value))
         while error.context:
             children = error.context
-            if name == "Command" and isinstance(value, dict) and value.get("type") in MATRIX:
+            if (
+                name == "Command"
+                and isinstance(value, dict)
+                and isinstance(value.get("type"), str)
+                and value["type"] in MATRIX
+            ):
                 index = list(MATRIX).index(value["type"])
                 branches = [e for e in children if list(e.schema_path)[0] == index]
                 children = branches or children

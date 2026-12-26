@@ -114,3 +114,35 @@ def test_t09_worker_routes(kernel):
         kernel.row("workers", w.worker)["version"],
     )
     assert client.get("worker/lease").status_code in (401, 409)
+
+
+def test_t03_reject_ambiguous_json_and_invalid_payload_types(kernel):
+    owner = pair(kernel)
+    owner.headers.update(
+        {
+            "X-CSRF-Token": owner.get("session/csrf").json()["csrf_token"],
+            "Content-Type": "application/json",
+            "Idempotency-Key": uid(),
+        }
+    )
+    for raw in [
+        b'{"type":1,"type":2}',
+        b'{"bad":NaN}',
+        b'{"bad":1e999}',
+        rb'{"bad":"\ud800"}',
+        rb'{"bad":"\u0000"}',
+    ]:
+        assert owner.post("commands", content=raw).status_code == 400
+    assert (
+        owner.post("commands", json={"type": [], "expected_version": None, "payload": {}}).status_code
+        == 422
+    )
+    assert (
+        owner.post(
+            "commands",
+            json={"type": "space.create", "expected_version": None, "payload": {"name": "a"}},
+            headers=[("origin", kernel.settings.origin), ("origin", "https://example.invalid")],
+        ).status_code
+        == 400
+    )
+    assert not kernel.events()

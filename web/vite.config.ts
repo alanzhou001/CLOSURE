@@ -1,9 +1,58 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+import { build } from 'esbuild'
+import { Ajv2020 } from 'ajv/dist/2020.js'
+import addFormats from 'ajv-formats'
+import standalone from 'ajv/dist/standalone/index.js'
+import { readFileSync } from 'node:fs'
+
+// Generate runtime guards at build time. No eval or fixture/Node dependencies
+// in production. The schema is local and must never be supplied by a client.
+function checks(): Plugin {
+  const name = 'virtual:closure-guards'
+  return {
+    name,
+    resolveId: id => id === name ? '\0' + name : undefined,
+    async load(id) {
+      if (id !== '\0' + name) return
+      const file = new URL('../contracts/domain.schema.json', import.meta.url)
+      const schema = JSON.parse(readFileSync(file, 'utf8'))
+      const ajv = new Ajv2020({
+        strict: false, strictNumbers: true, ownProperties: true, discriminator: true,
+        inlineRefs: false, code: { source: true, esm: true },
+      })
+      addFormats(ajv, { mode: 'full' })
+      // Unique literal tags let us avoid running all 32 unselected branches.
+      Object.assign(schema.$defs.Resource, { type: 'object', discriminator: { propertyName: 'kind' } })
+      Object.assign(schema.$defs.Command, { type: 'object', discriminator: { propertyName: 'type' } })
+      ajv.addSchema(schema)
+      const names = ['Command', 'Resource', 'SnapshotView', 'Event', 'Csrf', 'Preview', 'CommandResult', 'Error', 'ArtifactRef']
+      const exported = Object.fromEntries(names.map(k => [k, schema.$id + '#/$defs/' + k]))
+      const contents = standalone(ajv, exported)
+      const result = await build({
+        write: false, stdin: { contents, resolveDir: process.cwd() },
+        format: 'esm', bundle: true, target: 'es2022',
+      })
+      return result.outputFiles[0].text
+    },
+  }
+}
 
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), checks()],
   server: { host: '127.0.0.1', strictPort: true },
   preview: { host: '127.0.0.1' },
-  build: { target: 'es2022', license: { fileName: 'THIRD_PARTY_NOTICES.md' } },
+  build: {
+    target: 'es2022', license: { fileName: 'THIRD_PARTY_NOTICES.md' },
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('virtual:closure-guards')) return 'contract-guards'
+          if (id.includes('@xyflow')) return 'graph'
+        },
+      },
+    },
+    // Standalone schema validators are intentionally generated, static code.
+    chunkSizeWarningLimit: 1250,
+  },
 })

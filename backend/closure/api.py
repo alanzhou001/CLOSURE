@@ -21,6 +21,23 @@ SESSION = "closure_session"
 TOKEN = {"ownerSession": "O", "workerToken": "W", "runToken": "R", "evidenceToken": "E"}
 
 
+def wire_text(value):
+    if isinstance(value, str):
+        require(chr(0) not in value, "BAD_REQUEST")
+        value.encode("utf-8")
+    elif isinstance(value, list):
+        for item in value:
+            wire_text(item)
+    elif isinstance(value, dict):
+        for key, item in value.items():
+            wire_text(key)
+            wire_text(item)
+    elif isinstance(value, float):
+        from math import isfinite
+
+        require(isfinite(value), "BAD_REQUEST")
+
+
 def reject_duplicates(pairs):
     value = dict(pairs)
     require(len(pairs) == len(value), "BAD_REQUEST")
@@ -226,6 +243,7 @@ def route(kernel, op):
                         object_pairs_hook=reject_duplicates,
                         parse_constant=lambda _: fail("BAD_REQUEST"),
                     )
+                    wire_text(body)
                 except (ValueError, RecursionError):
                     fail("BAD_REQUEST")
                 spec = op["requestBody"]["content"]["application/json"]["schema"]["$ref"].split("/")[-1]

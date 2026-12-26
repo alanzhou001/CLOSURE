@@ -1,0 +1,151 @@
+"""Run clean M0/M1 gates with the browser, two databases and per-case evidence."""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+import platform
+import subprocess
+import tempfile
+import time
+from datetime import datetime, UTC
+from uuid import uuid4
+
+ROOT = Path(__file__).resolve().parents[1]
+os.chdir(ROOT)
+
+
+def git(*params):
+    return subprocess.check_output(["git", *params], text=True).strip()
+
+
+def digest(file):
+    return hashlib.sha256(Path(file).read_bytes()).hexdigest()
+
+
+def stamp():
+    return datetime.now(UTC).isoformat()
+
+
+def run():
+    if git("status", "--porcelain"):
+        raise RuntimeError("Commit the code to be measured before running acceptance")
+    rev = git("rev-parse", "HEAD")
+    tag = uuid4().hex[:10]
+    root = ROOT / "evidence" / rev
+    work = root / "T15" / tag
+    work.mkdir(parents=True)
+    print("Evidence", work.relative_to(ROOT), flush=True)
+    env = dict(
+        os.environ, CLOSURE_BROWSER="1", CLOSURE_EVIDENCE=str(work), CLOSURE_CHROME_CHANNEL="chrome"
+    )
+    for k in (
+        "CLOSURE_URL",
+        "CLOSURE_PAIRING_TOKEN",
+        "PGPASSWORD",
+        "GH_TOKEN",
+        "GITHUB_TOKEN",
+        "OPENAI_API_KEY",
+        "ANTHROPIC_API_KEY",
+    ):
+        env.pop(k, None)
+    sources = [
+        "uv.lock",
+        "web/package-lock.json",
+        "migrations/versions/0001_core.py",
+        *Path("examples/m1-reproduction").glob("*.*"),
+    ]
+    data = dict(
+        revision=rev,
+        run=tag,
+        started=stamp(),
+        system=platform.system(),
+        arch=platform.machine(),
+        python=platform.python_version(),
+        node=subprocess.check_output(["node", "-v"], text=True).strip(),
+        inputs={str(f): digest(f) for f in sources},
+        commands=[],
+        status="blocked",
+    )
+    from sqlalchemy import create_engine
+
+    engine = create_engine(env["CLOSURE_TEST_URL"])
+    with engine.connect() as c:
+        data["postgresql"] = c.exec_driver_sql("show server_version").scalar_one()
+    engine.dispose()
+
+    def save():
+        for case in ["T%02d" % i for i in range(1, 16)] + [
+            "review_input_race",
+            "old_run_write",
+            "ttl_unresolved",
+        ]:
+            dest = root / case / tag
+            dest.mkdir(parents=True, exist_ok=True)
+            (dest / "run.json").write_text(json.dumps(data, indent=2) + "\n")
+
+    def invoke(cmd, cwd=ROOT):
+        start = time.monotonic()
+        record = {"command": ("cd web && " if cwd != ROOT else "") + " ".join(cmd), "start": stamp()}
+        data["commands"].append(record)
+        result = subprocess.run(cmd, env=env, cwd=cwd)
+        record.update(
+            end=stamp(), elapsed_seconds=round(time.monotonic() - start, 3), exit_code=result.returncode
+        )
+        if result.returncode:
+            data["status"] = "failed"
+            save()
+            raise SystemExit(result.returncode)
+        save()
+
+    with tempfile.TemporaryDirectory() as cache:
+        env.update(PYTHONPYCACHEPREFIX=cache, PATH=str(ROOT / ".venv/bin") + os.pathsep + env["PATH"])
+        invoke(["make", "contract"])
+        invoke(["ruff", "check", "--select", "E7,E9,F", "backend", "tests"])
+        invoke(
+            [
+                "python",
+                "-m",
+                "pytest",
+                "-p",
+                "tests.record",
+                "-o",
+                "enable_assertion_pass_hook=true",
+                "-q",
+                "--tb=short",
+            ]
+        )
+        checks = json.loads((work / "pytest.json").read_text())
+        if any(c["status"] != "passed" for c in checks.values()):
+            raise RuntimeError("Missing or skipped checks")
+        data.update(pytest=len(checks), assertions=sum(c["assertions"] for c in checks.values()))
+        if data["assertions"] < 100:
+            raise RuntimeError("Assertion capture disabled")
+        invoke(["python", "scripts/e2e.py", "--grep", "T14"], ROOT / "web")
+    if git("rev-parse", "HEAD") != rev or git("status", "--porcelain"):
+        raise RuntimeError("Source tree changed during run")
+    for f in (
+        "restart.json",
+        "reproduction.json",
+        "workbench.png",
+        "t14-workspace.json",
+        "t14-transport.json",
+    ):
+        if not (work / f).is_file():
+            raise RuntimeError("Missing " + f)
+    for case in [f"T{i:02d}" for i in range(1, 16)] + [
+        "review_input_race",
+        "old_run_write",
+        "ttl_unresolved",
+    ]:
+        if not (root / case / tag / "assertions.json").is_file():
+            raise RuntimeError("No checks for " + case)
+    data.update(ended=stamp(), status="passed")
+    save()
+    print(
+        f"Evidence saved for {rev}, run {tag}, {data['pytest']} tests, {data['assertions']} assertion passes"
+    )
+
+
+if __name__ == "__main__":
+    run()

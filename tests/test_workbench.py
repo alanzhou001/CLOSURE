@@ -30,8 +30,8 @@ def sha(raw):
 
 
 @contextmanager
-def server(env):
-    with subprocess.Popen([str(ROOT / "scripts/closure"), "serve"], env=env, cwd=ROOT) as proc:
+def server(env, command=None):
+    with subprocess.Popen(command or [str(ROOT / "scripts/closure"), "serve"], env=env, cwd=ROOT) as proc:
         try:
             for i in range(200):
                 if proc.poll() is not None:
@@ -423,3 +423,40 @@ def test_t15_gateway_crash_receipt_survives_separate_service_and_pg_restart(tmp_
             assert len(receiver.receipts(intent)) == 1 and calls(k)["unsettled"] == 0
             client.close()
             k.engine.dispose()
+
+
+def test_t15_local_launcher_demo_and_paused_restart():
+    import sys
+    from tests.private_pg import _pg_bin
+
+    with tempfile.TemporaryDirectory(prefix="closure-dev-", dir="/tmp") as home:
+        with socket.socket() as sock:
+            sock.bind(("127.0.0.1", 0))
+            origin = "http://127.0.0.1:" + str(sock.getsockname()[1])
+        env = dict(
+            PATH=os.environ["PATH"],
+            HOME=os.environ["HOME"],
+            CLOSURE_ORIGIN=origin,
+            CLOSURE_HOME=home,
+            CLOSURE_PG_BINDIR=str(_pg_bin()),
+            PYTHONPATH="backend:.",
+        )
+
+        def cli(*args, material=None):
+            return subprocess.check_output(
+                [str(ROOT / "scripts/closure"), *args], input=material, timeout=60, env=env, cwd=ROOT
+            )
+
+        for turn in range(2):
+            with server(env, [sys.executable, "scripts/local.py"]):
+                if turn == 0:
+                    assert not json.loads(cli("pair", material=cli("issue")))["data"]["paused"]
+                    result = json.loads(cli("demo"))
+                    assert result["mission"]["data"]["complete"]
+                    assert result["budget"]["data"]["settled"] == 2
+                    version = json.loads(cli("pause"))["version"]
+                else:
+                    state = json.loads(cli("status"))
+                    assert state["data"]["paused"] and state["version"] == version
+                    assert len(json.loads(cli("inspect", "runs"))) == 2
+            assert not (Path(home) / "development-pg" / "postmaster.pid").exists()

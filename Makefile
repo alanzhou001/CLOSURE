@@ -13,3 +13,9 @@ dev:
 	python -m closure serve
 demo:
 	python -m closure demo
+
+.PHONY: local acceptance
+local:
+	python scripts/local.py
+acceptance:
+	python scripts/acceptance.py
