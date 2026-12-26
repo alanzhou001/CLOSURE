@@ -461,6 +461,37 @@ def invalidate(tx, run):
         tx.touch(run)["data"]["stop_requested"] = True
 
 
+def _check_live_output(tx, run, outputs):
+    """A business Worker may deliver only the artifact attested by this Run's metered API call."""
+    d, m = run["data"], run["meta"]
+    require(
+        len(outputs) == 1 and outputs[0]["kind"] == "artifact" and m.get("provider_call_id"),
+        "EVIDENCE_MISMATCH",
+    )
+    artifact = tx.get("artifacts", outputs[0]["id"])["data"]
+    call = tx.get("_m2_calls", m["provider_call_id"])
+    billing, proof = call["data"], call["meta"]
+    charge = tx.get("_charges", proof["charge"])["data"]
+    model = tx.get("capabilities", d["model_id"])
+    require(
+        billing["state"] == "confirmed"
+        and billing["operation"] == "call"
+        and model["meta"]["config_ref"] == "api." + billing["provider"]
+        and proof["run"] == charge["run_id"] == run["id"]
+        and proof["fence"] == d["fence"]
+        and proof["model_id"] == d["model_id"]
+        and proof["model_revision"] == m["revisions"][d["model_id"]]
+        and proof["snapshot_id"] == d["snapshot_id"]
+        and proof["input_manifest_hash"] == m["binding"]["input_manifest_hash"]
+        and charge["state"] == "settled"
+        and charge["unit"] == "calls"
+        and charge["actual"] == 1
+        and artifact["mime"] == "application/json"
+        and artifact["sha256"] == proof.get("output_sha256"),
+        "EVIDENCE_MISMATCH",
+    )
+
+
 def finish(tx, run, p):
     from . import knowledge, verification
 
@@ -488,6 +519,8 @@ def finish(tx, run, p):
                 "EVIDENCE_MISMATCH",
             )
         knowledge.raw_bytes(tx, output)
+    if state == "succeeded" and run["meta"].get("mode") == "live":
+        _check_live_output(tx, run, outputs)
     data.update(result_refs=outputs, error_code=result["error_code"])
     terminal(tx, run, state, result["error_code"])
     if result["usage"] and result["usage"] != data["usage"]:

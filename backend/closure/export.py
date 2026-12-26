@@ -1,4 +1,4 @@
-"""Session-scoped, frozen M1 decision exports. No owner text, file paths or raw IDs."""
+"""Session-scoped, frozen decision exports. No owner text, file paths or raw IDs."""
 
 import hashlib
 import os
@@ -64,7 +64,7 @@ def _proof_row(decision_key, review):
     }
 
 
-def _summary(group, decision, run, reviews):
+def _summary(group, decision, run, reviews, mode="simulated"):
     d, meta = decision["data"], decision["meta"]
     did = _key("decision", decision["id"])
     scope = digest(
@@ -154,7 +154,7 @@ def _summary(group, decision, run, reviews):
             "exclusions": sorted(exclusion_codes),
             "scope_hash": scope,
             "policy_version": d["policy_version"],
-            "mode": "simulated",
+            "mode": mode,
             "usage": run["data"]["usage"] if run else [],
             "queue_ms": _duration(d["created_at"], run["meta"].get("started_at")) if run else None,
             "verification_ms": _duration(run["meta"].get("ended_at"), ended) if run else None,
@@ -180,6 +180,7 @@ class View:
     cursor: int
     observed_at: datetime
     expires: datetime
+    phase: str
 
 
 def _authorize(tx, projects, view=None):
@@ -188,7 +189,7 @@ def _authorize(tx, projects, view=None):
         actor["role"] == "O" and actor["id"] == OWNER and actor.get("_hash") and actor.get("session_id"),
         "SCOPE_DENIED",
     )
-    require(tx.system["data"]["phase"] == "M1", "FEATURE_DISABLED")
+    require(tx.system["data"]["phase"] in {"M1", "M2"}, "FEATURE_DISABLED")
     for project in projects:
         tx.get("projects", project)
     if view:
@@ -201,7 +202,8 @@ def _authorize(tx, projects, view=None):
         tx.guard(lambda: require(tx.now < view.expires, "CURSOR_EXPIRED"))
 
 
-def _freeze(tx, projects, as_of_cursor):
+def _freeze(tx, projects, as_of_cursor, mode):
+    require(mode == "simulated" or tx.system["data"]["phase"] == "M2", "FEATURE_DISABLED")
     _authorize(tx, projects)
     if as_of_cursor is not None:
         require(tx.seq == as_of_cursor, "STALE_VERSION")
@@ -215,6 +217,7 @@ def _freeze(tx, projects, as_of_cursor):
         tx.seq,
         tx.now,
         tx.now + timedelta(seconds=tx.settings.view_seconds),
+        tx.system["data"]["phase"],
     )
     runs = {r["data"]["decision_id"]: r for r in tx.all("runs") if tx.project(r) in projects}
     reviews = defaultdict(list)
@@ -227,8 +230,11 @@ def _freeze(tx, projects, as_of_cursor):
         run = runs.get(decision["id"])
         if run:
             runtime = tx.get("capabilities", run["data"]["runtime_id"])
-            require(runtime["data"]["mode"] == "simulated", "FEATURE_DISABLED")
-        history.append(_summary(view.group, decision, run, reviews[run["id"]] if run else []))
+            if runtime["data"]["mode"] != mode:
+                continue
+        elif mode == "live":
+            continue
+        history.append(_summary(view.group, decision, run, reviews[run["id"]] if run else [], mode))
     return view, history
 
 
@@ -248,14 +254,14 @@ def write(
     The Kernel freezes a typed, text-free view at one cursor. JSON and filesystem work is outside
     the transaction. A session or scope change aborts even if all row bytes have been staged.
     """
-    require(mode == "simulated", "FEATURE_DISABLED")
+    require(mode in {"simulated", "live"}, "FEATURE_DISABLED")
     require(isinstance(batch_size, int) and 1 <= batch_size <= 200, "INVALID_INPUT")
     scope = [project_id] if isinstance(project_id, str) else project_id
     require(isinstance(scope, (list, tuple)) and scope and all(isinstance(p, str) and p for p in scope))
     projects = tuple(sorted(set(scope)))
     destination = Path(destination)
     require(not os.path.lexists(destination), "INVALID_INPUT", "导出目录已存在")
-    view, history = kernel.atomic(lambda tx: _freeze(tx, projects, as_of_cursor), actor)
+    view, history = kernel.atomic(lambda tx: _freeze(tx, projects, as_of_cursor, mode), actor)
 
     def verify(tx):
         _authorize(tx, projects, view)
@@ -298,7 +304,11 @@ def write(
             "as_of": stamp(view.observed_at),
             "view_key": _key("view", view.identity),
             "missing": "null",
-            "environment": {"python": platform.python_version(), "os": platform.system(), "phase": "M1"},
+            "environment": {
+                "python": platform.python_version(),
+                "os": platform.system(),
+                "phase": view.phase,
+            },
             "files": {
                 name: {"sha256": digests[name].hexdigest(), "rows": totals[name]} for name in FILES
             },

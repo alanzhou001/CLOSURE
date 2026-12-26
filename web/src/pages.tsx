@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { ArrowRight, CheckCircle2, ChevronRight, CircleDot, ClipboardCheck, Database, FileUp, FlaskConical, FolderPlus, Layers3, ListTodo, MessageSquare, Plus, Workflow } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Button, Empty, Entries, Entry, Info, Pill, Section, Stack, useApp } from './ui'
@@ -105,7 +105,7 @@ function Health(){
       ['控制版本',model.control?'v'+model.control.version:'—'],
       ['事件游标','#'+session.cursor],
     ]}/>
-    {h?.data.alerts.map(item=><p className="muted" key={item}>{item==='no active workers'?'暂无在线执行器，请在本机完成引导。':item}</p>)}
+    {h?.data.alerts.filter(item=>!item.startsWith('M2|')).map(item=><p className="muted" key={item}>{item==='no active workers'?'暂无在线执行器，请在本机完成引导。':item}</p>)}
   </Section>
 }
 export function Home(){
@@ -120,16 +120,18 @@ export function Home(){
   const [filter,setFilter]=useState('需要处理')
   const groups:Record<string,Resource[]>={'需要处理':attention,'执行中':active,'已失效':stale}
   const worker=model.all('workers').find(w=>project&&w.data.project_ids.includes(project.id)&&w.data.enabled)
-  const launch=()=>open('配置科研复现',<Setup/>)
+  const m2=model.control?.data.phase==='M2'
+  const launch=()=>open(m2?'配置本地模拟复现':'配置科研复现',<Setup/>)
   return <>
     <Heading name="工作概览" note={project?.data.name??'你的本地工作区'}>
-      {project&&<Button onClick={launch}><FlaskConical/>科研复现</Button>}<NewSpace/><NewMission/>
+      {m2&&<Button onClick={()=>go('设置')}>接入与试点<ChevronRight/></Button>}
+      {project&&<Button onClick={launch}><FlaskConical/>{m2?'本地模拟复现':'科研复现'}</Button>}<NewSpace/><NewMission/>
     </Heading>
     {!project?<div className="welcome">
       <div className="hero-emblem"><Workflow/></div>
       <div><span className="eyebrow">LOCAL WORKSPACE</span><h2>从一个可验证的目标开始</h2>
         <p>新建空间和目标，或用本地 CSV 复现一次计算。你可以逐项检查输入、执行与验收记录。</p></div>
-      <Button tone="primary" onClick={launch}>配置科研复现<ArrowRight/></Button>
+      <Button tone="primary" onClick={launch}>{m2?'配置本地模拟复现':'配置科研复现'}<ArrowRight/></Button>
     </div>:<div className="stats">
       {([['执行中',active.length,Workflow],['待决定',pending.length,ClipboardCheck],['待核对',unresolved.length,ListTodo],['已失效',stale.length,Layers3]] as const).map(([text,n,Icon])=>
         <button key={text} type="button" onClick={()=>setFilter(text in groups?text:'需要处理')}>
@@ -288,26 +290,94 @@ export function Knowledge(){
     </div>
   </>
 }
+const integrations = [
+  ['模型探测', [['openai','OpenAI'],['deepseek','DeepSeek']]],
+  ['宿主与工具', [['codex','Codex CLI'],['claude','Claude Code CLI'],['mcp','MCP']]],
+  ['试点验收', [['research','科研复现'],['engineering','隔离工程变更']]],
+] as const
+const outcomes = {
+  available:['可用','ready'], unavailable:['不可用',''], passed:['已通过','pass'], blocked:['已阻塞','blocked'],
+}
+function IntegrationStatus(){
+  const {model,session,workspace}=useApp()
+  // Probe expiry can change health without a business event. This only
+  // rereads the local projection, never a provider or its credentials.
+  useEffect(()=>{
+    const refresh=()=>{
+      if(!document.hidden&&!document.querySelector('dialog[open]')&&workspace.get().state==='ready')
+        void workspace.refresh()
+    }
+    const timer=window.setInterval(refresh,30000)
+    document.addEventListener('visibilitychange',refresh)
+    return ()=>{
+      window.clearInterval(timer)
+      document.removeEventListener('visibilitychange',refresh)
+    }
+  },[workspace])
+  const alerts=model.health?.data.alerts??[]
+  const live=model.all('capabilities').filter(c=>c.data.mode==='live')
+  return <>
+    <div role="region" aria-label="接入与试点" className="columns">
+      <Section title="接入与试点" compact action={<span className="mono">#{session.cursor}</span>}>
+        {integrations.map(([group,items])=><div key={group}>
+          <div className="group-title">{group}</div>
+          {items.map(([key,name])=>{
+            const prefix='M2|'+key+'|'
+            const matching=alerts.filter(a=>a.startsWith(prefix))
+            const raw=matching.length===1?matching[0].slice(prefix.length):''
+            const valid=Object.hasOwn(outcomes,raw)
+            const current=session.state==='ready'&&session.connected&&!model.control?.data.paused
+            const state=current&&valid?raw as keyof typeof outcomes:'unavailable'
+            const [text,tone]=outcomes[state]
+            return <div className="entry" key={key} data-source={key}>
+              <div className="entry-body"><strong>{name}</strong>
+                {!current?<small>{model.control?.data.paused?'已暂停':'数据陈旧，等待同步'}</small>:!valid&&<small>{matching.length?'记录异常，需重新核验':'暂无记录'}</small>}
+              </div>
+              <code className="muted">{state}</code><Pill state={tone}>{valid&&current?text:'未知'}</Pill>
+            </div>
+          })}
+        </div>)}
+      </Section>
+      <Section title="运行边界">
+        <Info rows={[
+          ['运行阶段','M2 · 受控接入'],
+          ['调度',model.control?.data.paused?'已暂停':'未暂停'],
+          ['动作权限',model.control?.data.live_effects?'外部写入已开启':'外部写入已关闭'],
+        ]}/>
+        <p>每 30 秒读取一次本机状态。查看页面不会触发探测或调用。</p>
+        <small>缺少授权、安装或有效探测记录时，能力显示为不可用。试点验收与能力探测分别记录。</small>
+      </Section>
+    </div>
+    {live.length>0&&<Section title="已登记的真实能力" compact><Entries items={live}/></Section>}
+  </>
+}
 export function Settings(){
   const {model,open}=useApp()
+  const m2=model.control?.data.phase==='M2'
+  const register=m2?'登记模拟能力':'登记能力'
   const sections: Array<[string, Resource['kind'][], ReactNode?]>=[
     ['审批与核对',['approvals','reconciliations','effects']],
     ['预算与预留',['budgets','reservations'],<Button onClick={()=>open('新增预算',<Budget/>)}><Plus/>新增预算</Button>],
     ['授权',['grants'],<Button onClick={()=>open('新增授权',<Grant/>)}><Plus/>新增授权</Button>],
-    ['模拟能力',['capabilities'],<Button onClick={()=>open('登记能力',<Capability/>)}><Plus/>登记能力</Button>],
+    ['模拟能力',['capabilities'],<Button onClick={()=>open(register,<Capability/>)}><Plus/>{register}</Button>],
     ['执行器',['workers'],<Button onClick={()=>open('登记执行器',<Worker/>)}><Plus/>登记执行器</Button>],
     ['运行状态',['system','health','outbox']],
   ]
+  if(m2)sections.unshift(['接入与试点',[]])
   const [tab,setTab]=useState(sections[0][0])
-  const [name,keys,action]=sections.find(s=>s[0]===tab)!
+  const [name,keys,action]=sections.find(s=>s[0]===tab)??sections[0]
   return <>
-    <Heading name="设置" note="仅配置本机模拟能力。账户、权限和执行器在各自范围内生效。"/>
-    <Tabs tabs={sections.map(([s])=>s)} active={tab} onChange={setTab}/>
-    <Section title={name} compact action={action}>
-      {keys.map(k=><div key={k}>
-        {keys.length>1&&<div className="group-title">{names[k]} · {model.all(k).length}</div>}
-        <Entries items={[...model.all(k)].reverse()}/>
-      </div>)}
-    </Section>
+    <Heading name="设置" note={m2?'真实能力由本机策略控制。模拟配置与真实接入分开管理。':'仅配置本机模拟能力。账户、权限和执行器在各自范围内生效。'}/>
+    <Tabs tabs={sections.map(([s])=>s)} active={name} onChange={setTab}/>
+    {name==='接入与试点'?<IntegrationStatus/>:<Section title={name} compact action={action}>
+      {keys.map(k=>{
+        const items=model.all(k).filter(row=>row.kind!=='capabilities'||row.data.mode==='simulated').reverse()
+        return <div key={k}>
+          {keys.length>1&&<div className="group-title">{names[k]} · {items.length}</div>}
+          <Entries items={items} render={m2&&k==='budgets'?row=><Entry key={row.id} item={row}
+            note={row.kind==='budgets'&&row.data.mode==='live'?'真实账户':'模拟账户'}/>:undefined}/>
+        </div>
+      })}
+    </Section>}
   </>
 }

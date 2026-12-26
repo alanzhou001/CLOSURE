@@ -1,4 +1,4 @@
-"""Verify two independent M0 / M1 evidence trees for the current revision."""
+"""Verify two independent M0 / M1 and offline M2 evidence trees for the current revision."""
 
 import argparse
 import json
@@ -33,7 +33,7 @@ def verify(revision, tag):
         sum(c["assertions"] for c in results.values()) == run["assertions"], "Assertion count changed"
     )
     recorded = set()
-    for case in [f"T{i:02d}" for i in range(1, 16)] + [
+    for case in [f"T{i:02d}" for i in range(1, 20)] + [
         "old_run_write",
         "review_input_race",
         "ttl_unresolved",

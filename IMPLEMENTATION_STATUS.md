@@ -1,5 +1,7 @@
 # CLOSURE · M0 / M1 验收记录
 
+本页保留 M0 与 M1 的历史基线。后续开发详见 [M2 实机验收与局限](docs/M2-Results.md)。
+
 本次范围是 [v1.1.1 交接规格](docs/06-Acceptance.md) 中的 M0 与 M1。源码基线为 [a2c5faf](https://github.com/alanzhou001/CLOSURE/commit/a2c5faf78b4825fe89ecf558d123f07bcce8412f)。两次本机全回归均为 **passed**。仅验收本地模拟模式。T16–T23 未执行，真实模型、外部写入与日程均关闭。
 
 [逐条测试结果](docs/results/cases.json) · [环境、命令、账本、事件、重启和界面证据](docs/results/acceptance.json) · [工作台截图](docs/results/workbench.png) · [实现决策及局限](docs/ADR.md)

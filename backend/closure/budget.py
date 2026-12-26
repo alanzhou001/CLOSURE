@@ -48,26 +48,26 @@ def _agents(tx, agent):
     return chain[::-1]
 
 
-def _find(tx, scope_id, unit):
+def _find(tx, scope_id, unit, mode="simulated"):
     return next(
         (
             r
             for r in tx.all("budgets")
             if r["data"]["scope"]["id"] == scope_id
-            and r["data"]["mode"] == "simulated"
+            and r["data"]["mode"] == mode
             and r["data"]["unit"] == unit
         ),
         None,
     )
 
 
-def _new(tx, scope, unit, limit, parent_id=None, **meta):
+def _new(tx, scope, unit, limit, parent_id=None, mode="simulated", **meta):
     return tx.add(
         "budgets",
         {
             "scope": scope,
             "unit": unit,
-            "mode": "simulated",
+            "mode": mode,
             "parent_id": parent_id,
             "limit_amount": limit,
             "settled": 0,
@@ -87,7 +87,13 @@ def command(tx: Tx, name, p, expected):
     if name == "budget.reconcile":
         return _reconcile(tx, p, expected)
     require(name == "budget.configure")
-    require(p["mode"] == "simulated", "FEATURE_DISABLED")
+    from .recovery import guard_budget
+
+    guard_budget(tx, p["scope"])
+    if p["mode"] == "live":
+        from .gateway import enabled
+
+        require(enabled(tx) and p["unit"] == "calls", "FEATURE_DISABLED")
     scope, unit = p["scope"], p["unit"]
     ancestors = _scope(tx, scope)
     if p["parent_id"]:
@@ -103,8 +109,8 @@ def command(tx: Tx, name, p, expected):
             "Child allowances can only come from their parent",
         )
     if p["account_id"] is None:
-        require(expected is None and not _find(tx, scope["id"], unit), "STALE_VERSION")
-        return _new(tx, scope, unit, p["limit_amount"], p["parent_id"])
+        require(expected is None and not _find(tx, scope["id"], unit, p["mode"]), "STALE_VERSION")
+        return _new(tx, scope, unit, p["limit_amount"], p["parent_id"], mode=p["mode"])
     account = tx.get("budgets", p["account_id"])
     tx.check_version(account, expected)
     data = account["data"]
@@ -121,7 +127,7 @@ def command(tx: Tx, name, p, expected):
     return tx.touch(account)
 
 
-def accounts(tx, project_id, agent, unit="calls", task=None):
+def accounts(tx, project_id, agent, unit="calls", task=None, mode="simulated"):
     """Look up all applicable constraints. Order is root -> attribution leaf."""
     chain = _agents(tx, agent)
     scopes = _scope(tx, {"kind": "project", "id": project_id}) + [project_id]
@@ -130,7 +136,7 @@ def accounts(tx, project_id, agent, unit="calls", task=None):
         scopes.append(task["id"])
     result = []
     for scope in dict.fromkeys(scopes):
-        account = _find(tx, scope, unit)
+        account = _find(tx, scope, unit, mode)
         if account:
             result.append(account)
     require(
@@ -139,7 +145,7 @@ def accounts(tx, project_id, agent, unit="calls", task=None):
         f"No simulated global account for {unit}",
     )
     for a in chain[1:]:
-        account = _find(tx, a["id"], unit)
+        account = _find(tx, a["id"], unit, mode)
         require(
             account and account["meta"].get("allocated") and not account["meta"].get("closed"),
             "BUDGET_EXCEEDED",
@@ -148,10 +154,10 @@ def accounts(tx, project_id, agent, unit="calls", task=None):
     return result
 
 
-def _path(tx, project_id, agent, task, unit):
+def _path(tx, project_id, agent, task, unit, mode="simulated"):
     chain = {a["id"] for a in _agents(tx, agent)}
     result = []
-    for account in accounts(tx, project_id, agent, unit, task):
+    for account in accounts(tx, project_id, agent, unit, task, mode):
         allocations = [
             a
             for a in tx.all("_allocations")
@@ -239,11 +245,11 @@ def delegate(tx, parent, child, child_task, allocations):
     tx.private(child_task)
 
 
-def check(tx, task, agent, caps, *, high_risk=False):
+def check(tx, task, agent, caps, *, high_risk=False, mode="simulated"):
     result = {}
     for unit, amount in _units(caps).items():
         require(unit in task["meta"].get("delegated_units", [unit]), "BUDGET_EXCEEDED")
-        path = _path(tx, task["data"]["project_id"], agent, task, unit)
+        path = _path(tx, task["data"]["project_id"], agent, task, unit, mode)
         for account, edge in path:
             data = account["data"]
             # Never start another outbound action while its account has unresolved charges.
@@ -292,7 +298,14 @@ def _entry(tx, reservation, operation, reserved=0, settled=0, unsettled=0, charg
 
 
 def reserve(tx, task, agent, run, caps):
-    paths = check(tx, task, agent, caps, high_risk=run["data"]["segment_kind"] == "dispatch")
+    paths = check(
+        tx,
+        task,
+        agent,
+        caps,
+        high_risk=run["data"]["segment_kind"] == "dispatch",
+        mode=run["meta"].get("mode", "simulated"),
+    )
     for unit, amount in _units(caps).items():
         for account, edge in paths[unit]:
             row = tx.add(
@@ -328,7 +341,9 @@ def validate_reservations(tx, run):
     task = tx.get("tasks", run["data"]["task_id"])
     agent = tx.get("agents", run["meta"]["principal_agent_id"])
     for unit in _units(run["meta"]["cost_caps"]):
-        applicable = accounts(tx, run["meta"]["project_id"], agent, unit, task)
+        applicable = accounts(
+            tx, run["meta"]["project_id"], agent, unit, task, run["meta"].get("mode", "simulated")
+        )
         held = reservations(tx, run["id"], unit)
         require(
             {row["id"] for row in applicable} == {r["data"]["account_id"] for r in held},
@@ -351,6 +366,9 @@ def begin(tx: Tx, run_id, call_key, cap=1, unit="calls"):
     require(tx.actor["role"] == "K", "SCOPE_DENIED")
     require(call_key and type(cap) is int and cap >= 0)
     run = tx.get("runs", run_id)
+    from .recovery import guard_scope
+
+    guard_scope(tx, run["meta"]["project_id"])
     for record in tx.all("_charges"):
         data = record["data"]
         if (data["run_id"], data["call_key"], data["unit"]) == (run_id, call_key, unit):
@@ -361,6 +379,10 @@ def begin(tx: Tx, run_id, call_key, cap=1, unit="calls"):
     rows = reservations(tx, run_id, unit)
     require(rows, "BUDGET_EXCEEDED")
     for row in rows:
+        if run["meta"].get("mode") == "live":
+            # A sibling can lose its invoice after both Runs have claimed their slots.
+            account = tx.get("budgets", row["data"]["account_id"])
+            require(not account["data"]["unsettled"], "BUDGET_EXCEEDED")
         details = row["data"]["details"]
         require(
             len(details) < 200 and sum(d["amount"] for d in details) + cap <= row["data"]["amount"],
@@ -439,6 +461,12 @@ def _apply(tx, record, actual, state, evidence=None):
         {"state": state, "actual": actual, "evidence": evidence or [], "at": stamp(tx.now)}
     )
     tx.touch(record)
+    if prior in ("unknown", "capped") and actual is not None:
+        run = tx.get("runs", data["run_id"])
+        if run["meta"].get("mode") == "live" and run["data"]["state"] not in ("running", "queued"):
+            # Late invoices change the meter only. They cannot reopen a stopped segment.
+            records = [r for r in tx.all("_charges") if r["data"]["run_id"] == run["id"]]
+            tx.touch(run)["data"]["usage"] = _usage(records)
 
 
 def settle(tx: Tx, charge_id, actual):
@@ -460,6 +488,10 @@ def close(tx, run):
         if unused:
             _entry(tx, row, "release", reserved=-unused)
         _summarize(tx, row)
+    return _usage(records)
+
+
+def _usage(records):
     usage = {}
     for r in records:
         d = r["data"]

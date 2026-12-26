@@ -33,7 +33,18 @@ def open_kernel():
         with engine.begin() as c:
             c.exec_driver_sql(f"CREATE SCHEMA IF NOT EXISTS {schema}")
     migrate(engine)
-    return Kernel(engine, Settings(files=path / "files", receiver=path / "receiver", origin=origin()))
+    k = Kernel(engine, Settings(files=path / "files", receiver=path / "receiver", origin=origin()))
+    if policy := os.getenv("CLOSURE_M2_POLICY"):
+        from . import gateway, providers
+
+        k.settings.permits = gateway.load_policy(policy)
+        keys = {name: os.getenv("CLOSURE_" + name.upper() + "_FILE") for name in gateway.MODELS}
+        if any(keys.values()):
+            k.settings.transport = providers.Transport(
+                keys, Path(policy).parent / "m2-paid.jsonl", policy
+            )
+        k.atomic(gateway.activate)
+    return k
 
 
 def serve(auto=False):

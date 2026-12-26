@@ -46,12 +46,24 @@ def live_worker(worker, now, project_id, runtime_id, trust_class):
 def capability(tx, ident, kind):
     row = tx.get("capabilities", ident)
     data = row["data"]
-    require(data["kind"] == kind and data["mode"] == "simulated" and data["enabled"], "SCOPE_DENIED")
+    require(
+        data["kind"] == kind
+        and data["enabled"]
+        and (
+            data["mode"] == "simulated"
+            or (tx.system["data"]["phase"] == "M2" and kind in ("runtime", "model"))
+        ),
+        "SCOPE_DENIED",
+    )
     return row
 
 
 def _runtime(tx, runtime_id, model_id=None):
     runtime = capability(tx, runtime_id, "runtime")
+    if runtime["data"]["mode"] == "live":
+        from .live import runtime_check
+
+        runtime_check(tx, runtime, model_id)
     probe = runtime["data"]["probe"]
     require(
         probe
@@ -166,7 +178,11 @@ def validate_binding(tx, run):
     for cap_id, revision in meta["revisions"].items():
         cap = tx.get("capabilities", cap_id)["data"]
         require(
-            cap["revision"] == revision and cap["enabled"] and cap["mode"] == "simulated", "STALE_VERSION"
+            cap["revision"] == revision
+            and cap["enabled"]
+            and cap["mode"]
+            == (meta.get("mode", "simulated") if cap["kind"] in {"model", "runtime"} else "simulated"),
+            "STALE_VERSION",
         )
     if data["model_id"]:
         require(
@@ -204,6 +220,9 @@ def _evaluation(tx, task, agent, model_id, point, metrics, load):
     }
     details = {}
     try:
+        from .recovery import guard_scope
+
+        guard_scope(tx, project_id)
         require(
             not any(
                 e["meta"]["lineage_id"] == task["meta"]["lineage_id"]
@@ -256,7 +275,17 @@ def _evaluation(tx, task, agent, model_id, point, metrics, load):
             )
         else:
             execution.check_point(tx, task, point, limits)
-        budget.check(tx, task, agent, selected["estimate"], high_risk=dispatch)
+        mode = runtime["data"]["mode"]
+        if mode == "live":
+            from .verification import CALCULATION
+            from .gateway import capacity
+
+            provider = tx.get("capabilities", model_id)["meta"]["config_ref"].split(".")[1]
+            capacity(tx, tx.settings.permits[provider])
+            require(not dispatch and not tools and set(data["criteria"]) <= CALCULATION, "SCOPE_DENIED")
+        budget.check(
+            tx, task, agent, selected["estimate"], high_risk=dispatch or mode == "live", mode=mode
+        )
         if snap is None:
             snap = knowledge.snapshot(tx, task, agent, spec_row)
         selected["snapshot_id"] = snap["id"]
@@ -391,6 +420,7 @@ def _admit(tx, task, candidate, details, decision):
         {
             "project_id": data["project_id"],
             "principal_agent_id": details["agent"]["id"],
+            "mode": tx.get("capabilities", candidate["runtime_id"])["data"]["mode"],
             "principal_spec_id": spec_row["id"],
             "execution_epoch": tx.system["data"]["execution_epoch"],
             "limits": details["limits"],

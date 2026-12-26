@@ -59,11 +59,17 @@ def new_project(tx, mission, name, id=None):
 
 
 def configure(tx, p, v):
-    require(p["config_ref"] in REGISTRY[p["kind"]], "FEATURE_DISABLED")
+    from .gateway import REGISTRY as live
+
+    registry = live if p["mode"] == "live" else REGISTRY
+    require(p["config_ref"] in registry.get(p["kind"], set()), "FEATURE_DISABLED")
     i = p["capability_id"]
     require(
         not any(
-            r["id"] != i and r["data"]["alias"] == p["alias"] and r["data"]["kind"] == p["kind"]
+            r["id"] != i
+            and r["data"]["alias"] == p["alias"]
+            and r["data"]["kind"] == p["kind"]
+            and r["data"]["mode"] == p["mode"]
             for r in tx.all("capabilities")
         ),
         "STALE_VERSION",
@@ -71,19 +77,21 @@ def configure(tx, p, v):
     row = tx.get("capabilities", i) if i else None
     if row:
         tx.check_version(row, v)
-        require(row["data"]["kind"] == p["kind"])
+        require(row["data"]["kind"] == p["kind"] and row["data"]["mode"] == p["mode"])
         row["meta"].setdefault("history", []).append([row["data"], row["meta"]["config_ref"]])
         invalidate(tx)
     rev = row["data"]["revision"] + 1 if row else 1
     i = i or uid()
     probe = None
-    if p["kind"] == "runtime":
+    if p["kind"] == "runtime" and p["mode"] == "simulated":
         probe = dict(
             runtime_id=i,
             model_ids=[
                 r["id"]
                 for r in tx.all("capabilities")
-                if r["data"]["kind"] == "model" and r["data"]["enabled"]
+                if r["data"]["kind"] == "model"
+                and r["data"]["enabled"]
+                and r["data"]["mode"] == "simulated"
             ],
             structured_output=True,
             tool_calls=True,
@@ -161,6 +169,18 @@ def grant(tx, p, v):
 
 
 def valid_spec(tx, s, project):
+    mode = tx.get("capabilities", s["runtime_id"])["data"]["mode"]
+    if mode == "live":
+        from .gateway import enabled
+
+        require(
+            enabled(tx)
+            and s["model_id"]
+            and not s["tool_ids"]
+            and not s["skill_ids"]
+            and not s["limits"]["can_spawn"],
+            "SCOPE_DENIED",
+        )
     for kind, keys in [
         ("runtime", [s["runtime_id"]]),
         ("policy", [s["policy_id"]]),
@@ -171,7 +191,12 @@ def valid_spec(tx, s, project):
         require(len(keys) == len(set(keys)))
         for key in keys:
             c = tx.get("capabilities", key)["data"]
-            require(c["kind"] == kind and c["mode"] == "simulated" and c["enabled"], "SCOPE_DENIED")
+            require(
+                c["kind"] == kind
+                and c["mode"] == ("simulated" if kind == "policy" else mode)
+                and c["enabled"],
+                "SCOPE_DENIED",
+            )
     require(
         set(s["context_scope_ids"]) <= {x["id"] for x in tx.ancestors(project)} | {GLOBAL}, "SCOPE_DENIED"
     )
@@ -358,6 +383,10 @@ def command(tx, name, p, v):
         return grant(tx, p, v)
     if name == "system.pause":
         s = tx.system
+        if not p["paused"]:
+            from .recovery import guard_resume
+
+            guard_resume(tx)
         if v is not None or not p["paused"]:
             tx.check_version(s, v)
         if s["data"]["paused"] != p["paused"]:

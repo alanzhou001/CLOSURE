@@ -1,13 +1,14 @@
 """Run browser integration in a unique PostgreSQL schema and a private home."""
 
+import json
 import os
-from pathlib import Path
 import socket
 import subprocess
 import sys
 import tempfile
 import time
 import uuid
+from pathlib import Path
 from urllib.request import urlopen
 
 from sqlalchemy import create_engine
@@ -27,10 +28,48 @@ def run(args):
     engine = create_engine(url)
     (web / ".cache").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=web / ".cache") as home:
-        env = dict(os.environ, CLOSURE_HOME=home, CLOSURE_SCHEMA=schema, CLOSURE_URL=url,
-                   CLOSURE_ORIGIN=origin, CLOSURE_PYTHON=sys.executable, CLOSURE_E2E="1",
-                   PYTHONDONTWRITEBYTECODE="1", PYTHONPATH=f"{web.parent / 'backend'}:{web.parent}")
+        env = dict(
+            os.environ,
+            CLOSURE_HOME=home,
+            CLOSURE_SCHEMA=schema,
+            CLOSURE_URL=url,
+            CLOSURE_ORIGIN=origin,
+            CLOSURE_PYTHON=sys.executable,
+            CLOSURE_E2E="1",
+            PYTHONDONTWRITEBYTECODE="1",
+            PYTHONPATH=f"{web.parent / 'backend'}:{web.parent}",
+        )
         env.pop("CLOSURE_PAIRING_TOKEN", None)
+        env.pop("CLOSURE_M2_POLICY", None)
+        for key in (
+            "OPENAI_API_KEY",
+            "DEEPSEEK_API_KEY",
+            "ANTHROPIC_API_KEY",
+            "CLOSURE_OPENAI_FILE",
+            "CLOSURE_DEEPSEEK_FILE",
+        ):
+            env.pop(key, None)
+        if any(Path(a).name == "m2.spec.ts" for a in args):
+            policy = Path(home) / "offline-policy.json"
+            fd = os.open(policy, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600)
+            with os.fdopen(fd, "w") as output:
+                json.dump(
+                    [
+                        {
+                            "provider": "mcp",
+                            "account": "offline",
+                            "purpose": "csv_read",
+                            "fields": ["edition"],
+                            "operations": ["probe", "call"],
+                            "max_calls": 0,
+                            "max_seconds": 10,
+                            "max_micro_usd": 0,
+                            "expires": "2020-01-01T00:00:00Z",
+                        }
+                    ],
+                    output,
+                )
+            env["CLOSURE_M2_POLICY"] = str(policy)
         with engine.begin() as db:
             db.exec_driver_sql(f"CREATE SCHEMA {schema}")
         try:
@@ -46,7 +85,7 @@ def run(args):
                                     break
                         except OSError:
                             pass
-                    time.sleep(.1)
+                    time.sleep(0.1)
                 else:
                     raise RuntimeError("Local test controller did not start")
                 return subprocess.call(["npm", "run", "e2e", "--", *args], env=env, cwd=web)
@@ -66,10 +105,19 @@ def run(args):
 if __name__ == "__main__":
     # Each spec owns its own server, database schema and file store.
     args = sys.argv[1:]
-    targets = [args] if any(".spec.ts" in a for a in args) else [
-        [spec.name, *args]
-        for spec in sorted((Path(__file__).resolve().parents[1] / "tests").glob("*.spec.ts"))
-    ]
+    named = [a for a in args if ".spec.ts" in a]
+    rest = [a for a in args if a not in named]
+    grep = next((a.partition("=")[2] for a in rest if a.startswith("--grep=")), None)
+    if "--grep" in rest:
+        grep = rest[rest.index("--grep") + 1]
+    targets = []
+    for spec in named or sorted(
+        p.name for p in (Path(__file__).resolve().parents[1] / "tests").glob("*.spec.ts")
+    ):
+        phase = "T16" if Path(spec).name == "m2.spec.ts" else "T14"
+        if grep in {"T14", "T16"} and phase != grep:
+            continue
+        targets.append([spec, *rest, *([] if grep is not None else ["--grep", phase])])
     if not targets:
         raise RuntimeError("No workbench browser suites found")
     for target in targets:

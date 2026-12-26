@@ -119,6 +119,8 @@ export function AgentForm({row,seed}:{row?:View<'agents'>,seed?:AgentSpec}) {
   const caps=(key:CapabilityConfigure['kind'])=>model.all('capabilities').filter(x=>x.data.enabled&&x.data.kind===key&&x.data.mode==='simulated')
   const [temporary,setTemporary]=useState(spec?.kind==='ephemeral')
   const [runtime,setRuntime]=useState(spec?.runtime_id??caps('runtime')[0]?.id??'')
+  if(model.find('capabilities',spec?.runtime_id)?.data.mode==='live')
+    return <p>此规格使用真实运行时，不能在模拟表单中修订或复制。</p>
   const probe=model.find('capabilities',runtime)?.data.probe
   const restrict=spec?.limits??defaultLimits
   return <ActionForm preview submit={row?'保存新规格':'创建智能体'} build={d=>{
@@ -223,6 +225,7 @@ export function Budget({row}:{row?:View<'budgets'>}) {
     mode:'simulated',unit:row?.data.unit??str(d,'unit') as MoneyCap['unit'],limit_amount:number(d,'limit'),
     parent_id:row?row.data.parent_id:str(d,'parent')||null,
   }})}>
+    {model.control?.data.phase==='M2'&&<small>此表单仅配置模拟额度。</small>}
     <ScopeInput initial={row?.data.scope} permanent={!!row}/>
     <Fields>
       <Field name="计量单位"><select name="unit" defaultValue={row?.data.unit} disabled={!!row}>{units.map(x=><option key={x}>{x}</option>)}</select></Field>
@@ -270,7 +273,7 @@ export function Worker() {
   }})}>
     <Field name="名称"><input required name="name"/></Field>
     <Field name="授权项目"><select required name="projects" multiple defaultValue={project?[project.id]:[]}><Options items={model.all('projects')}/></select></Field>
-    <Field name="允许运行时"><select required name="runtimes" multiple><Options items={model.all('capabilities').filter(c=>c.data.kind==='runtime'&&c.data.enabled)}/></select></Field>
+    <Field name="允许运行时"><select required name="runtimes" multiple><Options items={model.all('capabilities').filter(c=>c.data.kind==='runtime'&&c.data.enabled&&c.data.mode==='simulated')}/></select></Field>
     <Field name="到期时间"><input type="datetime-local" name="until" required defaultValue={localDate(new Date(Date.now()+7*86400000).toISOString())}/></Field>
     <small>登记完成后，在本机独立引导业务执行器。页面不会展示或存储运行凭据。</small>
   </ActionForm>

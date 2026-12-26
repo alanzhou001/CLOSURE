@@ -1,4 +1,4 @@
-"""Run clean M0/M1 gates with the browser, two databases and per-case evidence."""
+"""Run clean M0/M1 and offline M2 gates with the browser, two databases and per-case evidence."""
 
 import hashlib
 import json
@@ -46,6 +46,10 @@ def run():
         "GH_TOKEN",
         "GITHUB_TOKEN",
         "OPENAI_API_KEY",
+        "DEEPSEEK_API_KEY",
+        "CLOSURE_M2_POLICY",
+        "CLOSURE_OPENAI_FILE",
+        "CLOSURE_DEEPSEEK_FILE",
         "ANTHROPIC_API_KEY",
     ):
         env.pop(k, None)
@@ -56,6 +60,7 @@ def run():
         *Path("examples/m1-reproduction").glob("*.*"),
     ]
     data = dict(
+        coverage="T01-T15 and offline T16-T19 only",
         revision=rev,
         run=tag,
         started=stamp(),
@@ -75,7 +80,7 @@ def run():
     engine.dispose()
 
     def save():
-        for case in ["T%02d" % i for i in range(1, 16)] + [
+        for case in ["T%02d" % i for i in range(1, 20)] + [
             "review_input_race",
             "old_run_write",
             "ttl_unresolved",
@@ -101,7 +106,7 @@ def run():
     with tempfile.TemporaryDirectory() as cache:
         env.update(PYTHONPYCACHEPREFIX=cache, PATH=str(ROOT / ".venv/bin") + os.pathsep + env["PATH"])
         invoke(["make", "contract"])
-        invoke(["ruff", "check", "--select", "E7,E9,F", "backend", "tests"])
+        invoke(["ruff", "check", "--select", "E7,E9,F", "backend", "tests", "scripts/m2_live.py"])
         invoke(
             [
                 "python",
@@ -124,16 +129,31 @@ def run():
         data.update(pytest=len(checks), assertions=sum(c["assertions"] for c in checks.values()))
         if data["assertions"] < 100:
             raise RuntimeError("Assertion capture disabled")
-        invoke(["python", "scripts/e2e.py", "--grep", "T14"], ROOT / "web")
+        invoke(["python", "scripts/e2e.py"], ROOT / "web")
     if git("rev-parse", "HEAD") != rev or git("status", "--porcelain"):
         raise RuntimeError("Source tree changed during run")
     for f in (
         "restart.json",
         "reproduction.json",
         "workbench.png",
+        "t16-f09.json",
+        "t16-f09.png",
+        "m2-recovery.json",
     ):
         if not (work / f).is_file():
             raise RuntimeError("Missing " + f)
+    recovery = json.loads((work / "m2-recovery.json").read_text())
+    if set(recovery) != {"missing_at_t0", "approved_at_t0"} or not all(
+        v["bad_file_denied"]
+        and v["simulated_deliveries"] == 1
+        and v["facts"] == 1
+        and v["outstanding"] == 0
+        and v["fabricated_attempts"] == 0
+        for v in recovery.values()
+    ):
+        raise RuntimeError("Incomplete recovery drill")
+    if json.loads((work / "t16-f09.json").read_text())["status"] != "passed":
+        raise RuntimeError("Incomplete F09")
     data["browser"] = []
     for name in ("workspace", "transport", "identity", "revision", "approvals"):
         result = json.loads((work / f"t14-{name}.json").read_text())
@@ -142,7 +162,7 @@ def run():
         if not all((work / image).stat().st_size > 0 for image in result["images"]):
             raise RuntimeError("Empty screenshot for " + name)
         data["browser"].append(name)
-    for case in [f"T{i:02d}" for i in range(1, 16)] + [
+    for case in [f"T{i:02d}" for i in range(1, 20)] + [
         "review_input_race",
         "old_run_write",
         "ttl_unresolved",

@@ -12,7 +12,7 @@ from .service import home, origin
 
 def control(action, **args):
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
-        s.settimeout(60)
+        s.settimeout(200 if action == "probe" else 60)
         s.connect(str(home() / "control.sock"))
         s.sendall(json.dumps(dict(action=action, origin=origin(), **args)).encode() + b"\n")
         result = json.loads(s.makefile("rb").readline())
@@ -31,6 +31,18 @@ def handle(k, p):
     actor = k.authenticate(p.get("session", ""))
     require(actor["role"] == "O", "SCOPE_DENIED")
     k.atomic(lambda tx: None, actor)
+    if action == "probe":
+        from .live import probe
+
+        return probe(k, actor, p["runtime"])
+    if action == "m2-status":
+        from .stages import status
+
+        return k.atomic(status, actor)
+    if action == "mcp-read":
+        from .mcp_pilot import run_reader
+
+        return run_reader(k, actor, p["edition"])
     if action == "attach":
         return runner.attach(k, p["worker"], p["gateway"])
     if action == "tick":
@@ -64,6 +76,7 @@ def handle(k, p):
                 p["projects"],
                 Path(p["destination"]),
                 as_of_cursor=p["cursor"],
+                mode=p.get("mode", "simulated"),
                 validate_view=validate,
             )
         )

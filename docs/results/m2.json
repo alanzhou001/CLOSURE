@@ -1,0 +1,771 @@
+{
+  "contract": "1.1.1",
+  "environment": "macOS arm64, disposable PostgreSQL, public fixtures",
+  "scope": "read-only external capabilities, no delegated external writes",
+  "gates": {
+    "M2-03a": {
+      "passed": true,
+      "at": "2026-12-26T14:31:09.080843Z",
+      "evidence": "3eef22478edeffca0ba64cfe167512cfc54eb906b530b30168eeef25a937de77"
+    },
+    "T16": {
+      "passed": true,
+      "at": "2026-12-26T14:33:18.645537Z",
+      "evidence": "c25476e4cb224c4438f53b4a066767e5c432a33138aa945c9246d357cfc86174"
+    },
+    "T17": {
+      "passed": true,
+      "at": "2026-12-26T14:40:35.744738Z",
+      "evidence": "e4f43f0514b0ecdca485b09328b3619fe836cc4c25d98bffe91d51fda903fb82"
+    },
+    "T18": {
+      "passed": true,
+      "at": "2026-12-26T14:40:44.541813Z",
+      "evidence": "61752c090f6afdd9d53964c00c1a2a103b9e557d146ceacd882ad2b1877fa03d"
+    },
+    "T19": {
+      "passed": true,
+      "at": "2026-12-26T14:41:06.399025Z",
+      "evidence": "0e52ab905293c465cbec560a22c3474a5f487bdef146b90fd4845ea5770c4d40"
+    }
+  },
+  "calls": [
+    {
+      "provider": "deepseek",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:31:26.514576Z",
+      "ended": "2026-12-26T14:31:28.754382Z",
+      "elapsed_ms": 2239,
+      "input_tokens": 59,
+      "output_tokens": 15,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "deepseek",
+      "operation": "tool_probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:31:28.755382Z",
+      "ended": "2026-12-26T14:31:30.148499Z",
+      "elapsed_ms": 1392,
+      "input_tokens": 298,
+      "output_tokens": 37,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "openai",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:31:30.150814Z",
+      "ended": "2026-12-26T14:31:32.670063Z",
+      "elapsed_ms": 2517,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "deepseek",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:31:32.789909Z",
+      "ended": "2026-12-26T14:31:34.172542Z",
+      "elapsed_ms": 1378,
+      "input_tokens": 65,
+      "output_tokens": 13,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "codex",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:31:33.701950Z",
+      "ended": "2026-12-26T14:31:33.886929Z",
+      "elapsed_ms": 184,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 1
+    },
+    {
+      "provider": "claude",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:31:39.242066Z",
+      "ended": "2026-12-26T14:31:42.744441Z",
+      "elapsed_ms": 3502,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 4
+    },
+    {
+      "provider": "openai",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:32:35.331741Z",
+      "ended": "2026-12-26T14:32:37.967485Z",
+      "elapsed_ms": 2635,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "openai",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:33:12.149129Z",
+      "ended": "2026-12-26T14:33:14.221423Z",
+      "elapsed_ms": 2071,
+      "input_tokens": 37,
+      "output_tokens": 21,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "openai",
+      "operation": "tool_probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:33:14.222385Z",
+      "ended": "2026-12-26T14:33:16.486036Z",
+      "elapsed_ms": 2262,
+      "input_tokens": 153,
+      "output_tokens": 17,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "openai",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:33:16.635888Z",
+      "ended": "2026-12-26T14:33:18.425776Z",
+      "elapsed_ms": 1784,
+      "input_tokens": 43,
+      "output_tokens": 19,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "codex",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:34:27.880759Z",
+      "ended": "2026-12-26T14:34:30.033521Z",
+      "elapsed_ms": 2151,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 2
+    },
+    {
+      "provider": "codex",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:34:30.034748Z",
+      "ended": "2026-12-26T14:34:30.064299Z",
+      "elapsed_ms": 28,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 1,
+      "observed_seconds": 1
+    },
+    {
+      "provider": "claude",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:34:35.416969Z",
+      "ended": "2026-12-26T14:34:37.771756Z",
+      "elapsed_ms": 2354,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 3
+    },
+    {
+      "provider": "claude",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:34:37.772888Z",
+      "ended": "2026-12-26T14:34:37.839774Z",
+      "elapsed_ms": 66,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 1,
+      "observed_seconds": 1,
+      "previous_state": "unknown",
+      "resolution": "local_exit_before_bridge"
+    },
+    {
+      "provider": "claude",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:37:06.583129Z",
+      "ended": "2026-12-26T14:37:08.951827Z",
+      "elapsed_ms": 2367,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 3
+    },
+    {
+      "provider": "claude",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:37:08.952995Z",
+      "ended": "2026-12-26T14:37:09.045637Z",
+      "elapsed_ms": 91,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 1,
+      "observed_seconds": 1
+    },
+    {
+      "provider": "claude",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:37:20.198129Z",
+      "ended": "2026-12-26T14:37:22.592713Z",
+      "elapsed_ms": 2393,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 3
+    },
+    {
+      "provider": "claude",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:37:22.593736Z",
+      "ended": "2026-12-26T14:37:25.054561Z",
+      "elapsed_ms": 2460,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 1,
+      "observed_seconds": 3
+    },
+    {
+      "provider": "deepseek",
+      "operation": "host",
+      "state": "confirmed",
+      "started": "2026-12-26T14:37:22.688822Z",
+      "ended": "2026-12-26T14:37:25.043054Z",
+      "elapsed_ms": 2352,
+      "input_tokens": 96,
+      "output_tokens": 51,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "codex",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:39:05.724083Z",
+      "ended": "2026-12-26T14:39:07.859768Z",
+      "elapsed_ms": 2134,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 2
+    },
+    {
+      "provider": "codex",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:39:07.860986Z",
+      "ended": "2026-12-26T14:39:08.024143Z",
+      "elapsed_ms": 162,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 1,
+      "observed_seconds": 1
+    },
+    {
+      "provider": "codex",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:39:14.528055Z",
+      "ended": "2026-12-26T14:39:16.615924Z",
+      "elapsed_ms": 2086,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 2
+    },
+    {
+      "provider": "codex",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:39:16.617183Z",
+      "ended": "2026-12-26T14:39:20.610061Z",
+      "elapsed_ms": 3990,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 1,
+      "observed_seconds": 4,
+      "previous_state": "unknown",
+      "resolution": "failed_after_metered_response"
+    },
+    {
+      "provider": "openai",
+      "operation": "host",
+      "state": "confirmed",
+      "started": "2026-12-26T14:39:16.725563Z",
+      "ended": "2026-12-26T14:39:20.577048Z",
+      "elapsed_ms": 3848,
+      "input_tokens": 94,
+      "output_tokens": 50,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "codex",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:40:29.671004Z",
+      "ended": "2026-12-26T14:40:31.800801Z",
+      "elapsed_ms": 2129,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 2
+    },
+    {
+      "provider": "codex",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:40:31.802321Z",
+      "ended": "2026-12-26T14:40:35.703692Z",
+      "elapsed_ms": 3900,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 1,
+      "observed_seconds": 4
+    },
+    {
+      "provider": "openai",
+      "operation": "host",
+      "state": "confirmed",
+      "started": "2026-12-26T14:40:31.910148Z",
+      "ended": "2026-12-26T14:40:35.659882Z",
+      "elapsed_ms": 3748,
+      "input_tokens": 78,
+      "output_tokens": 24,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "mcp",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:40:44.509909Z",
+      "ended": "2026-12-26T14:40:44.533627Z",
+      "elapsed_ms": 23,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": 0,
+      "ceiling_micro_usd": 0
+    },
+    {
+      "provider": "mcp",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:40:44.534515Z",
+      "ended": "2026-12-26T14:40:44.539972Z",
+      "elapsed_ms": 5,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": 0,
+      "ceiling_micro_usd": 0
+    },
+    {
+      "provider": "mcp",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:40:52.402995Z",
+      "ended": "2026-12-26T14:40:52.427678Z",
+      "elapsed_ms": 24,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": 0,
+      "ceiling_micro_usd": 0
+    },
+    {
+      "provider": "mcp",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:40:52.428768Z",
+      "ended": "2026-12-26T14:40:52.434007Z",
+      "elapsed_ms": 5,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": 0,
+      "ceiling_micro_usd": 0
+    },
+    {
+      "provider": "deepseek",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:40:52.544759Z",
+      "ended": "2026-12-26T14:40:54.930265Z",
+      "elapsed_ms": 2380,
+      "input_tokens": 65,
+      "output_tokens": 13,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    },
+    {
+      "provider": "claude",
+      "operation": "probe",
+      "state": "confirmed",
+      "started": "2026-12-26T14:41:02.318485Z",
+      "ended": "2026-12-26T14:41:04.665988Z",
+      "elapsed_ms": 2346,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 0,
+      "observed_seconds": 3
+    },
+    {
+      "provider": "claude",
+      "operation": "call",
+      "state": "confirmed",
+      "started": "2026-12-26T14:41:04.667000Z",
+      "ended": "2026-12-26T14:41:06.378819Z",
+      "elapsed_ms": 1710,
+      "input_tokens": null,
+      "output_tokens": null,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 0,
+      "observed_calls": 1,
+      "observed_seconds": 2
+    },
+    {
+      "provider": "deepseek",
+      "operation": "host",
+      "state": "confirmed",
+      "started": "2026-12-26T14:41:04.748830Z",
+      "ended": "2026-12-26T14:41:06.354014Z",
+      "elapsed_ms": 1604,
+      "input_tokens": 96,
+      "output_tokens": 51,
+      "actual_micro_usd": null,
+      "ceiling_micro_usd": 5000
+    }
+  ],
+  "models": {
+    "deepseek": {
+      "model": "deepseek-flash",
+      "available": true,
+      "reason": null,
+      "tool_calls": true,
+      "calculation": {
+        "edition": "v1",
+        "status": "succeeded",
+        "values": {
+          "mean": 5,
+          "n": 4,
+          "sum": 20
+        },
+        "seconds": 1.694
+      }
+    },
+    "openai": {
+      "model": "gpt-5.4-nano-2026-03-17",
+      "available": true,
+      "reason": null,
+      "tool_calls": true,
+      "calculation": {
+        "edition": "v1",
+        "status": "succeeded",
+        "values": {
+          "mean": 5,
+          "n": 4,
+          "sum": 20
+        },
+        "seconds": 2.115
+      }
+    }
+  },
+  "hosts": {
+    "codex": {
+      "kind": "codex",
+      "provider": "openai",
+      "model": "gpt-5.4-nano-2026-03-17",
+      "version": "0.180.0-alpha.5.1",
+      "sha256": "f1216cc853fff4bb8a82febef6aa2b6f5569741df1d35fd69c778127b9e1e268",
+      "status": "succeeded",
+      "reason": "verified",
+      "probe": {
+        "calls": 0,
+        "elapsed_ms": 2128,
+        "reason": "protocol_only",
+        "resumable": false,
+        "seconds": 2,
+        "status": "available",
+        "version": "0.180.0-alpha.5.1"
+      },
+      "execution": {
+        "calls": 1,
+        "elapsed_ms": 3900,
+        "reason": "verified",
+        "resumable": false,
+        "seconds": 4,
+        "status": "succeeded",
+        "version": "0.180.0-alpha.5.1"
+      },
+      "diff": "--- a/mean.py\n+++ b/mean.py\n@@ -1 +1 @@\n-def mean(xs): return sum(xs) // len(xs)\n+def mean(xs): return sum(xs) / len(xs)\n",
+      "test_log": "mean.fractional.v1 | restricted AST | baseline 2 failed | corrected 5 passed\n",
+      "input_digest": "b5ea0a096354b1e9fa32abf7a086ff6125781dc8ee9121379652f71188596129",
+      "output_digest": "7a93857ebdf3cbc54760dfcb56d8da190d774ce9313ea46a05914903868bd76f",
+      "bridge": {
+        "accepted": true,
+        "completed": true,
+        "error": null,
+        "host": "codex",
+        "metering": "upstream_only",
+        "protocol": "responses",
+        "source": "local_protocol_bridge",
+        "streamed": true
+      },
+      "diff_sha256": "0462c5bea0b5fcf8e63a1529f528177bc65cc9b42df8bcca2f6453706b7f89b2",
+      "stop": {
+        "execution": {
+          "calls": 1,
+          "elapsed_ms": 161,
+          "reason": "stopped",
+          "resumable": false,
+          "seconds": 1,
+          "status": "cancelled",
+          "version": "0.180.0-alpha.5.1"
+        },
+        "resume": {
+          "calls": 0,
+          "elapsed_ms": 1,
+          "reason": "session_mismatch",
+          "resumable": false,
+          "seconds": 0,
+          "status": "unavailable",
+          "version": "0.180.0-alpha.5.1"
+        },
+        "cancel_requested": true
+      }
+    },
+    "claude": {
+      "kind": "claude",
+      "provider": "deepseek",
+      "model": "deepseek-flash",
+      "version": "2.1.358",
+      "sha256": "82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89",
+      "status": "succeeded",
+      "reason": "verified",
+      "probe": {
+        "calls": 0,
+        "elapsed_ms": 2393,
+        "reason": "protocol_only",
+        "resumable": false,
+        "seconds": 3,
+        "status": "available",
+        "version": "2.1.358"
+      },
+      "execution": {
+        "calls": 1,
+        "elapsed_ms": 2459,
+        "reason": "verified",
+        "resumable": false,
+        "seconds": 3,
+        "status": "succeeded",
+        "version": "2.1.358"
+      },
+      "diff": "--- a/mean.py\n+++ b/mean.py\n@@ -1 +1 @@\n-def mean(xs): return sum(xs) // len(xs)\n+def mean(xs): return sum(xs) / len(xs)\n",
+      "test_log": "mean.fractional.v1 | restricted AST | baseline 2 failed | corrected 5 passed\n",
+      "input_digest": "b5ea0a096354b1e9fa32abf7a086ff6125781dc8ee9121379652f71188596129",
+      "output_digest": "7a93857ebdf3cbc54760dfcb56d8da190d774ce9313ea46a05914903868bd76f",
+      "bridge": {
+        "accepted": true,
+        "completed": true,
+        "error": null,
+        "host": "claude",
+        "metering": "upstream_only",
+        "protocol": "messages",
+        "source": "local_protocol_bridge",
+        "streamed": true
+      },
+      "diff_sha256": "0462c5bea0b5fcf8e63a1529f528177bc65cc9b42df8bcca2f6453706b7f89b2",
+      "stop": {
+        "execution": {
+          "calls": 1,
+          "elapsed_ms": 91,
+          "reason": "stopped",
+          "resumable": false,
+          "seconds": 1,
+          "status": "cancelled",
+          "version": "2.1.358"
+        },
+        "resume": {
+          "calls": 0,
+          "elapsed_ms": 1,
+          "reason": "session_mismatch",
+          "resumable": false,
+          "seconds": 0,
+          "status": "unavailable",
+          "version": "2.1.358"
+        },
+        "cancel_requested": true
+      }
+    }
+  },
+  "mcp": {
+    "server": "closure-m1-reader",
+    "version": "1.0.0",
+    "tool": "verify_csv",
+    "protocol": "2025-11-25",
+    "tool_digest": "378f19d4337fd39630ae17a11ad049f288cc35d7eb8e668fba72ef7a88f7e2c1",
+    "sha256": "cd6402401a8cd9a399bf1218c25d2a688e243c5b85d35671b87855ab3db0e226",
+    "edition": "v1",
+    "n": 4,
+    "sum": 20,
+    "mean": 5.0,
+    "available": true
+  },
+  "research": {
+    "reference": {
+      "mean": 6.0,
+      "n": 4,
+      "sum": 24
+    },
+    "status": "succeeded",
+    "values": {
+      "mean": 6,
+      "n": 4,
+      "sum": 24
+    },
+    "seconds": 2.717,
+    "input_sha256": "f9182420503669d3b0287574ece861ac9772a87c8f2e7da76b1dbc9d4c9c0b50",
+    "baseline_ns": 177458,
+    "mcp": {
+      "server": "closure-m1-reader",
+      "version": "1.0.0",
+      "tool": "verify_csv",
+      "protocol": "2025-11-25",
+      "tool_digest": "378f19d4337fd39630ae17a11ad049f288cc35d7eb8e668fba72ef7a88f7e2c1",
+      "sha256": "f9182420503669d3b0287574ece861ac9772a87c8f2e7da76b1dbc9d4c9c0b50",
+      "edition": "v2",
+      "n": 4,
+      "sum": 24,
+      "mean": 6.0,
+      "available": true
+    }
+  },
+  "engineering": {
+    "kind": "claude",
+    "provider": "deepseek",
+    "model": "deepseek-flash",
+    "version": "2.1.358",
+    "sha256": "82c0947e258f28cc8531d6d37fb367f06f2731c9bc06368a54038250c34b8d89",
+    "status": "succeeded",
+    "reason": "verified",
+    "probe": {
+      "calls": 0,
+      "elapsed_ms": 2345,
+      "reason": "protocol_only",
+      "resumable": false,
+      "seconds": 3,
+      "status": "available",
+      "version": "2.1.358"
+    },
+    "execution": {
+      "calls": 1,
+      "elapsed_ms": 1710,
+      "reason": "verified",
+      "resumable": false,
+      "seconds": 2,
+      "status": "succeeded",
+      "version": "2.1.358"
+    },
+    "diff": "--- a/mean.py\n+++ b/mean.py\n@@ -1 +1 @@\n-def mean(xs): return sum(xs) // len(xs)\n+def mean(xs): return sum(xs) / len(xs)\n",
+    "test_log": "mean.fractional.v1 | restricted AST | baseline 2 failed | corrected 5 passed\n",
+    "input_digest": "b5ea0a096354b1e9fa32abf7a086ff6125781dc8ee9121379652f71188596129",
+    "output_digest": "7a93857ebdf3cbc54760dfcb56d8da190d774ce9313ea46a05914903868bd76f",
+    "bridge": {
+      "accepted": true,
+      "completed": true,
+      "error": null,
+      "host": "claude",
+      "metering": "upstream_only",
+      "protocol": "messages",
+      "source": "local_protocol_bridge",
+      "streamed": true
+    },
+    "baseline_ns": 202583,
+    "diff_sha256": "0462c5bea0b5fcf8e63a1529f528177bc65cc9b42df8bcca2f6453706b7f89b2"
+  },
+  "recovery": {
+    "approved_at_t0": {
+      "rpo_seconds": 0.081856,
+      "rto_seconds": 0.8471792500349693,
+      "rpo_met": true,
+      "rto_met": true,
+      "simulated_deliveries": 1,
+      "fabricated_attempts": 0,
+      "facts": 1,
+      "outstanding": 0,
+      "files_verified": 2,
+      "bad_file_denied": true,
+      "checkpoint": "2026-12-26T14:31:11.548214Z",
+      "approved_at_backup": true
+    },
+    "missing_at_t0": {
+      "rpo_seconds": 0.13049,
+      "rto_seconds": 0.8460003749933094,
+      "rpo_met": true,
+      "rto_met": true,
+      "simulated_deliveries": 1,
+      "fabricated_attempts": 0,
+      "facts": 1,
+      "outstanding": 0,
+      "files_verified": 2,
+      "bad_file_denied": true,
+      "checkpoint": "2026-12-26T14:31:09.561878Z",
+      "approved_at_backup": false
+    }
+  }
+}

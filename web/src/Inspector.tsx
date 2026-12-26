@@ -188,10 +188,10 @@ function Details({row:r}:{row:Resource}) {
       {r.data.attempts.map(a=><div key={a.id} className="split"><Pill state={a.state}/>{link('runs',a.run_id)}</div>)}
     </>
     case 'budgets':return <>
-      <Info rows={[['适用范围',scopeLabels[r.data.scope.kind]+' · '+short(r.data.scope.id)],['上级账户',link('budgets',r.data.parent_id)],
+      <Info rows={[['账户类型',r.data.mode==='live'?'真实':'模拟'],['适用范围',scopeLabels[r.data.scope.kind]+' · '+short(r.data.scope.id)],['上级账户',link('budgets',r.data.parent_id)],
         ['上限',r.data.limit_amount],['已结算',r.data.settled],['预留',r.data.reserved],['其中未结',r.data.unsettled],
         ['子级未占用',r.data.earmarked],['超额',r.data.excess],['冻结',r.data.frozen?'是':'否']]}/>
-      <Button onClick={()=>open('调整预算',<Budget row={r}/>)}>调整预算</Button>
+      {r.data.mode==='live'?<small>真实账户由本机策略管理。</small>:<Button onClick={()=>open('调整预算',<Budget row={r}/>)}>调整预算</Button>}
       {list(m.all('reservations').filter(x=>x.data.account_id===r.id),'预留与结算')}
     </>
     case 'reservations':return <>
@@ -213,15 +213,26 @@ function Details({row:r}:{row:Resource}) {
       <Info rows={[['身份',link('agents',r.data.principal_id)],['能力',link('capabilities',r.data.capability_id)],['操作',r.data.actions.join(' · ')],
         ['有效期',date(r.data.expires_at)],['撤销时间',date(r.data.revoked_at)]]}/>
       {!r.data.revoked_at&&<div className="actions">
-        <Button onClick={()=>open('修改授权',<Grant row={r}/>)}>修改授权</Button>
+        {m.find('capabilities',r.data.capability_id)?.data.mode!=='live'&&
+          <Button onClick={()=>open('修改授权',<Grant row={r}/>)}>修改授权</Button>}
         <Button onClick={()=>open('撤销授权',<WithReason verb="撤销授权" build={reason=>({
           type:'grant.configure',expected_version:r.version,payload:{action:'revoke',grant_id:r.id,reason},
         })}/>)}>撤销授权</Button>
       </div>}
     </>
     case 'capabilities':return <>
-      <Info rows={[['类别',r.data.kind],['探测',!r.data.enabled?'已禁用':r.data.probe?.available?'可用':r.data.probe?.reason??'未探测'],['修订',r.data.revision]]}/>
-      <Button onClick={()=>open('配置模拟能力',<Capability row={r}/>)}>配置能力</Button>
+      <Info rows={[['类别',r.data.kind],['模式',r.data.mode==='live'?'真实接入':'模拟'],
+        [r.data.mode==='live'?'上次探测':'探测',!r.data.enabled?'已禁用':r.data.probe?.available?'可用':r.data.probe?.reason??'未探测'],['修订',r.data.revision]]}/>
+      {r.data.mode==='live'?<>
+        {r.data.probe&&<Info rows={[
+          ['探测时间',date(r.data.probe.probed_at)],['探测修订',r.data.probe.revision],
+          ['结构化输出',r.data.probe.structured_output?'支持':'不支持'],
+          ['工具调用',r.data.probe.tool_calls?'支持':'不支持'],
+          ['取消',r.data.probe.can_cancel?'支持':'不支持'],['续用',r.data.probe.can_resume?'支持':'不支持'],
+          ['用量单位',r.data.probe.usage_units.join(' · ')||'未知'],
+        ]}/>}
+        <small>此处只读。当前接入状态见设置中的「接入与试点」。</small>
+      </>:<Button onClick={()=>open('配置模拟能力',<Capability row={r}/>)}>配置能力</Button>}
     </>
     case 'delegations':return <Info rows={[['父任务',link('tasks',r.data.parent_task_id)],['子任务',link('tasks',r.data.child_task_id)],['后继',link('tasks',r.data.resume_task_id)]]}/>
     case 'system':return <Info rows={[['状态',r.data.paused?<Pause/>:<Play/>],['原因',r.data.reason],['执行代次',r.data.execution_epoch]]}/>

@@ -61,7 +61,7 @@ function Pair({session}:{session:SessionState}) {
         {session.state==='offline'&&<Button onClick={()=>void workspace.connect()}>重新连接</Button>}
       </form>
     </main>
-    <footer>仅限本机 · 模拟环境</footer>
+    <footer>仅限本机 · 配对后查看运行环境</footer>
   </div>
 }
 function Finder(){
@@ -158,7 +158,7 @@ function Desktop({session}:{session:SessionState}){
           </select><ChevronDown/></div>
           <ChevronRight className="crumb"/><span className="crumb">{page}</span>
           <div className="bar-right">
-            <span className="env"><Radio/>{system?.data.live_effects?'真实模式':'模拟模式'}</span>
+            <span className="env"><Radio/>{system?.data.phase==='M2'?'M2 · 受控接入':system?.data.live_effects?'真实模式':'模拟模式'}</span>
             <span className={`status ${stale?'down':''}`}>{stale?'数据陈旧':session.connected?'已同步':'同步中'}</span>
             <Button tone="icon" aria-label="刷新视图" onClick={()=>void workspace.refresh()}><RefreshCw/></Button>
             <Button className="control" disabled={!system || paused&&stale}

@@ -26,6 +26,8 @@ class Settings:
     receiver: Path
     clock: object = utcnow
     hooks: dict = field(default_factory=dict)
+    permits: dict = field(default_factory=dict)
+    transport: object = None
     lease_seconds: int = 90
     global_slots: int = 4
     project_slots: int = 2
@@ -116,7 +118,14 @@ def authorize(tx, name, p):
         {"O": "ownerSession", "R": "runToken", "V": "internalVerifier"}.get(role) in rule["principals"],
         "SCOPE_DENIED",
     )
-    require(rule["min_phase"] == "M1" and p.get("mode") != "live", "FEATURE_DISABLED")
+    require(rule["min_phase"] == "M1", "FEATURE_DISABLED")
+    if p.get("mode") == "live":
+        from .gateway import enabled
+
+        require(
+            role == "O" and name in {"capability.configure", "budget.configure"} and enabled(tx),
+            "FEATURE_DISABLED",
+        )
     if role == "R":
         run = tx.get("runs", tx.actor["run_id"])
         project = tx.project(run)
@@ -170,7 +179,10 @@ class Kernel:
     def transaction(self, c, actor):
         seq = c.exec_driver_sql("SELECT seq FROM control WHERE id=1 FOR UPDATE").scalar_one()
         tx = Tx(c, actor, self.settings, seq)
-        require(not tx.system["meta"].get("readback"), "FEATURE_DISABLED")
+        require(
+            not tx.system["meta"].get("readback") and not tx.system["meta"].get("source_retired"),
+            "FEATURE_DISABLED",
+        )
         current(tx)
         return tx
 

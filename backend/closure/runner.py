@@ -8,7 +8,7 @@ from io import StringIO
 
 from . import budget, decision, delivery, effects, execution, planning, verification
 from .client import Client, private_write
-from .core import uid
+from .core import uid, DomainError
 
 
 def author(lease, context, read, *, offset=0):
@@ -71,7 +71,12 @@ def perform(kernel, worker, runtimes, *, offset=0, drop_finish=False):
         def read(proof):
             return run.get("worker/evidence/" + proof["id"], kind=proof["kind"], version=proof["version"])
 
-        charge = kernel.atomic(lambda tx: budget.begin(tx, run_id, "deterministic-call"))
+        live_mode = kernel.row("capabilities", lease["runtime_id"])["data"]["mode"] == "live"
+        charge = (
+            None
+            if live_mode
+            else kernel.atomic(lambda tx: budget.begin(tx, run_id, "deterministic-call"))
+        )
         args = dict(run_id=run_id, fence=lease["fence"])
         if lease["segment_kind"] == "work" and lease["required_tool_ids"]:
             # This local registry only supports one deterministic proposal. An owner
@@ -97,13 +102,21 @@ def perform(kernel, worker, runtimes, *, offset=0, drop_finish=False):
                 or not all(a["state"] == "confirmed" for a in lease["actions"])
             ):
                 raise ValueError("Missing tool result")
-            mime, data = author(lease, ctx, read, offset=offset)
+            if live_mode:
+                from .live import invoke
+
+                mime, data = invoke(kernel, lease, ctx, read)
+            else:
+                mime, data = author(lease, ctx, read, offset=offset)
+        except DomainError as exc:
+            error = exc.code
         except (ValueError, StopIteration, KeyError, TypeError, OverflowError):
             error = "INVALID_INPUT"
         else:
             error = None
         finally:
-            kernel.atomic(lambda tx: budget.settle(tx, charge, 1))
+            if charge:
+                kernel.atomic(lambda tx: budget.settle(tx, charge, 1))
         if error is None:
             artifact = run.post(
                 "worker/artifact", dict(args, mime=mime, data_base64=base64.b64encode(data).decode())
@@ -115,7 +128,7 @@ def perform(kernel, worker, runtimes, *, offset=0, drop_finish=False):
             result=dict(
                 status="failed" if error else "succeeded",
                 output_refs=refs,
-                usage=[dict(unit="calls", amount=1)],
+                usage=[] if live_mode else [dict(unit="calls", amount=1)],
                 error_code=error,
             ),
         )

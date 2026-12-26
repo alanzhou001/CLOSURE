@@ -5,6 +5,7 @@ from shutil import disk_usage
 
 from psycopg.types.json import Jsonb
 
+from .stages import alerts as stage_alerts
 from .core import GLOBAL, SINGULAR, SYSTEM, digest, fail, parse, public, ref, require, stamp, uid
 
 
@@ -37,7 +38,8 @@ def diagnostics(tx):
                 disk_free_bytes=disk_usage(tx.files).free,
                 outbox_lag_seconds=lag,
                 alerts=(["outbox delivery failed"] if failed else [])
-                + ([] if count else ["no active workers"]),
+                + ([] if count else ["no active workers"])
+                + stage_alerts(tx),
             ),
         ),
     ]:

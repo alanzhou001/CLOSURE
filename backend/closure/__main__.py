@@ -39,6 +39,10 @@ def parse():
     add("tick").add_argument("--until-idle", action="store_true")
     add("attach", "worker").add_argument("--gateway", action="store_true")
     add("export", "destination").add_argument("projects", nargs="+")
+    commands.choices["export"].add_argument("--mode", choices=["simulated", "live"], default="simulated")
+    add("m2-status")
+    add("probe", "runtime")
+    add("mcp-read").add_argument("edition", choices=["v1", "v2"])
     add("backup", "destination")
     add("inspect", "kind").add_argument("id", nargs="?")
     add("artifact").add_argument("op", choices=["import"])
@@ -88,7 +92,11 @@ def main(args):
 
         if cmd == "attach":
             return request(cmd, worker=args.worker, gateway=args.gateway)
-        if cmd == "receiver":
+        if cmd == "probe":
+            return request(cmd, runtime=args.runtime)
+        if cmd == "mcp-read":
+            return request(cmd, edition=args.edition)
+        if cmd in ("receiver", "m2-status"):
             return request(cmd)
         if cmd == "tick":
             return request(cmd, until_idle=args.until_idle)
@@ -101,6 +109,7 @@ def main(args):
             return request(
                 cmd,
                 projects=args.projects,
+                mode=args.mode,
                 destination=str(Path(args.destination).absolute()),
                 view_id=page["view_id"],
                 cursor=page["as_of_cursor"],

@@ -30,6 +30,9 @@ def _status(tx, effect, state, receipt=None):
 
 
 def _check_action(tx, run, action):
+    from .recovery import guard_action
+
+    guard_action(tx, run["meta"]["project_id"], action)
     require(action.get("mode") == "simulated", "FEATURE_DISABLED")
     require(validator("SimulatedAction").is_valid(action))
     d, m = run["data"], run["meta"]
