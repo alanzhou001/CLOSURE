@@ -30,6 +30,16 @@ def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
 
+def wait_for_exit(proc, timeout):
+    """Reap a stuck child before Popen.__exit__ can wait indefinitely."""
+    try:
+        proc.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.wait()
+        raise
+
+
 @contextmanager
 def server(env, command=None):
     with subprocess.Popen(command or [str(ROOT / "scripts/closure"), "serve"], env=env, cwd=ROOT) as proc:
@@ -51,7 +61,7 @@ def server(env, command=None):
             yield
         finally:
             proc.terminate()
-            proc.wait(timeout=15)
+            wait_for_exit(proc, 15)
 
 
 @contextmanager
@@ -97,12 +107,7 @@ def clients(origin, with_browser):
             yield browser
         finally:
             proc.stdin.close()
-            try:
-                proc.wait(timeout=20)
-            except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait()
-                raise
+            wait_for_exit(proc, 20)
 
 
 def test_t15_reproduction(tmp_path):
@@ -326,9 +331,12 @@ def journey(home, pg, origin, ui, tmp_path, browser):
         resumed = read_next(original["seq"])
         assert resumed == read_next(cursor - 1) and resumed["seq"] == cursor
         k.atomic(lambda tx: delivery.trim(tx, window=1))
-        assert (
-            controller.http.get("events", headers={"Last-Event-ID": str(cursor - 2)}).status_code == 410
-        )
+        # Even an incorrect 200 response keeps sending heartbeats indefinitely.
+        # Inspect the HTTP status before attempting to consume the stream.
+        with controller.http.stream(
+            "GET", "events", headers={"Last-Event-ID": str(cursor - 2)}
+        ) as response:
+            assert response.status_code == 410
         assert controller.status()["cursor"] == cursor == len(k.events(cursor - 1)) + cursor - 1
         assert len(k.rows("_charges")) == 5
         evidence["stream"] = [original["seq"], resumed["seq"], 410, cursor]

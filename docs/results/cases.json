@@ -885,7 +885,7 @@
   },
   "tests/test_workbench.py::test_t15_reproduction": {
     "status": "passed",
-    "assertions": 163
+    "assertions": 165
   },
   "tests/test_workbench.py::test_t15_gateway_crash_receipt_survives_separate_service_and_pg_restart": {
     "status": "passed",

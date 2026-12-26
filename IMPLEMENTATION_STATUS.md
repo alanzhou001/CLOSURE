@@ -1,19 +1,21 @@
 # CLOSURE · M0 / M1 验收记录
 
-本次范围是 [v1.1.1 交接规格](docs/06-Acceptance.md) 中的 M0 与 M1。源码基线为 [b76c868](https://github.com/alanzhou001/CLOSURE/commit/b76c86884be221d845f9d89f5cd8273d91db80d3)。两次本机全回归均为 **passed**。仅验收本地模拟模式。T16–T23 未执行，真实模型、外部写入与日程均关闭。
+本次范围是 [v1.1.1 交接规格](docs/06-Acceptance.md) 中的 M0 与 M1。源码基线为 [3473f8b](https://github.com/alanzhou001/CLOSURE/commit/3473f8b8f2c48a868532bf0a94fe9afdaccfac98)。两次本机全回归均为 **passed**。仅验收本地模拟模式。T16–T23 未执行，真实模型、外部写入与日程均关闭。
 
 [逐条测试结果](docs/results/cases.json) · [环境、命令、账本、事件、重启和界面证据](docs/results/acceptance.json) · [工作台截图](docs/results/workbench.png) · [实现决策及局限](docs/ADR.md)
 
 ## 复核方法
 
-两遍均使用 macOS arm64、PostgreSQL 16.16、Python 3.13.13、Node.js 26.0.0、Chrome 和相同依赖锁。每一遍包含 224 项 pytest、7 项前端测试、2 套 Playwright 集成场景。pytest 各记录 3,609 次测试源码断言通过，包含循环中的重复断言。无失败、无必测项跳过。Starlette 对当前 httpx 测试客户端给出一条弃用提示。
+两遍均使用 macOS arm64、PostgreSQL 16.16、Python 3.13.13、Node.js 26.0.0、Chrome 和相同依赖锁。每一遍包含 224 项 pytest、7 项前端测试、2 套 Playwright 集成场景。pytest 各记录 3,611 次测试源码断言通过，包含循环中的重复断言。无失败、无必测项跳过。Starlette 对当前 httpx 测试客户端给出一条弃用提示。
 
 | 运行 | 起点 | 实测总耗时 | 结果 |
 |---|---|---:|---|
-| `cce16e9d30` | 干净工作树，隔离数据库和独立文件库 | 113.399 秒 | passed |
-| `58c8d1a3b9` | 全新本地克隆，空 HOME，清空环境后离线安装锁定依赖，新数据库和文件库 | 121.243 秒 | passed |
+| `4a59810eb7` | 干净工作树，隔离数据库和独立文件库 | 116.569 秒 | passed |
+| `33f6fe3457` | 全新本地克隆，空 HOME，清空环境后离线安装锁定依赖，新数据库和文件库 | 124.135 秒 | passed |
 
 每遍均从 `make acceptance` 启动，包含契约验证、构建、静态检查、pytest、Chrome 和 CLI。测试中的服务重启与数据库重启使用专用临时集群。原始证据保留在本机 `evidence/<完整提交>/<测试或联合检查>/<运行号>/`。每组有 `run.json` 和 `assertions.json`，T15 目录还包含回执、重启观察、浏览器读回和截图。公开摘要仅保留可分享数据和原始文件散列。每个用例可覆盖多个测试组，表内数量不能相加作为总数。
+
+旧测试驱动可能丢弃 Chrome 冷启动期间收到的第一条请求。修复后，启动时的第一条消息必须得到确认。上述两遍和 [Ubuntu 全量验收](https://github.com/alanzhou001/CLOSURE/actions/runs/51954270473) 均通过了这一检查。后续测试脚本还为服务退出增加强制回收，过期游标只读取响应头，防止错误的长连接一直阻塞验收。
 
 ## 工作项与证据
 
