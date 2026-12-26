@@ -5,17 +5,17 @@ bootstrap:
 	uv sync --frozen
 	cd web && npm ci --ignore-scripts --no-fund --no-audit && npm run build
 contract:
-	python scripts/validate.py --content-only
+	.venv/bin/python scripts/validate.py --content-only
 	cd web && npm test && npm run build
 test: contract
-	python -m pytest -q
+	.venv/bin/python -m pytest -q
 dev:
-	python -m closure serve
+	.venv/bin/python -m closure serve
 demo:
-	python -m closure demo
+	.venv/bin/python -m closure demo
 
 .PHONY: local acceptance
 local:
-	python scripts/local.py
+	.venv/bin/python scripts/local.py
 acceptance:
-	python scripts/acceptance.py
+	.venv/bin/python scripts/acceptance.py
