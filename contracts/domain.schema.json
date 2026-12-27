@@ -55,7 +55,8 @@
             "identity",
             "participation",
             "connection",
-            "turn"
+            "turn",
+            "conversation"
           ]
         },
         "version": {
@@ -2923,6 +2924,144 @@
           ],
           "x-scope-by": "identity_id",
           "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "conversation.open"
+            },
+            "expected_version": {
+              "type": "null"
+            },
+            "payload": {
+              "$ref": "#/$defs/ConversationOpen"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "identity_id",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "conversation.draft"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/ConversationDraft"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "conversation_id",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "turn.request"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/TurnRequest"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "conversation_id",
+          "x-live-guard": true
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "turn.cancel"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/TurnCancel"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "turn_id",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "conversation.handoff"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/ConversationHandoff"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "conversation_id",
+          "x-live-guard": false
         }
       ]
     },
@@ -5305,6 +5444,7 @@
                 "usage_scope",
                 "endpoint",
                 "model",
+                "declared_version",
                 "input_price",
                 "output_price",
                 "expires",
@@ -5356,6 +5496,9 @@
                 },
                 "model": {
                   "const": "deepseek-flash"
+                },
+                "declared_version": {
+                  "const": "DeepSeek-V4.1-Flash-1214"
                 },
                 "input_price": {
                   "const": 300000
@@ -5557,6 +5700,102 @@
                 },
                 "dispatched": {
                   "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "version",
+            "data"
+          ],
+          "properties": {
+            "kind": {
+              "const": "conversations"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "identity_id",
+                "space_id",
+                "max_calls",
+                "max_micro_usd",
+                "material_scope",
+                "created_at",
+                "turn_count",
+                "has_draft",
+                "handoff_turn_id"
+              ],
+              "properties": {
+                "identity_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "space_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "max_calls": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "max_micro_usd": {
+                  "type": "integer",
+                  "minimum": 5000,
+                  "maximum": 100000
+                },
+                "material_scope": {
+                  "const": "thread"
+                },
+                "created_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "turn_count": {
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 64
+                },
+                "has_draft": {
+                  "type": "boolean"
+                },
+                "handoff_turn_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
                 }
               }
             }
@@ -5764,7 +6003,8 @@
             "identity.changed",
             "participation.changed",
             "connection.changed",
-            "turn.changed"
+            "turn.changed",
+            "conversation.changed"
           ]
         },
         "ts": {
@@ -11636,6 +11876,7 @@
             "scope",
             "endpoint",
             "model",
+            "declared_version",
             "input_price",
             "output_price",
             "expires",
@@ -11673,6 +11914,9 @@
             },
             "model": {
               "const": "deepseek-flash"
+            },
+            "declared_version": {
+              "const": "DeepSeek-V4.1-Flash-1214"
             },
             "input_price": {
               "const": 300000
@@ -11714,6 +11958,408 @@
           }
         }
       ]
+    },
+    "ConversationOpen": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "space_id",
+        "max_calls",
+        "max_micro_usd"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "space_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "max_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "max_micro_usd": {
+          "type": "integer",
+          "minimum": 5000,
+          "maximum": 100000
+        }
+      }
+    },
+    "ConversationAttachment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "sha256",
+        "text"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "ConversationDraft": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "conversation_id",
+        "text",
+        "attachment"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "\\S"
+        },
+        "attachment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConversationAttachment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "TurnRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "conversation_id",
+        "identity_version",
+        "connection_id",
+        "connection_version",
+        "ceiling_micro_usd",
+        "text",
+        "attachment"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "identity_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "connection_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "connection_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "ceiling_micro_usd": {
+          "const": 5000
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "\\S"
+        },
+        "attachment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConversationAttachment"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "TurnCancel": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "conversation_id",
+        "turn_id"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "turn_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    "ConversationHandoff": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "conversation_id",
+        "source_turn_id",
+        "intent"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "source_turn_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "intent": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048,
+          "pattern": "\\S"
+        }
+      }
+    },
+    "ConversationHistory": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "conversation_id",
+        "version",
+        "draft",
+        "handoff",
+        "items"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "conversation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "draft": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "text",
+                "attachment"
+              ],
+              "properties": {
+                "text": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "\\S"
+                },
+                "attachment": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/$defs/ConversationAttachment"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "handoff": {
+          "anyOf": [
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "source_turn_id",
+                "intent",
+                "prepared_at"
+              ],
+              "properties": {
+                "source_turn_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "intent": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 2048,
+                  "pattern": "\\S"
+                },
+                "prepared_at": {
+                  "type": "string",
+                  "format": "date-time"
+                }
+              }
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "turn_id",
+              "version",
+              "sequence",
+              "state",
+              "connection_id",
+              "text",
+              "attachment",
+              "answer",
+              "partial"
+            ],
+            "properties": {
+              "turn_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "version": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 9007199254740991
+              },
+              "sequence": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 64
+              },
+              "state": {
+                "$ref": "#/$defs/TurnState"
+              },
+              "connection_id": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "text": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 2048,
+                "pattern": "\\S"
+              },
+              "attachment": {
+                "anyOf": [
+                  {
+                    "$ref": "#/$defs/ConversationAttachment"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "answer": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 16384,
+                    "pattern": "\\S"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "partial": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 16384
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            }
+          },
+          "maxItems": 64
+        }
+      }
     }
   },
   "$ref": "#/$defs/Command",

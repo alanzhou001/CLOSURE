@@ -25,7 +25,7 @@ const failure = (status: number, data: unknown) => {
 }
 
 export const refPath: Partial<Record<Change['subject']['kind'], Resource['kind']>> = {
-  connection:'connections', turn:'turns', identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
+  conversation:'conversations', connection:'connections', turn:'turns', identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
   task:'tasks', run:'runs', decision:'decisions', review:'reviews', artifact:'artifacts',
   knowledge_item:'knowledge', knowledge_version:'knowledge_versions', message:'messages',
   approval:'approvals', effect:'effects', reconciliation:'reconciliations', budget:'budgets',
@@ -103,6 +103,13 @@ export class Api {
       throw problem
     }
     return response
+  }
+  async conversation(identity:string, thread:string, signal?:AbortSignal) {
+    const path=operations.getConversation.path.replace('{identity_id}',identity).replace('{conversation_id}',thread)
+    const value:unknown=await (await this.request(path,{signal})).json()
+    if(!guard.ConversationHistory(value)||value.identity_id!==identity||value.conversation_id!==thread)
+      throw new RequestError('此身份无法读取该会话。')
+    return value
   }
   async gateway() {
     const result:unknown=await (await this.request(operations.getDialogueGateway.path)).json()

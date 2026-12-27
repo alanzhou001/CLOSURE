@@ -1,0 +1,35 @@
+{
+  "version": "1.2.0",
+  "baseline": "de34251403f11db611ef531903ebae890d6f85cc",
+  "work": {
+    "M4-00": {
+      "name": "锁定升级基线",
+      "after": [],
+      "gate": "T24",
+      "offline": ["tests/test_m4_upgrade.py"],
+      "online": false
+    },
+    "M4-01": {
+      "name": "先有身份，再有项目",
+      "after": ["M4-00"],
+      "gate": "T25",
+      "offline": ["tests/test_m4_identity.py", "web/tests/m4.spec.ts"],
+      "online": false
+    },
+    "M4-02": {
+      "name": "模型连接与调用账户",
+      "after": ["M4-00"],
+      "gate": "T26",
+      "offline": ["tests/test_m4_connections.py", "web/tests/connections.spec.ts"],
+      "online": true
+    },
+    "M4-03": {
+      "name": "空库多轮对话",
+      "after": ["M4-01", "M4-02"],
+      "gate": "T27",
+      "offline": ["tests/test_m4_dialogue.py", "web/tests/dialogue.spec.ts"],
+      "online": true
+    }
+  },
+  "live_evidence": ["scripts/m4_live.py", "web/live/m4.paid.ts"]
+}

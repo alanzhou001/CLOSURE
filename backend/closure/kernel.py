@@ -66,7 +66,9 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if group == "connection" or name == "identity.route":
+    if group in ("conversation", "turn"):
+        from . import conversations as module
+    elif group == "connection" or name == "identity.route":
         from . import dialogue as module
     elif group in ("identity", "participation") or name == "space.contact":
         from . import identities as module
@@ -158,6 +160,7 @@ def authorize(tx, name, p):
             in {
                 "system.pause",
                 "connection.revoke",
+                "turn.cancel",
                 "participation.revoke",
                 "worker.revoke",
                 "approval.revoke",

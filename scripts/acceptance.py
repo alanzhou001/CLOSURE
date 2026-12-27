@@ -1,4 +1,4 @@
-"""Run clean M0/M1 and offline M2/M3 gates with the browser, two databases and per-case evidence."""
+"""Run clean M0/M1 and offline M2/M3/M4 gates with the browser, two databases and per-case evidence."""
 
 import hashlib
 import json
@@ -13,6 +13,8 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
+CASES = [f"T{i:02d}" for i in (*range(1, 23), *range(24, 28))]
+WIDTHS = (1440, 1280, 820, 390, 720)
 
 
 def git(*params):
@@ -62,10 +64,15 @@ def run():
         "web/package-lock.json",
         "migrations/versions/0001_core.py",
         "migrations/versions/0002_schedule.py",
+        "migrations/versions/0003_contract.py",
+        "migrations/versions/0004_identities.py",
+        "migrations/versions/0005_connections.py",
+        "migrations/versions/0006_conversations.py",
+        *sorted(Path("contracts").glob("*.json")),
         *Path("examples/m1-reproduction").glob("*.*"),
     ]
     data = dict(
-        coverage="T01-T15 and offline T16-T22, T21 manual Mac window excluded",
+        coverage="T01-T22 and T24-T27 offline. T21 manual window, T23 and paid provider runs excluded.",
         revision=rev,
         run=tag,
         started=stamp(),
@@ -85,7 +92,7 @@ def run():
     engine.dispose()
 
     def save():
-        for case in ["T%02d" % i for i in range(1, 23)] + [
+        for case in CASES + [
             "review_input_race",
             "old_run_write",
             "ttl_unresolved",
@@ -121,6 +128,8 @@ def run():
                 "tests",
                 "scripts/m2_live.py",
                 "scripts/m3_capture.py",
+                "scripts/m4_live.py",
+                "web/tests/m4_fixture.py",
                 "web/tests/m3_fixture.py",
             ]
         )
@@ -170,8 +179,64 @@ def run():
         raise RuntimeError("Incomplete F10 offline")
     if json.loads((work / "t16-f09.json").read_text())["status"] != "passed":
         raise RuntimeError("Incomplete F09")
-    data["browser"] = ["F09", "F10 offline"]
+    check_m4(work)
+    data["browser"] = ["F09", "F10 offline", "T25", "T26 offline", "T27 offline"]
     check_browser(work, data, root, tag, rev, save)
+
+
+def check_m4(work):
+    def read(name):
+        return json.loads((work / (name + ".json")).read_text())
+
+    upgrade = read("t24")
+    directory = read("t25")
+    profiles, probes, chat = (read(name + "-ui") for name in ("t25", "t26", "t27"))
+    if not (
+        upgrade["interrupted_rolled_back"]
+        and upgrade["denied"] > 0
+        and upgrade["before"]["revision"] == "0002"
+        and upgrade["after"]["revision"] == "0006"
+        and upgrade["before"]["records"]
+        == upgrade["after"]["records"]
+        == upgrade["legacy_locked"]["records"]
+        and all(
+            upgrade[where][k] == 1
+            for where in ("before", "after", "restored")
+            for k in ("unknown", "accepted", "frozen")
+        )
+    ):
+        raise RuntimeError("Incomplete T24 upgrade or restoration")
+    if not (
+        directory["after"] == [403, 200]
+        and directory["old_lease_rejected"]
+        and directory["second_worker_claimed"]
+        and profiles["initialProjects"] == 0
+        and profiles["profiles"] == 2
+        and profiles["revoked"] == profiles["activeAfterRevocation"] == 1
+    ):
+        raise RuntimeError("Incomplete T25 participation evidence")
+    if not (
+        all(test["status"] == "passed" for test in (profiles, probes, chat))
+        and probes["transport"] == chat["transport"] == "mock"
+        and probes["caps"] == [4, 1]
+        and probes["probes"] == 2
+        and probes["revoked"] == 1
+        and probes["auto_calls"] == chat["automatic_calls"] == chat["projects"] == 0
+        and chat["wrong_identity_status"] == 404
+        and chat["disconnect"]["post_attempts"] == 1
+        and chat["disconnect"]["observed_turns"] == 2
+        and chat["partial"]
+        and chat["stop"] == "cancelled"
+        and len(chat["dialogue"]) == 3
+    ):
+        raise RuntimeError("Incomplete T26 or T27 offline evidence")
+    for name in [
+        "participation",
+        "chat-zoom",
+        *[f"{kind}-{w}" for w in WIDTHS for kind in ("home", "models", "chat")],
+    ]:
+        if (work / f"m4-{name}.png").stat().st_size < 1000:
+            raise RuntimeError("Missing M4 screenshot " + name)
 
 
 def validate_recovery(path):
@@ -195,7 +260,7 @@ def check_browser(work, data, root, tag, rev, save):
         if not all((work / image).stat().st_size > 0 for image in result["images"]):
             raise RuntimeError("Empty screenshot for " + name)
         data["browser"].append(name)
-    for case in [f"T{i:02d}" for i in range(1, 23)] + [
+    for case in CASES + [
         "review_input_race",
         "old_run_write",
         "ttl_unresolved",

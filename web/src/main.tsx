@@ -8,6 +8,7 @@ import { Model, names, pages, title, type Page } from './model'
 import { Button, Context, Entry, ErrorNotice, Modal, useApp } from './ui'
 import { Control } from './forms'
 import { Agents, Home, Knowledge, Runs, Settings, Spaces } from './pages'
+import { ResumeChat } from './Chat'
 import { Inspector } from './Inspector'
 import './styles.css'
 
@@ -114,7 +115,10 @@ function Desktop({session}:{session:SessionState}){
   const item=page==='知识'&&current?.kind==='knowledge_versions'&&!model.visibleIn(current,project?.id)
     ?undefined:current
   const open=(title:string,content:ReactNode,wide?:boolean)=>{setNotice(undefined);setModal({title,content,wide})}
-  const close=()=>setModal(undefined)
+  const close=()=>{
+    if(location.hash.startsWith('#chat/'))window.history.replaceState(null,'',location.pathname+location.search)
+    setModal(undefined)
+  }
   const go=(next:Page)=>{setPage(next);setStack([]);window.scrollTo(0,0)}
   const focus=(id:string)=>{setProject(id);setStack([])}
   const notify=(text:string,warning?:boolean)=>setNotice({text,warning})
@@ -174,6 +178,7 @@ function Desktop({session}:{session:SessionState}){
         </div>
       </div>
     </div>
+    {system?.data.m4&&<ResumeChat/>}
     {modal&&<Modal title={modal.title} wide={modal.wide}>{modal.content}</Modal>}
     {notice&&<div role="status" className="toast"><CheckCircle2/>{notice.text}<Button tone="icon" aria-label="关闭提示" onClick={()=>setNotice(undefined)}><X/></Button></div>}
   </Context.Provider>

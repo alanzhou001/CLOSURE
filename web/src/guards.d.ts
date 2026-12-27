@@ -5,6 +5,7 @@ declare module 'virtual:closure-guards' {
   export const Resource: Guard<'Resource'>
   export const SnapshotView: Guard<'SnapshotView'>
   export const Event: Guard<'Event'>
+  export const ConversationHistory: Guard<'ConversationHistory'>
   export const DialogueGateway: Guard<'DialogueGateway'>
   export const IdentityMaterials: Guard<'IdentityMaterials'>
   export const Csrf: Guard<'Csrf'>

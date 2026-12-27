@@ -4,6 +4,7 @@ import type { View } from './contract.generated'
 import { explain } from './api'
 import { ActionForm, Button, Entry, Field, Info, Pill, Section, str, useApp } from './ui'
 import { short } from './model'
+import { Talk } from './Chat'
 import { Routes } from './Connections'
 import './directory.css'
 
@@ -39,6 +40,7 @@ export function Directory({home=false}:{home?:boolean}){
           <span><b>{p.data.name}</b>{p.data.coordinator&&<small className="chief-tag"><Compass/>总协调者</small>}
             <small>{p.data.role}</small></span><ArrowUpRight/>
         </button>
+        <Talk person={p} compact/>
       </div>)}
     </div>:<div className="contact-start"><span className="portrait chief"><UsersRound/></span>
       <div><h3>先找一位长期合作者</h3><p>创建总协调者或指定成员。尚未立项也可以联系他们。</p></div></div>}
@@ -60,7 +62,7 @@ export function SpaceContact({space}:{space:View<'spaces'>}){
             {model.all('identities').map(p=><option key={p.id} value={p.id}>{p.data.name} · {short(p.id)}</option>)}</select>
         </Field>
       </ActionForm>)}>指定接收人</Button>
-      <Button disabled={!active||!current} onClick={()=>inspect(current)}>交给空间负责人</Button>
+      <Talk spaceId={space.id} person={current} disabled={!active}/>
     </div>
     {!current&&<small>指定接收人后可直接交办，也可以手工创建目标。</small>}
   </div>
@@ -99,6 +101,7 @@ export function PersonDetail({person}:{person:Person}){
   return <>
     <Info rows={[[ '身份类型',person.data.coordinator?'总协调者':'指定成员' ],['职责',person.data.role]]}/>
     <div className="actions">
+      <Talk person={person}/>
       <Button onClick={()=>open('编辑身份',<EditPerson person={person}/>)}><Pencil/>编辑身份</Button>
     </div>
     <Routes person={person}/>

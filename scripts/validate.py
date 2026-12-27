@@ -156,17 +156,29 @@ def read_tables(doc, pattern):
 
 M4_COMMANDS = {
     "identity.create": "T25", "identity.revise": "T25", "space.contact": "T25",
+    "conversation.open": "T27", "conversation.draft": "T27", "conversation.handoff": "T27",
+    "turn.request": "T27", "turn.cancel": "T27",
     "connection.register": "T26", "connection.probe": "T26", "connection.revoke": "T26", "identity.route": "T26",
     "participation.bind": "T25", "participation.revoke": "T25",
 }
-M4_VIEWS = {"identities", "participations", "connections", "turns"}
-M4_READS = {"getIdentityMaterials", "getDialogueGateway"}
+M4_VIEWS = {"identities", "participations", "connections", "turns", "conversations"}
+M4_READS = {"getIdentityMaterials", "getDialogueGateway", "getConversation"}
 
 
 def check_contracts(root, docs):
     for extra in ('examples/handoffs.json','examples/v11-probes.json'):
         load(root/extra)
     schema, api, permissions, state, plan, samples, _ = (load(root/p) for p in SUITES)
+    m4 = load(root/'contracts/m4-tasks.json')
+    require(m4['version']==api['info']['version'] and m4['baseline']=='de34251403f11db611ef531903ebae890d6f85cc',
+            'M4 baseline')
+    require(list(m4['work'])==[f'M4-0{i}' for i in range(4)], 'M4 scope')
+    for i, row in enumerate(m4['work'].values()):
+        require(row['after']==[[],['M4-00'],['M4-00'],['M4-01','M4-02']][i] and
+                row['gate']==f'T{24+i}' and row['online']==(i>=2), 'M4 prerequisites or gate')
+        for p in row['offline']:
+            require((root/p).is_file() and row['gate'] in (root/p).read_text(), 'missing gate '+p)
+    require(all((root/p).is_file() for p in m4['live_evidence']), 'missing M4 live driver')
     defs = schema['$defs']
     require(permissions['version']==state['version']=='1.2.0', 'version mismatch')
     require(schema['$id']=='urn:closure:domain:1.2.0', 'domain schema version')
@@ -293,7 +305,7 @@ def main():
     check_contracts(ROOT,(ROOT/'docs/04-Interfaces.md').read_text(encoding='utf8'))
     from check_handoffs import check_handoffs
     print('PASS',check_handoffs(ROOT))
-    print('LIMIT Static design checks only. Application gates T01-T23 not run.')
+    print('LIMIT Static checks only. T01-T27 application and provider tests are separate.')
 
 
 if __name__=='__main__':

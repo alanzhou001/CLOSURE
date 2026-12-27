@@ -1,0 +1,40 @@
+.contact-intro,.chat-bar,.compose-tools,.file-card,.chat-intro{display:flex;align-items:center;gap:10px;min-width:0}
+.thread-list{max-height:205px;overflow:auto}
+.thread-list h3{margin-bottom:6px}
+.contacts .person{flex-wrap:wrap}
+.contacts .person .profile{flex-basis:145px}
+.talk-compact{padding:7px 9px;max-width:100%}
+.conversation{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:20px;overflow-wrap:anywhere}
+.chat-bar{color:var(--muted);font-size:12px;justify-content:space-between;flex-wrap:wrap}
+.transcript{background:var(--base);border:1px solid var(--line);border-radius:14px;padding:20px;
+  overflow:auto;min-height:150px;max-height:min(410px,40dvh);overscroll-behavior:contain}
+.chat-intro{flex-direction:column;text-align:center;justify-content:center;min-height:130px;color:var(--muted);font-size:13px}
+.exchange{display:flex;flex-direction:column;gap:14px}
+.exchange+.exchange{margin-top:16px}
+.bubble{display:grid;grid-template-columns:minmax(0,1fr);max-width:88%;gap:4px;align-self:flex-start;
+  padding:12px 16px;border-radius:4px 16px 16px;background:var(--panel);border:1px solid var(--line)}
+.bubble.mine{align-self:flex-end;background:var(--tint);border-color:#33544e;border-radius:16px 4px 16px 16px}
+.bubble.mine small{color:var(--brand)}
+.bubble .body-text{font-size:14px;line-height:1.65}
+.bubble summary{font-size:12px;padding:2px 0}
+.bubble [data-answer=running]::after{content:"";display:inline-block;height:13px;width:2px;background:var(--accent);margin-left:3px}
+.file-card{position:relative;align-items:flex-start;background:#10191e;padding:8px 10px;border:1px solid #395052;border-radius:8px;gap:8px}
+.file-card svg{margin-top:3px;color:var(--brand)}
+.file-card details{flex:1;min-width:0}
+.file-card summary{padding:1px 0}
+.composer{border:1px solid #414756;background:var(--base);padding:10px;border-radius:12px;min-width:0}
+.composer textarea{border:none;background:transparent;font-size:14px;min-height:64px;max-height:240px;line-height:1.55}
+.composer .compose-tools{justify-content:flex-start;flex-wrap:wrap;gap:8px}
+.compose-tools select{max-width:min(200px,100%);flex:0 1 170px;font-size:12px;padding:8px 9px}
+.compose-tools input[hidden]{display:none}
+.compose-tools select+.btn{margin-left:auto}
+@media(max-width:650px){
+  .conversation{gap:9px}
+  .chat-bar{gap:4px}
+  .transcript{padding:10px;max-height:35dvh}
+  .bubble{padding:9px 11px;max-width:96%}
+  .composer .compose-tools{display:grid;grid-template-columns:1fr 1.35fr;gap:6px}
+  .compose-tools select+.btn{margin-left:0}
+  .compose-tools .btn{padding:6px 5px;min-width:0}
+  .compose-tools select{min-width:0;max-width:100%}
+}

@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { createContext, useContext, useLayoutEffect, useRef, useState } from 'react'
 import type { FormEvent, ReactNode, ButtonHTMLAttributes } from 'react'
 import { AlertCircle, ArrowRight, Check, ChevronRight, FileCheck2, Inbox, Loader, X } from 'lucide-react'
 import type { Command, CommandResult, Preview, Resource, View } from './contract.generated'
@@ -93,10 +93,14 @@ export function Info({ rows }: {rows: Array<[string, ReactNode]>}) {
 export function Modal({ title, children, wide }: {title: string, children: ReactNode, wide?: boolean}) {
   const ref = useRef<HTMLDialogElement>(null)
   const {close} = useApp()
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = ref.current!
+    const source = document.activeElement
     element.showModal()
-    return () => element.close()
+    return () => {
+      element.close()
+      if(source instanceof HTMLElement&&source.isConnected)source.focus({preventScroll:true})
+    }
   }, [])
   const dismiss=()=>{if(!ref.current?.querySelector('form[aria-busy=true]'))close()}
   return <dialog ref={ref} aria-label={title} className={wide ? 'modal full' : 'modal'} onCancel={e => {e.preventDefault();dismiss()}}>

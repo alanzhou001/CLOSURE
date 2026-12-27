@@ -156,6 +156,10 @@ def dispatch(kernel, request, op, q, body):
         )
 
     def invoke(tx):
+        if name == "getConversation":
+            from .conversations import history
+
+            return history(tx, **q)
         if name == "getDialogueGateway":
             from .dialogue import catalog
 
@@ -257,7 +261,10 @@ def route(kernel, op):
                 spec = op["requestBody"]["content"]["application/json"]["schema"]["$ref"].split("/")[-1]
                 validate(spec, body)
             result = await run_in_threadpool(dispatch, kernel, request, op, q, body)
-            if op["operationId"] == "submitCommand" and body["type"] == "connection.probe":
+            if op["operationId"] == "submitCommand" and body["type"] in (
+                "connection.probe",
+                "turn.request",
+            ):
                 from .dialogue import execute
 
                 tasks = request.app.state.dialogue_tasks

@@ -46,7 +46,7 @@ def diagnostics(tx):
         yield dict(kind=kind, id=SYSTEM, version=max(1, tx.seq), data=d, created_at="", meta={})
 
 
-M4_KINDS = {"identities", "participations", "connections", "turns"}
+M4_KINDS = {"identities", "participations", "connections", "turns", "conversations"}
 
 
 def projection(tx, row):

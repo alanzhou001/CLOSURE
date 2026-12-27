@@ -1,10 +1,10 @@
-"""Verify two independent M0 / M1 and offline M2/M3 evidence trees for the current revision."""
+"""Verify two independent M0 / M1 and offline M2/M3/M4 evidence trees for the current revision."""
 
 import argparse
 import json
 import re
 
-from acceptance import ROOT, digest, git
+from acceptance import CASES, ROOT, check_m4, digest, git
 
 
 def read(path):
@@ -33,7 +33,7 @@ def verify(revision, tag):
         sum(c["assertions"] for c in results.values()) == run["assertions"], "Assertion count changed"
     )
     recorded = set()
-    for case in [f"T{i:02d}" for i in range(1, 23)] + [
+    for case in CASES + [
         "old_run_write",
         "review_input_race",
         "ttl_unresolved",
@@ -56,6 +56,9 @@ def verify(revision, tag):
         for image in item.pop("images"):
             require((main / image).stat().st_size > 0, image)
         browser[suite] = item
+    check_m4(main)
+    for name in ("t25-ui", "t26-ui", "t27-ui"):
+        browser[name] = read(main / (name + ".json"))
     # Database clocks and command IDs differ across independent instances.
     restart = read(main / "restart.json")
     require(restart.pop("postgres_start_before") != restart.pop("postgres_start_after"), "No PG restart")
@@ -76,6 +79,8 @@ def verify(revision, tag):
         "inputs": run["inputs"],
         "tests": sorted(results),
         "journey": journey,
+        "participation": read(main / "t25.json"),
+        "connection_guards": browser["t26-ui"],
         "restart": restart,
         "browser": {k: v["status"] for k, v in browser.items()},
     }

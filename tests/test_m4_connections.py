@@ -20,6 +20,7 @@ CONFIG = dict(
     provider="deepseek",
     endpoint="https://api.deepseek.com/chat/completions",
     model="deepseek-flash",
+    declared_version="DeepSeek-V4.1-Flash-1214",
     scope="public-test",
     max_calls=12,
     max_micro_usd=100000,
@@ -134,6 +135,7 @@ def test_t26_distinct_receipts_caps_idempotency_and_pinned_routes(kernel, tmp_pa
     [
         {"endpoint": "https://example.invalid/"},
         {"model": "invented"},
+        {"declared_version": "changed"},
         {"input_price": None},
         {"input_price": 1000},
         {"output_price": 0},

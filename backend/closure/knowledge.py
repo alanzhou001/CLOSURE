@@ -695,3 +695,19 @@ def command(tx: Tx, name: str, p: dict, expected: int | None) -> dict:
         return _review(tx, item, version, p)
     require(name == "knowledge.share")
     return _share(tx, item, version, p)
+
+
+def conversation_file(attachment):
+    """Verify a pasted UTF-8 snapshot. Never dereference a path or inherit project access."""
+    if attachment is None:
+        return None
+    name, text = attachment["name"], attachment["text"]
+    require(
+        re.fullmatch(r"[^./\\:\x00-\x1f\x7f][^/\\:\x00-\x1f\x7f]*\.(?:txt|csv|md)", name, re.IGNORECASE)
+        and not re.search(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", text)
+        and len(text.encode("utf-8")) <= 2048,
+        "INVALID_INPUT",
+        "请选择不超过 2,048 字节的 UTF-8 文本、Markdown 或 CSV 文件。",
+    )
+    require(hashlib.sha256(text.encode("utf-8")).hexdigest() == attachment["sha256"], "EVIDENCE_MISMATCH")
+    return dict(attachment)

@@ -657,6 +657,81 @@
       ],
       "live_guard": false,
       "version_rule": "update"
+    },
+    "conversation.open": {
+      "target": "身份私聊",
+      "cas": "null，可用额度和材料范围",
+      "tests": [
+        "T27"
+      ],
+      "payload": "ConversationOpen",
+      "min_phase": "M4",
+      "scope_by": "identity_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "conversation.draft": {
+      "target": "未发送草稿",
+      "cas": "会话版本，仅本地",
+      "tests": [
+        "T27"
+      ],
+      "payload": "ConversationDraft",
+      "min_phase": "M4",
+      "scope_by": "conversation_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "turn.request": {
+      "target": "请求回复",
+      "cas": "会话、身份与连接版本",
+      "tests": [
+        "T27"
+      ],
+      "payload": "TurnRequest",
+      "min_phase": "M4",
+      "scope_by": "conversation_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "update"
+    },
+    "turn.cancel": {
+      "target": "中止回复",
+      "cas": "调用版本，保留占额",
+      "tests": [
+        "T27"
+      ],
+      "payload": "TurnCancel",
+      "min_phase": "M4",
+      "scope_by": "turn_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "conversation.handoff": {
+      "target": "转为委托草稿",
+      "cas": "会话版本和本会话已完成轮次",
+      "tests": [
+        "T27"
+      ],
+      "payload": "ConversationHandoff",
+      "min_phase": "M4",
+      "scope_by": "conversation_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
     }
   }
 }

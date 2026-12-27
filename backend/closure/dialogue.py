@@ -67,6 +67,13 @@ def allowed(tx, conn, *, verified=False):
         and conn["meta"]["key_version"] == gate._key_version
         and d["account"] == gate.policy.account
         and d["model"] == gate.policy.model
+        and d["declared_version"] == gate.policy.declared_version
+        and d["input_price"] == gate.policy.input_price
+        and d["output_price"] == gate.policy.output_price
+        and d["credential_ref"] == gate.policy.credential_ref
+        and d["usage_scope"] == gate.policy.scope
+        and d["expires"] == gate.policy.expires
+        and d["capabilities"] == ["text", "stream"]
         and d["provider"] == gate.policy.provider
         and d["endpoint"] == gate.policy.endpoint,
         "SCOPE_DENIED",
@@ -110,6 +117,7 @@ def command(tx, name, p, version):
                 verified=False,
                 provider=cfg.provider,
                 model=cfg.model,
+                declared_version=cfg.declared_version,
                 account=cfg.account,
                 credential_ref=cfg.credential_ref,
                 endpoint=cfg.endpoint,
@@ -203,6 +211,10 @@ def _validate(tx, row):
     conn = tx.get("connections", d["connection_id"])
     tx.check_version(conn, d["connection_version"])
     allowed(tx, conn, verified=d["purpose"] == "dialogue")
+    if d["purpose"] == "dialogue":
+        from .conversations import validate_scope
+
+        validate_scope(tx, row)
     return conn
 
 
@@ -212,7 +224,13 @@ def _begin(tx, work):
     if d["state"] != "queued":
         return
     conn = _validate(tx, row)
-    body = chat_gateway.request(chat_gateway.PROBE)
+    if d["purpose"] == "dialogue":
+        from .conversations import reconstruct
+
+        messages = reconstruct(tx, row)
+    else:
+        messages = chat_gateway.PROBE
+    body = chat_gateway.request(messages)
     require(d["request_digest"] == digest(body), "STALE_VERSION")
     tx.settings.chat.validate(body)
     call = gateway.meter(
@@ -231,6 +249,7 @@ def _begin(tx, work):
         work_id=work,
         owner_id=m["owner_id"],
         model=d["model"],
+        declared_version=conn["data"]["declared_version"],
         connection_version=conn["version"],
     )
     m.update(call_id=call)
@@ -269,6 +288,8 @@ def _end(tx, work, reply, elapsed, error):
         return
     status = gateway.settle(tx, call["id"], reply, elapsed)
     bill = call["data"]
+    if reply and reply.result.get("model"):
+        bill["reported_model"] = reply.result["model"]
     tx.touch(row)["data"].update(
         {key: bill[key] for key in ("input_tokens", "output_tokens", "actual_micro_usd", "receipt")}
     )

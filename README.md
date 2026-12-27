@@ -4,6 +4,8 @@
 
 CLOSURE 是一个本地任务工作台。可以给研究目标设定验收标准，把任务连成依赖图，分配执行身份和调用预算，再由独立检查器核验产物。输入换版会撤下过时的成果，历史记录仍可回查。
 
+**M4-00 至 M4-03 已接入独立对话工作台。** 可在零项目时建立长期身份、指定空间负责人、分配模型连接、用文件开始多轮私聊和保存委托意图。构建后运行 `scripts/m4 start`，在另一终端运行 `scripts/m4 issue`，到[本机端口 8644](http://127.0.0.1:8644)配对。默认关闭模型调用。详见[设置与使用](docs/M4-Workbench.md)、[升级与回退](docs/M4-Upgrade.md)和[阶段清单](contracts/m4-tasks.json)。
+
 默认启动 M1 模拟环境，使用确定性执行器和独立的本地接收器，无需模型密钥。可在独立验收库按 [M2 接入手册](docs/M2.md) 启用双提供商、隔离 CLI 和只读 MCP。真实外部写入保持关闭。通过 [M3 启动与验收手册](docs/M3.md) 在独立实例使用定时任务、影子简报和策略回放。实测范围及限制见 [T16–T19 实测记录](docs/M2-Results.md) 和 [T21 目标 Mac 验收记录](docs/M3-Results.md)。
 
 ![科研复现工作台，两个标准均通过，项目额度已使用五次](docs/results/workbench.png)
@@ -58,7 +60,7 @@ make test
 make acceptance
 ```
 
-普通回归覆盖契约、迁移、领域和 HTTP。完整验收增加真实浏览器、多实例重启、M2、M3 离线测试与断言记录。T16–T19 的真实模型与宿主验收需单独授权。离线证据路径为 `evidence/<commit>/<case>/<run>/`，任何跳过的必测项都会阻止签收。两遍独立验收需要分别运行两次。若有现成开发数据库，可设置 `CLOSURE_URL` 后用 `make dev` 手动控制调度，再从已配对 CLI 执行 `scripts/closure tick --until-idle`。
+普通回归覆盖契约、迁移、领域和 HTTP。完整验收增加真实浏览器、多实例重启、M2、M3 和 M4-00 至 M4-03 离线测试与断言记录。T16–T19、T26–T27 的真实模型与宿主验收需单独授权。离线证据路径为 `evidence/<commit>/<case>/<run>/`，任何跳过的必测项都会阻止签收。两遍独立验收需要分别运行两次。若有现成开发数据库，可设置 `CLOSURE_URL` 后用 `make dev` 手动控制调度，再从已配对 CLI 执行 `scripts/closure tick --until-idle`。
 
 每次完整验收都会打印十位运行号。将同一提交两次运行的证据放在同一个 `evidence/` 下，运行 `.venv/bin/python scripts/compare.py <第一次运行号> <第二次运行号>`。脚本检查每组记录是否齐全，核对两遍的产物散列、回执水位、预算、重启状态和导出行数。运行号相同、缺少必测组或结果不一致时返回非零退出码。
 
@@ -71,8 +73,8 @@ make acceptance
 | [Goal](docs/subsystems/01-Goal.md) | [目标、任务图和验收聚合](backend/closure/goals.py) |
 | [Cognition](docs/subsystems/02-Cognition.md) | [计划快照与有界轮次](backend/closure/planning.py) |
 | [Decision](docs/subsystems/03-Decision.md) | [筛选、排序和准入](backend/closure/decision.py) |
-| [Composition](docs/subsystems/04-Composition.md) | [身份、组织和授权](backend/closure/organization.py) |
-| [Execution](docs/subsystems/05-Execution.md) | [租约](backend/closure/execution.py)、[动作审批](backend/closure/effects.py)、[计量](backend/closure/budget.py) |
-| [Knowledge](docs/subsystems/06-Knowledge.md) | [受控文件、版本和快照](backend/closure/knowledge.py) |
+| [Composition](docs/subsystems/04-Composition.md) | [长期身份和参与关系](backend/closure/identities.py)、[身份、组织和授权](backend/closure/organization.py) |
+| [Execution](docs/subsystems/05-Execution.md) | [租约](backend/closure/execution.py)、[动作审批](backend/closure/effects.py)、[计量](backend/closure/budget.py)、[会话调用](backend/closure/dialogue.py) |
+| [Knowledge](docs/subsystems/06-Knowledge.md) | [受控文件、版本和快照](backend/closure/knowledge.py)、[线程上下文](backend/closure/conversations.py) |
 | [Verification](docs/subsystems/07-Verification.md) | [独立验证及证据清单](backend/closure/verification.py) |
 | [Kernel](docs/subsystems/08-Kernel.md) | [事务和身份边界](backend/closure/kernel.py)、[HTTP](backend/closure/api.py)、[持久化](backend/closure/store.py) |

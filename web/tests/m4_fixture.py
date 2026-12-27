@@ -1,6 +1,8 @@
 """Browser-only fixture. No outside provider, no test mode in production code."""
 
+import asyncio
 import json
+import re
 import os
 from pathlib import Path
 from urllib.parse import urlparse
@@ -17,7 +19,28 @@ from tests.test_m4_connections import data, frames, setup_gateway
 async def respond(req):
     body = json.loads(req.content)
     assert "tools" not in body
+    messages = body["messages"]
+    text = messages[-1]["content"]
+    if text == "Stream this slowly":
+        return httpx.Response(200, stream=SlowStream())
+    if text.startswith("Turn 3."):
+        users = [m["content"] for m in messages if m["role"] == "user"]
+        assert len(users) == 3 and "marker.txt" in users[0] and "MAPLE" in users[0]
+        b = re.search(r"B=([0-9]+)", users[0])[1]
+        a = re.search(r"replace A with ([0-9]+)", users[1])[1]
+        answer = f"A={a}, B={b}, file=marker.txt, marker=MAPLE, source=Turn 2: replace A with {a}."
+        return httpx.Response(200, content=data(frames(answer)))
+    if text.startswith("Turn 2."):
+        await asyncio.sleep(1.0)
     return httpx.Response(200, content=data(frames()))
+
+
+class SlowStream(httpx.AsyncByteStream):
+    async def __aiter__(self):
+        chunks = list(frames("Partial"))
+        yield b"data: " + json.dumps(chunks[0]).encode() + b"\n\n"
+        await asyncio.sleep(15)
+        yield data(chunks[1:])
 
 
 def main():

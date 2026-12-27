@@ -25,12 +25,44 @@ FIELD_POLICY = ["messages", "model", "max_tokens", "stream", "stream_options", "
 PROBE = [{"role": "user", "content": "Reply with exactly OK."}]
 
 
+# The narrowly scoped live acceptance policy never transmits identity, role,
+# account, record IDs, private filenames or an arbitrary assistant response.
+PUBLIC_THIRD = (
+    "Turn 3. Report the current values of A and B, the file name and marker. "
+    "Cite the correction by turn number and quote the exact replacement instruction. "
+    "Use the form A=number, B=number, file=filename, marker=value, source=Turn N: quote."
+)
+PUBLIC_SEQUENCE = (
+    r"Turn 1\. Remember A=[1-9][0-9]{4} and B=[1-9][0-9]{4} and the marker in the file\. Reply with exactly OK\."
+    + re.escape("\n\n[File: marker.txt]\nCHECKPOINT=MAPLE\n[End file]"),
+    r"Turn 2\. Correction: replace A with [1-9][0-9]{4}\. Keep B unchanged\. Reply with exactly OK\.",
+    re.escape(PUBLIC_THIRD),
+)
+
+
+def public_test(messages):
+    if messages == PROBE:
+        return True
+    if len(messages) not in (1, 3, 5):
+        return False
+    for pos, item in enumerate(messages):
+        if set(item) != {"role", "content"}:
+            return False
+        if pos % 2 == 1:
+            if item["role"] != "assistant" or item["content"].strip() != "OK":
+                return False
+        elif item["role"] != "user" or not re.fullmatch(PUBLIC_SEQUENCE[pos // 2], item["content"]):
+            return False
+    return True
+
+
 class Policy(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, frozen=True, hide_input_in_errors=True)
     provider: Literal["deepseek"]
     credential_ref: Literal["local.deepseek"]
     endpoint: Literal["https://api.deepseek.com/chat/completions"]
     model: Literal["deepseek-flash"]
+    declared_version: Literal["DeepSeek-V4.1-Flash-1214"]
     account: str = Field(pattern=r"^[a-z][a-z0-9_-]{0,30}$")
     scope: Literal["public-test", "owner-chat"]
     input_price: Literal[300000]
@@ -158,7 +190,9 @@ class Gateway:
         body = json.dumps(payload, ensure_ascii=False)
         require(key not in body and not re.search(r"(?i)sk-[a-z0-9_-]{16,}", body), "SCOPE_DENIED")
         if self.policy.scope == "public-test":
-            require(payload["messages"] == PROBE, "SCOPE_DENIED")
+            require(
+                public_test(payload["messages"]), "SCOPE_DENIED", "当前授权仅允许固定的公开验收样例。"
+            )
         return key
 
     async def stream(self, work, payload, on_text, admit):

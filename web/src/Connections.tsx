@@ -114,7 +114,7 @@ export function Connections(){
 }
 export function ConnectionDetail({connection:c}:{connection:Link}){
   const d=c.data
-  return <Info rows={[['提供商',d.provider],['模型',d.model],['能力',d.capabilities.join(' · ')],['服务地址',d.endpoint],
+  return <Info rows={[['提供商',d.provider],['模型别名',d.model],['策略声明版本',d.declared_version],['能力',d.capabilities.join(' · ')],['服务地址',d.endpoint],
     ['调用账户',d.account],['凭据引用',d.credential_ref],['适用范围',purpose(d.usage_scope)],['有效期',date(d.expires)],
     ['次数上限',d.max_calls],['金额上限',price(d.max_micro_usd)],['策略摘要',d.policy]]}/>
 }

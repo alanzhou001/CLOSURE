@@ -6871,6 +6871,7 @@
         "usage_scope": "public-test",
         "endpoint": "https://api.deepseek.com/chat/completions",
         "model": "deepseek-flash",
+        "declared_version": "DeepSeek-V4.1-Flash-1214",
         "input_price": 300000,
         "output_price": 1200000,
         "expires": "2026-12-27T01:00:00Z",
@@ -6931,6 +6932,7 @@
       "scope": "public-test",
       "endpoint": "https://api.deepseek.com/chat/completions",
       "model": "deepseek-flash",
+      "declared_version": "DeepSeek-V4.1-Flash-1214",
       "input_price": 300000,
       "output_price": 1200000,
       "expires": "2026-12-27T01:00:00Z",
@@ -6940,6 +6942,296 @@
       "calls": 0,
       "committed_micro_usd": 0,
       "ceiling_micro_usd": 5000
+    },
+    "valid": true
+  },
+  {
+    "name": "type/ConversationOpen",
+    "definition": "ConversationOpen",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "space_id": null,
+      "max_calls": 4,
+      "max_micro_usd": 20000
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/conversation.open",
+    "definition": "Command",
+    "data": {
+      "type": "conversation.open",
+      "expected_version": null,
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "space_id": null,
+        "max_calls": 4,
+        "max_micro_usd": 20000
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/conversation.open",
+    "definition": "Command",
+    "data": {
+      "type": "conversation.open",
+      "expected_version": "1",
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "space_id": null,
+        "max_calls": 4,
+        "max_micro_usd": 20000
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/ConversationAttachment",
+    "definition": "ConversationAttachment",
+    "data": {
+      "name": "example.txt",
+      "text": "hello",
+      "sha256": "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824"
+    },
+    "valid": true
+  },
+  {
+    "name": "type/ConversationDraft",
+    "definition": "ConversationDraft",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "conversation_id": "10000000-0000-4000-8000-000000000001",
+      "text": "Please explain",
+      "attachment": null
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/conversation.draft",
+    "definition": "Command",
+    "data": {
+      "type": "conversation.draft",
+      "expected_version": 1,
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "text": "Please explain",
+        "attachment": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/conversation.draft",
+    "definition": "Command",
+    "data": {
+      "type": "conversation.draft",
+      "expected_version": "1",
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "text": "Please explain",
+        "attachment": null
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/TurnRequest",
+    "definition": "TurnRequest",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "conversation_id": "10000000-0000-4000-8000-000000000001",
+      "identity_version": 2,
+      "connection_id": "10000000-0000-4000-8000-000000000001",
+      "connection_version": 2,
+      "ceiling_micro_usd": 5000,
+      "text": "Please explain",
+      "attachment": null
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/turn.request",
+    "definition": "Command",
+    "data": {
+      "type": "turn.request",
+      "expected_version": 1,
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "identity_version": 2,
+        "connection_id": "10000000-0000-4000-8000-000000000001",
+        "connection_version": 2,
+        "ceiling_micro_usd": 5000,
+        "text": "Please explain",
+        "attachment": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/turn.request",
+    "definition": "Command",
+    "data": {
+      "type": "turn.request",
+      "expected_version": "1",
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "identity_version": 2,
+        "connection_id": "10000000-0000-4000-8000-000000000001",
+        "connection_version": 2,
+        "ceiling_micro_usd": 5000,
+        "text": "Please explain",
+        "attachment": null
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/TurnCancel",
+    "definition": "TurnCancel",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "conversation_id": "10000000-0000-4000-8000-000000000001",
+      "turn_id": "10000000-0000-4000-8000-000000000001"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/turn.cancel",
+    "definition": "Command",
+    "data": {
+      "type": "turn.cancel",
+      "expected_version": 1,
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/turn.cancel",
+    "definition": "Command",
+    "data": {
+      "type": "turn.cancel",
+      "expected_version": "1",
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/ConversationHandoff",
+    "definition": "ConversationHandoff",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "conversation_id": "10000000-0000-4000-8000-000000000001",
+      "source_turn_id": "10000000-0000-4000-8000-000000000001",
+      "intent": "Check the data"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/conversation.handoff",
+    "definition": "Command",
+    "data": {
+      "type": "conversation.handoff",
+      "expected_version": 1,
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "source_turn_id": "10000000-0000-4000-8000-000000000001",
+        "intent": "Check the data"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/conversation.handoff",
+    "definition": "Command",
+    "data": {
+      "type": "conversation.handoff",
+      "expected_version": "1",
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "conversation_id": "10000000-0000-4000-8000-000000000001",
+        "source_turn_id": "10000000-0000-4000-8000-000000000001",
+        "intent": "Check the data"
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "projection/conversations",
+    "definition": "Resource",
+    "data": {
+      "kind": "conversations",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "space_id": null,
+        "max_calls": 4,
+        "max_micro_usd": 20000,
+        "material_scope": "thread",
+        "created_at": "2026-12-27T01:00:00Z",
+        "turn_count": 0,
+        "has_draft": false,
+        "handoff_turn_id": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "type/ConversationHistory",
+    "definition": "ConversationHistory",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "conversation_id": "10000000-0000-4000-8000-000000000001",
+      "version": 2,
+      "draft": null,
+      "handoff": null,
+      "items": [
+        {
+          "turn_id": "10000000-0000-4000-8000-000000000001",
+          "version": 1,
+          "sequence": 1,
+          "state": "queued",
+          "connection_id": "10000000-0000-4000-8000-000000000001",
+          "text": "Please explain",
+          "attachment": null,
+          "answer": null,
+          "partial": null
+        }
+      ]
     },
     "valid": true
   }

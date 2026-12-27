@@ -4,7 +4,7 @@ import { refPath } from './api'
 export const pages = ['首页', '空间', '运行', '智能体', '知识', '设置'] as const
 export type Page = typeof pages[number]
 export const names: Record<Resource['kind'], string> = {
-  connections:'模型连接', turns:'调用回执', identities:'长期身份', participations:'项目参与', spaces:'空间', missions:'目标', projects:'项目', teams:'团队', agents:'智能体', agent_specs:'规格',
+  conversations:'私聊', connections:'模型连接', turns:'调用回执', identities:'长期身份', participations:'项目参与', spaces:'空间', missions:'目标', projects:'项目', teams:'团队', agents:'智能体', agent_specs:'规格',
   templates:'模板', graphs:'任务图', tasks:'任务', runs:'执行', decisions:'决策', reviews:'评审', messages:'消息',
   knowledge:'知识', knowledge_versions:'知识版本', snapshots:'输入快照', artifacts:'产物', budgets:'预算',
   approvals:'审批', effects:'动作', reconciliations:'核对单', reservations:'预留', capabilities:'能力',
@@ -40,6 +40,7 @@ export const title = (r: Resource) => {
     case 'missions': case 'tasks': return r.data.objective
     case 'knowledge_versions': return r.data.body?.trim().slice(0, 70) || `知识版本 ${r.data.revision}`
     case 'connections': case 'capabilities': return r.data.alias
+    case 'conversations': return '私聊 · '+date(r.data.created_at)+' · '+r.data.turn_count+' 轮'
     case 'turns': return (r.data.purpose==='probe'?'连接探测':'对话')+' · '+date(r.data.started_at)
     case 'messages': return r.data.body.slice(0, 72)
     case 'approvals': return r.data.summary

@@ -5,6 +5,7 @@ import { Button, Empty, Entries, Entry, Info, Pill, Section, Stack, useApp } fro
 import { AgentForm, Budget, Capability, Grant, MessageForm, MissionForm, Named, Worker } from './forms'
 import { Diagram, GraphEditor, TeamDiagram, linksOf, detailedVertex } from './graph'
 import { ImportFile } from './evidence'
+import { RecentChats } from './Chat'
 import { Connections } from './Connections'
 import { Directory } from './Directory'
 import { Setup } from './setup'
@@ -132,7 +133,7 @@ export function Home(){
     </Heading>
     {model.control?.data.m4&&<Directory home/>}
     {model.control?.data.phase==='M3'&&(!model.control.data.m4||project)&&<Panorama/>}
-    {!project?<div className="welcome">
+    {!project&&model.control?.data.m4?<RecentChats/>:!project?<div className="welcome">
       <div className="hero-emblem"><Workflow/></div>
       <div><span className="eyebrow">LOCAL WORKSPACE</span><h2>从一个可验证的目标开始</h2>
         <p>新建空间和目标，或用本地 CSV 复现一次计算。你可以逐项检查输入、执行与验收记录。</p></div>
@@ -145,6 +146,7 @@ export function Home(){
     </div>}
     <div className="columns">
       <Stack>
+        {project&&model.control?.data.m4&&<RecentChats/>}
         {project&&<MissionProgress/>}
         {project&&!current.length&&<Section title="下一步" action={<EditGraph/>}>
           <p>导入 CSV，提出知识版本。独立核验后即可固定输入，编辑并提交任务图。</p>

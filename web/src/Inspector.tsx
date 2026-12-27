@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { ContinueChat } from './Chat'
 import { ConnectionDetail, Receipt } from './Connections'
 import { PersonDetail, MemberLink, SpaceContact } from './Directory'
 import { ArrowLeft, ExternalLink, Pause, Play, X } from 'lucide-react'
@@ -16,6 +17,10 @@ function Details({row:r}:{row:Resource}) {
     return item?<button className="link" type="button" onClick={()=>inspect(item)}>{title(item)} <ExternalLink/></button>:short(id)
   }
   switch(r.kind) {
+    case 'conversations':return <>
+      <Info rows={[[ '接收人',link('identities',r.data.identity_id)],['材料范围','本会话'],['会话轮数',r.data.turn_count],['创建时间',date(r.data.created_at)]]}/>
+      <ContinueChat thread={r}/>
+    </>
     case 'connections':return <ConnectionDetail connection={r}/>
     case 'turns':return <Receipt turn={r}/>
     case 'identities':return <PersonDetail person={r}/>
