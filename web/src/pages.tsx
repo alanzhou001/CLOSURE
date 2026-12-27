@@ -105,9 +105,10 @@ function Health(){
       ['控制版本',model.control?'v'+model.control.version:'—'],
       ['事件游标','#'+session.cursor],
     ]}/>
-    {h?.data.alerts.filter(item=>!item.startsWith('M2|')).map(item=><p className="muted" key={item}>{item==='no active workers'?'暂无在线执行器，请在本机完成引导。':item}</p>)}
+    {h?.data.alerts.filter(item=>!/^M[23]\|/.test(item)).map(item=><p className="muted" key={item}>{item==='no active workers'?'暂无在线执行器，请在本机完成引导。':item}</p>)}
   </Section>
 }
+import { Appearance, Operations, Panorama } from './m3'
 export function Home(){
   const {open,project,model,session,inspect,go}=useApp()
   const {current,history,runs,reviews}=useProject()
@@ -120,13 +121,14 @@ export function Home(){
   const [filter,setFilter]=useState('需要处理')
   const groups:Record<string,Resource[]>={'需要处理':attention,'执行中':active,'已失效':stale}
   const worker=model.all('workers').find(w=>project&&w.data.project_ids.includes(project.id)&&w.data.enabled)
-  const m2=model.control?.data.phase==='M2'
+  const m2=['M2','M3'].includes(model.control?.data.phase??'')
   const launch=()=>open(m2?'配置本地模拟复现':'配置科研复现',<Setup/>)
   return <>
     <Heading name="工作概览" note={project?.data.name??'你的本地工作区'}>
       {m2&&<Button onClick={()=>go('设置')}>接入与试点<ChevronRight/></Button>}
       {project&&<Button onClick={launch}><FlaskConical/>{m2?'本地模拟复现':'科研复现'}</Button>}<NewSpace/><NewMission/>
     </Heading>
+    {model.control?.data.phase==='M3'&&<Panorama/>}
     {!project?<div className="welcome">
       <div className="hero-emblem"><Workflow/></div>
       <div><span className="eyebrow">LOCAL WORKSPACE</span><h2>从一个可验证的目标开始</h2>
@@ -244,6 +246,7 @@ export function Runs(){
   const items=groups[tab].filter(x=>(title(x)+x.id+label(resourceState(x))).toLowerCase().includes(search.trim().toLowerCase()))
   return <>
     <Heading name="运行" note={project?.data.name??'请选择项目'}><EditGraph/></Heading>
+    {model.control?.data.phase==='M3'&&<Operations/>}
     <Section title="执行记录" compact action={<input className="filter" type="search" aria-label="筛选执行记录" placeholder="按名称、状态或 ID 筛选" value={search} onChange={e=>setSearch(e.target.value)}/>}>
       <Tabs tabs={Object.keys(groups)} active={tab} onChange={v=>{setTab(v);setSearch('')}}/>
       {!items.length?<Empty>没有符合条件的记录</Empty>:items.reverse().map(item=>{
@@ -340,7 +343,7 @@ function IntegrationStatus(){
       </Section>
       <Section title="运行边界">
         <Info rows={[
-          ['运行阶段','M2 · 受控接入'],
+          ['运行阶段',model.control?.data.phase==='M3'?'M3 · 定时与恢复':'M2 · 受控接入'],
           ['调度',model.control?.data.paused?'已暂停':'未暂停'],
           ['动作权限',model.control?.data.live_effects?'外部写入已开启':'外部写入已关闭'],
         ]}/>
@@ -353,7 +356,7 @@ function IntegrationStatus(){
 }
 export function Settings(){
   const {model,open}=useApp()
-  const m2=model.control?.data.phase==='M2'
+  const m2=['M2','M3'].includes(model.control?.data.phase??'')
   const register=m2?'登记模拟能力':'登记能力'
   const sections: Array<[string, Resource['kind'][], ReactNode?]>=[
     ['审批与核对',['approvals','reconciliations','effects']],
@@ -367,6 +370,7 @@ export function Settings(){
   const [tab,setTab]=useState(sections[0][0])
   const [name,keys,action]=sections.find(s=>s[0]===tab)??sections[0]
   return <>
+    {model.control?.data.phase==='M3'&&<Appearance/>}
     <Heading name="设置" note={m2?'真实能力由本机策略控制。模拟配置与真实接入分开管理。':'仅配置本机模拟能力。账户、权限和执行器在各自范围内生效。'}/>
     <Tabs tabs={sections.map(([s])=>s)} active={name} onChange={setTab}/>
     {name==='接入与试点'?<IntegrationStatus/>:<Section title={name} compact action={action}>

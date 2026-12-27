@@ -87,7 +87,7 @@ def save(kernel, actor, destination, *, recovery=False):
 
     def snapshot(tx):
         revision = tx.c.exec_driver_sql("select version_num from alembic_version").scalar_one()
-        require(revision == "0001", "FEATURE_DISABLED")
+        require(revision == "0002", "FEATURE_DISABLED")
         manifest = dict(
             format=2,
             schema=revision,
@@ -149,7 +149,8 @@ def _load(source, engine, files, pin):
     manifest = source / "manifest.json"
     info = verified_json(manifest, pin if pin else sha(manifest))
     require(
-        info.get("schema") == "0001" and set(info.get("tables", {})) == set(TABLES), "EVIDENCE_MISMATCH"
+        info.get("schema") in ("0001", "0002") and set(info.get("tables", {})) == set(TABLES),
+        "EVIDENCE_MISMATCH",
     )
     if pin:
         require(
@@ -163,7 +164,7 @@ def _load(source, engine, files, pin):
         with engine.begin() as c:
             sql = c.exec_driver_sql
             require(
-                sql("select version_num from alembic_version").scalar_one() == info["schema"],
+                sql("select version_num from alembic_version").scalar_one() == "0002",
                 "FEATURE_DISABLED",
             )
             sql("LOCK TABLE " + ",".join(TABLES + ["tokens", "views"]) + " IN ACCESS EXCLUSIVE MODE")

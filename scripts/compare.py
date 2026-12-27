@@ -1,4 +1,4 @@
-"""Verify two independent M0 / M1 and offline M2 evidence trees for the current revision."""
+"""Verify two independent M0 / M1 and offline M2/M3 evidence trees for the current revision."""
 
 import argparse
 import json
@@ -33,7 +33,7 @@ def verify(revision, tag):
         sum(c["assertions"] for c in results.values()) == run["assertions"], "Assertion count changed"
     )
     recorded = set()
-    for case in [f"T{i:02d}" for i in range(1, 20)] + [
+    for case in [f"T{i:02d}" for i in range(1, 23)] + [
         "old_run_write",
         "review_input_race",
         "ttl_unresolved",
@@ -48,7 +48,8 @@ def verify(revision, tag):
             require(len(test["checks"]) == results[name]["assertions"], name)
             recorded.add(name)
     require(recorded == set(results), "Unrecorded tests")
-    browser = {}
+    browser = {name: read(main / name) for name in ("t16-f09.json", "t20-f10.json")}
+    require(all(x["status"] == "passed" for x in browser.values()), "Missing F09 or F10")
     for suite in ("workspace", "transport", "identity", "revision", "approvals"):
         item = read(main / f"t14-{suite}.json")
         require(item["status"] == "passed" and item["suite"] == suite, suite)

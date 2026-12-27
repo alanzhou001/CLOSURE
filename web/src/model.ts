@@ -1,7 +1,7 @@
 import type { Resource, View, Ref, Evidence, Scope, Limits } from './contract.generated'
 import { refPath } from './api'
 
-export const pages = ['首页', '空间', '智能体', '运行', '知识', '设置'] as const
+export const pages = ['首页', '空间', '运行', '智能体', '知识', '设置'] as const
 export type Page = typeof pages[number]
 export const names: Record<Resource['kind'], string> = {
   spaces:'空间', missions:'目标', projects:'项目', teams:'团队', agents:'智能体', agent_specs:'规格',

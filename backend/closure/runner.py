@@ -144,7 +144,8 @@ def perform(kernel, worker, runtimes, *, offset=0, drop_finish=False):
         run.close()
 
 
-def tick(kernel, until_idle=False):
+def tick(kernel, until_idle=False, *, boot=False):
+    from .healthlog import mark
     from .service import home
 
     performed = []
@@ -157,11 +158,18 @@ def tick(kernel, until_idle=False):
             if tx.system["data"]["paused"]:
                 return False
             verification.autocheck(tx)
+            from . import schedule, operations
+
+            schedule.fire(tx)
+            operations.daily(tx)
             decision.schedule(tx)
             planning.poll(tx)
             return any(r["data"]["state"] == "queued" for r in tx.all("runs"))
 
-        if not kernel.atomic(cycle):
+        queued = kernel.atomic(cycle)
+        if boot:
+            mark("scheduler_checked")
+        if not queued:
             break
         done = False
         for w in kernel.rows("workers"):
@@ -170,6 +178,7 @@ def tick(kernel, until_idle=False):
                 continue
             client = Client(kernel.settings.origin, path.read_text())
             try:
+                mark("worker_claim")
                 result = perform(kernel, client, w["data"]["runtime_ids"])
             finally:
                 client.close()

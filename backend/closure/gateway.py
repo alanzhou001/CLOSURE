@@ -70,7 +70,7 @@ def activate(tx):
         tx.actor["role"] == "K" and tx.settings.permits and not tx.system["meta"].get("recovery_id"),
         "SCOPE_DENIED",
     )
-    if tx.system["data"]["phase"] != "M2":
+    if tx.system["data"]["phase"] not in ("M2", "M3"):
         tx.touch(tx.system)["data"]["phase"] = "M2"
     # Real external writes are not part of this release.
     require(not tx.system["data"]["live_effects"], "FEATURE_DISABLED")
@@ -78,7 +78,7 @@ def activate(tx):
 
 def enabled(tx):
     return (
-        tx.system["data"]["phase"] == "M2"
+        tx.system["data"]["phase"] in ("M2", "M3")
         and bool(tx.settings.permits)
         and not tx.system["meta"].get("recovery_id")
     )

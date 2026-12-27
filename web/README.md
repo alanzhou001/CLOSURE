@@ -2,6 +2,8 @@
 
 本地 React 与 TypeScript 客户端使用 React Flow 绘制任务和团队关系图。契约测试在 Node 进程内执行，固定样本不参与生产包构建。
 
+后续界面开发沿用 UI v1.0「深空画布」。参见[设计与适配原则](AGENTS.md)、[视觉参数](design/design-tokens.json)和[标识](design/closure-mark.svg)。各阶段共用深色主题。在 [M3 模式](../docs/M3.md) 下，首页展示所有可见项目，运行页提供计划与草稿状态，设置页支持当前会话配色。
+
 ## 安装与校验
 
 在 `web` 目录中使用 Node.js 22.12 或更高版本。首次安装从锁文件取包，不需要模型凭据。

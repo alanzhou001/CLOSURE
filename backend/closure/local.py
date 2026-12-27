@@ -31,6 +31,10 @@ def handle(k, p):
     actor = k.authenticate(p.get("session", ""))
     require(actor["role"] == "O", "SCOPE_DENIED")
     k.atomic(lambda tx: None, actor)
+    if action in ("m3-status", "brief", "policy", "replay", "outbox-retry"):
+        from .operations import admin
+
+        return k.atomic(lambda tx: admin(tx, p), actor)
     if action == "probe":
         from .live import probe
 
@@ -55,7 +59,11 @@ def handle(k, p):
     if action == "backup":
         from . import backup
 
-        return str(backup.save(k, actor, Path(p["destination"])))
+        return str(
+            backup.save(
+                k, actor, Path(p["destination"]), recovery=k.rows("system")[0]["data"]["phase"] == "M3"
+            )
+        )
     if action == "export":
         from . import export
 
@@ -85,10 +93,13 @@ def handle(k, p):
 
 def lifecycle(kernel, auto):
     lock = asyncio.Lock()
+    ready = asyncio.Event()
 
     async def connection(reader, writer):
         try:
             p = json.loads(await asyncio.wait_for(reader.readline(), 10))
+            if auto and p.get("action") == "tick":
+                await asyncio.wait_for(ready.wait(), 30)
             async with lock:
                 value = await asyncio.to_thread(handle, kernel, p)
             result = {"result": value}
@@ -105,14 +116,36 @@ def lifecycle(kernel, auto):
 
         from . import runner
 
+        from .healthlog import mark, backoff
+        from urllib.parse import urlparse
+
+        active = False
+        failures = 0
         while True:
-            await asyncio.sleep(1)
+            await asyncio.sleep(1 if active else 0.05)
             try:
                 async with lock:
-                    await asyncio.to_thread(runner.tick, kernel)
+                    if not active:
+                        _, probe = await asyncio.wait_for(
+                            asyncio.open_connection("127.0.0.1", urlparse(kernel.settings.origin).port), 3
+                        )
+                        probe.close()
+                        await probe.wait_closed()
+                        mark("api_ready")
+                    await asyncio.to_thread(runner.tick, kernel, boot=not active)
+                    if not active:
+                        mark("poll_ready")
+                    ready.set()
+                    active = True
+                    failures = 0
             except Exception as e:
                 logging.warning("Tick failed (%s), backing off", type(e).__name__)
-                await asyncio.sleep(5)
+                delay = backoff(failures)
+                mark("poll_backoff", delay)
+                ready.clear()
+                active = False
+                failures += 1
+                await asyncio.sleep(delay)
 
     @asynccontextmanager
     async def lifespan(app):

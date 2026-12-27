@@ -189,7 +189,7 @@ def _authorize(tx, projects, view=None):
         actor["role"] == "O" and actor["id"] == OWNER and actor.get("_hash") and actor.get("session_id"),
         "SCOPE_DENIED",
     )
-    require(tx.system["data"]["phase"] in {"M1", "M2"}, "FEATURE_DISABLED")
+    require(tx.system["data"]["phase"] in {"M1", "M2", "M3"}, "FEATURE_DISABLED")
     for project in projects:
         tx.get("projects", project)
     if view:
@@ -203,7 +203,7 @@ def _authorize(tx, projects, view=None):
 
 
 def _freeze(tx, projects, as_of_cursor, mode):
-    require(mode == "simulated" or tx.system["data"]["phase"] == "M2", "FEATURE_DISABLED")
+    require(mode == "simulated" or tx.system["data"]["phase"] in ("M2", "M3"), "FEATURE_DISABLED")
     _authorize(tx, projects)
     if as_of_cursor is not None:
         require(tx.seq == as_of_cursor, "STALE_VERSION")

@@ -41,6 +41,9 @@ def run(args):
         )
         env.pop("CLOSURE_PAIRING_TOKEN", None)
         env.pop("CLOSURE_M2_POLICY", None)
+        env.pop("CLOSURE_M3", None)
+        if any(Path(a).name == "m3.spec.ts" for a in args):
+            env["CLOSURE_M3"] = "1"
         for key in (
             "OPENAI_API_KEY",
             "DEEPSEEK_API_KEY",
@@ -114,8 +117,8 @@ if __name__ == "__main__":
     for spec in named or sorted(
         p.name for p in (Path(__file__).resolve().parents[1] / "tests").glob("*.spec.ts")
     ):
-        phase = "T16" if Path(spec).name == "m2.spec.ts" else "T14"
-        if grep in {"T14", "T16"} and phase != grep:
+        phase = {"m2.spec.ts": "T16", "m3.spec.ts": "T20"}.get(Path(spec).name, "T14")
+        if grep in {"T14", "T16", "T20"} and phase != grep:
             continue
         targets.append([spec, *rest, *([] if grep is not None else ["--grep", phase])])
     if not targets:

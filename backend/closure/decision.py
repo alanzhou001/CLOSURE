@@ -51,7 +51,7 @@ def capability(tx, ident, kind):
         and data["enabled"]
         and (
             data["mode"] == "simulated"
-            or (tx.system["data"]["phase"] == "M2" and kind in ("runtime", "model"))
+            or (tx.system["data"]["phase"] in ("M2", "M3") and kind in ("runtime", "model"))
         ),
         "SCOPE_DENIED",
     )
@@ -353,6 +353,12 @@ def _candidates(tx, task, metrics, active):
             ranks,
         )
     _, winner, details = min(feasible, key=lambda v: v[0])
+    if tx.system["data"]["phase"] == "M3":
+        from . import policy
+
+        winner, audit = policy.route(tx, options, ranks, active, data["project_id"])
+        details = next(v for _, candidate, v in feasible if candidate is winner)
+        details["routing"] = audit
     return options, winner, details, "ADMITTED", ranks
 
 
@@ -543,6 +549,7 @@ def schedule(tx: Tx, project_id=None):
                 "project_id": project,
                 "batch_id": batch,
                 "ranks": ranks,
+                **({"routing": details["routing"]} if details and "routing" in details else {}),
                 "deadline": stamp(deadline) if deadline else None,
                 "global_free": tx.settings.global_slots - len(active),
                 "project_free": tx.settings.project_slots - counts[project],

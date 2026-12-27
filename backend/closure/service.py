@@ -29,10 +29,27 @@ def open_kernel():
     url = os.environ["CLOSURE_URL"]
     schema = os.getenv("CLOSURE_SCHEMA", "public")
     engine = connect(url, schema)
-    if schema != "public":
-        with engine.begin() as c:
-            c.exec_driver_sql(f"CREATE SCHEMA IF NOT EXISTS {schema}")
-    migrate(engine)
+    from .healthlog import mark, backoff
+    import time
+    from sqlalchemy.exc import OperationalError
+
+    for attempt in range(6):
+        try:
+            with engine.connect() as c:
+                c.exec_driver_sql("SELECT 1")
+            mark("database_ready")
+            if schema != "public":
+                with engine.begin() as c:
+                    c.exec_driver_sql(f"CREATE SCHEMA IF NOT EXISTS {schema}")
+            migrate(engine)
+            mark("migration_complete")
+            break
+        except OperationalError:
+            if os.getenv("CLOSURE_M3") != "1" or attempt == 5:
+                raise
+            delay = backoff(attempt)
+            mark("database_backoff", delay)
+            time.sleep(delay)
     k = Kernel(engine, Settings(files=path / "files", receiver=path / "receiver", origin=origin()))
     if policy := os.getenv("CLOSURE_M2_POLICY"):
         from . import gateway, providers
@@ -44,6 +61,10 @@ def open_kernel():
                 keys, Path(policy).parent / "m2-paid.jsonl", policy
             )
         k.atomic(gateway.activate)
+    if os.getenv("CLOSURE_M3") == "1":
+        from .schedule import activate
+
+        k.atomic(activate)
     return k
 
 

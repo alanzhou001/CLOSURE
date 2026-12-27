@@ -83,7 +83,7 @@ export function Diagram({ items, links, select, connect }: {
       aria-label="关系图" nodes={nodes} edges={edges} nodesDraggable={false} nodesConnectable={!!connect}
       minZoom={.12} maxZoom={1.5} onConnect={({source,target})=>connect?.(source,target)}
       onNodeClick={(_,n)=>select?.(n.id)} deleteKeyCode={null}>
-      <Background gap={18} size={1.1} color="#c8d4d0"/>
+      <Background gap={18} size={1.1} color="#414751"/>
       <Controls showInteractive={false}/>
     </ReactFlow>
   </div>

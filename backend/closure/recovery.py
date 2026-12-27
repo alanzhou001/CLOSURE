@@ -58,6 +58,19 @@ def _index(tx, kind):
     return {r["id"]: digest(r["data"]) for r in tx.all(kind)}
 
 
+def calendar(tx):
+    return dict(
+        schedules={
+            r["id"]: dict(
+                next_at=r["data"]["next_at"], revision=r["meta"]["revision"], enabled=r["data"]["enabled"]
+            )
+            for r in tx.all("schedules")
+        },
+        occurrences={r["id"]: r["data"] for r in tx.all("occurrences")},
+        drafts=sorted(r["data"]["day"] for r in tx.all("_briefs")),
+    )
+
+
 def checkpoint(tx):
     _owner(tx)
     _paused(tx)
@@ -67,6 +80,7 @@ def checkpoint(tx):
         "source": SOURCE,
         "journal_count": len(records),
         "journal_digest": digest(records),
+        "calendar": calendar(tx),
         "charges": _index(tx, "_charges"),
         "attempts": _index(tx, "_attempts"),
         "m2_calls": _index(tx, "_m2_calls"),
@@ -158,6 +172,7 @@ def _source_seal(tx, info, pin):
         gaps.append("unverified_delivery")
     return {
         "source": SOURCE,
+        "calendar": calendar(tx),
         "manifest_sha256": pin,
         "instance_epoch": m["instance_epoch"],
         "start_at": info["created_at"],
@@ -207,6 +222,14 @@ def initialize(tx, info, pin):
     _paused(tx)
     meta = tx.system["meta"]
     require(meta["instance_epoch"] == info["instance_epoch"] and not meta.get("source_retired"), MISMATCH)
+    baseline = info["recovery"].get("calendar")
+    if baseline is not None or tx.system["data"]["phase"] == "M3":
+        require(calendar(tx) == baseline, MISMATCH)
+    for rule in tx.all("schedules"):
+        tx.touch(rule)["meta"].update(
+            restore_hold=True, reason="RECOVERY_HOLD", stopped_at=rule["data"]["next_at"]
+        )
+        rule["data"].update(enabled=False, next_at=None)
     prior = meta.get("recovery_id")
     if prior:
         require(tx.get("_recovery_freezes", prior)["data"]["released"], "PAUSED")
@@ -301,6 +324,7 @@ def _status(tx):
         "version": tx.system["version"],
         "restore_id": row["id"],
         "paused": tx.system["data"]["paused"],
+        "calendar": d.get("calendar_comparison"),
         "freeze": {
             "start_at": d["start_at"],
             "end_at": d["end_at"],
@@ -439,6 +463,22 @@ def compare(kernel, actor, seal_path, seal_sha256, expected):
             and parse(d["start_at"]) <= parse(seal["stopped_at"]) <= tx.now,
             MISMATCH,
         )
+        if baseline := d["baseline"].get("calendar"):
+            final = seal.get("calendar")
+            require(
+                final
+                and all(final["occurrences"].get(i) == o for i, o in baseline["occurrences"].items()),
+                MISMATCH,
+            )
+            d["calendar_comparison"] = dict(
+                snapshot=baseline["schedules"],
+                stopped=final["schedules"],
+                quarantined=[
+                    v for i, v in final["occurrences"].items() if i not in baseline["occurrences"]
+                ],
+                draft_days=final["drafts"],
+                automatic_replay=False,
+            )
         d.update(
             seal=seal_sha256,
             end_at=seal["stopped_at"],

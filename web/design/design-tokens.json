@@ -1,0 +1,36 @@
+{
+  "version": "1.0",
+  "theme": "深空画布",
+  "scope": "交互原型的参考参数，尺寸单位 px，非系统契约",
+  "colors": {
+    "base": "#0f1116",
+    "rail": "#121a1c",
+    "panel": "#181c23",
+    "edge": "#2b303a",
+    "hair": "#343946",
+    "txt": "#f1f4f8",
+    "quiet": "#a2abba",
+    "faded": "#8d96a8",
+    "brand": "#81e4c6",
+    "btn": "#69e3bc",
+    "mint": "#69e3bc",
+    "lav": "#b5a2fb",
+    "sun": "#eabd7f"
+  },
+  "sampleGraphColors": ["#70dfbf", "#84b9ff", "#b6a1fe", "#f0bc7e"],
+  "customizationPreview": ["brand", "btn", "base"],
+  "typography": {
+    "family": "-apple-system, BlinkMacSystemFont, SF Pro Text, PingFang SC, Microsoft YaHei, sans-serif",
+    "body": 14, "bodyLineHeight": 1.5, "section": 15, "pageTitle": 18,
+    "secondary": 12, "metric": 26, "dashboardTotal": 29, "numbers": "tabular-nums"
+  },
+  "layout": {
+    "sidebar": {"min": 148, "containerPercent": 16.5, "max": 192},
+    "sidebarMedium": 134, "sidebarMediumHome": 62,
+    "pageHeader": 62, "cardRadius": 12, "buttonRadius": 8,
+    "gridPitch": 18, "infoCardWidth": 300, "columnCentersPercent": [7.7, 25, 48, 71, 90.5],
+    "agentDiameter": {"chief": 56, "lead": 39, "member": 36},
+    "relationLine": 1.2, "emphasizedLine": 1.8, "flowSeconds": 8,
+    "containerMaxWidths": {"medium": 899, "topNavigation": 699, "verticalGraph": 615, "stackedRunPanels": 575}
+  }
+}

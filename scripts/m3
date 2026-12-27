@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")/.."
+umask 077
+export CLOSURE_M3=1 CLOSURE_HOME="$PWD/.local/m3" CLOSURE_ORIGIN=http://127.0.0.1:8643
+unset CLOSURE_URL CLOSURE_M2_POLICY CLOSURE_SCHEMA CLOSURE_OPENAI_FILE CLOSURE_DEEPSEEK_FILE
+export CLOSURE_PG_BINDIR="${CLOSURE_PG_BINDIR:-$PWD/.local/pg-runtime/bin}"
+export PYTHONPATH="$PWD/backend:$PWD"
+case "${1:-start}" in
+ start) exec .venv/bin/python scripts/local.py ;;
+ begin|watch|report|sample) exec .venv/bin/python scripts/m3_capture.py "$1" ;;
+ pair-local) scripts/closure issue | scripts/closure pair ;;
+ *) exec scripts/closure "$@" ;;
+esac

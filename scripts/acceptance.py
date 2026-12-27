@@ -1,4 +1,4 @@
-"""Run clean M0/M1 and offline M2 gates with the browser, two databases and per-case evidence."""
+"""Run clean M0/M1 and offline M2/M3 gates with the browser, two databases and per-case evidence."""
 
 import hashlib
 import json
@@ -48,6 +48,7 @@ def run():
         "OPENAI_API_KEY",
         "DEEPSEEK_API_KEY",
         "CLOSURE_M2_POLICY",
+        "CLOSURE_M3",
         "CLOSURE_OPENAI_FILE",
         "CLOSURE_DEEPSEEK_FILE",
         "ANTHROPIC_API_KEY",
@@ -57,10 +58,11 @@ def run():
         "uv.lock",
         "web/package-lock.json",
         "migrations/versions/0001_core.py",
+        "migrations/versions/0002_schedule.py",
         *Path("examples/m1-reproduction").glob("*.*"),
     ]
     data = dict(
-        coverage="T01-T15 and offline T16-T19 only",
+        coverage="T01-T15 and offline T16-T22, T21 manual Mac window excluded",
         revision=rev,
         run=tag,
         started=stamp(),
@@ -80,7 +82,7 @@ def run():
     engine.dispose()
 
     def save():
-        for case in ["T%02d" % i for i in range(1, 20)] + [
+        for case in ["T%02d" % i for i in range(1, 23)] + [
             "review_input_race",
             "old_run_write",
             "ttl_unresolved",
@@ -106,7 +108,19 @@ def run():
     with tempfile.TemporaryDirectory() as cache:
         env.update(PYTHONPYCACHEPREFIX=cache, PATH=str(ROOT / ".venv/bin") + os.pathsep + env["PATH"])
         invoke(["make", "contract"])
-        invoke(["ruff", "check", "--select", "E7,E9,F", "backend", "tests", "scripts/m2_live.py"])
+        invoke(
+            [
+                "ruff",
+                "check",
+                "--select",
+                "E7,E9,F",
+                "backend",
+                "tests",
+                "scripts/m2_live.py",
+                "scripts/m3_capture.py",
+                "web/tests/m3_fixture.py",
+            ]
+        )
         invoke(
             [
                 "python",
@@ -139,10 +153,26 @@ def run():
         "t16-f09.json",
         "t16-f09.png",
         "m2-recovery.json",
+        "m3-recovery.json",
+        "t20-f10.json",
+        "m3-schedule.png",
+        *[f"m3-{width}.png" for width in (1440, 1280, 820, 390, 720)],
     ):
         if not (work / f).is_file():
             raise RuntimeError("Missing " + f)
-    recovery = json.loads((work / "m2-recovery.json").read_text())
+    for stage in ("m2", "m3"):
+        validate_recovery(work / f"{stage}-recovery.json")
+    f10 = json.loads((work / "t20-f10.json").read_text())
+    if f10["status"] != "passed" or f10["external"] or f10["errors"]:
+        raise RuntimeError("Incomplete F10 offline")
+    if json.loads((work / "t16-f09.json").read_text())["status"] != "passed":
+        raise RuntimeError("Incomplete F09")
+    data["browser"] = ["F09", "F10 offline"]
+    check_browser(work, data, root, tag, rev, save)
+
+
+def validate_recovery(path):
+    recovery = json.loads(path.read_text())
     if set(recovery) != {"missing_at_t0", "approved_at_t0"} or not all(
         v["bad_file_denied"]
         and v["simulated_deliveries"] == 1
@@ -152,9 +182,9 @@ def run():
         for v in recovery.values()
     ):
         raise RuntimeError("Incomplete recovery drill")
-    if json.loads((work / "t16-f09.json").read_text())["status"] != "passed":
-        raise RuntimeError("Incomplete F09")
-    data["browser"] = []
+
+
+def check_browser(work, data, root, tag, rev, save):
     for name in ("workspace", "transport", "identity", "revision", "approvals"):
         result = json.loads((work / f"t14-{name}.json").read_text())
         if result["suite"] != name or result["status"] != "passed":
@@ -162,7 +192,7 @@ def run():
         if not all((work / image).stat().st_size > 0 for image in result["images"]):
             raise RuntimeError("Empty screenshot for " + name)
         data["browser"].append(name)
-    for case in [f"T{i:02d}" for i in range(1, 20)] + [
+    for case in [f"T{i:02d}" for i in range(1, 23)] + [
         "review_input_race",
         "old_run_write",
         "ttl_unresolved",

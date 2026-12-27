@@ -82,20 +82,25 @@ def save_results(branch, report):
     if root := os.environ.get("CLOSURE_EVIDENCE"):
         output = Path(root)
         output.mkdir(parents=True, exist_ok=True)
-        path = output / "m2-recovery.json"
+        path = output / ("m3-recovery.json" if report["test"].startswith("T21") else "m2-recovery.json")
         data = json.loads(path.read_text()) if path.exists() else {}
         data[branch] = report
         path.write_text(json.dumps(data, sort_keys=True, indent=2) + "\n")
 
 
 @pytest.mark.parametrize("existing", [False, True], ids=["absent-intent", "approved-at-backup"])
-def test_t19_receiver_survives_loss_of_the_business_database(tmp_path, existing):
+@pytest.mark.parametrize("m3", [False, True])
+def test_t19_t21_receiver_survives_loss_of_the_business_database(tmp_path, existing, m3):
     from closure import recovery
 
     root = tmp_path
     receiver = Receiver(root / "receiver")
     with database() as primary:
         original = Kernel(primary, Settings(root / "original", receiver.directory))
+        if m3:
+            from closure import schedule
+
+            original.atomic(schedule.activate)
         token, actor = owner(original)
         w, gateway, action = prepare(original)
         other, old_claim, unbound, old = tickets(original, w)
@@ -327,7 +332,7 @@ def test_t19_receiver_survives_loss_of_the_business_database(tmp_path, existing)
         save_results(
             "approved_at_t0" if existing else "missing_at_t0",
             {
-                "test": "T19 recovery only",
+                "test": "T21 M3 recovery" if m3 else "T19 recovery only",
                 "checkpoint": info["created_at"],
                 "failure": failure,
                 "isolated": isolation["stopped_at"],

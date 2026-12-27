@@ -64,7 +64,9 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if group in ("graph", "task"):
+    if group == "schedule":
+        from . import schedule as module
+    elif group in ("graph", "task"):
         from . import goals as module
     elif group == "knowledge":
         from . import knowledge as module
@@ -118,7 +120,10 @@ def authorize(tx, name, p):
         {"O": "ownerSession", "R": "runToken", "V": "internalVerifier"}.get(role) in rule["principals"],
         "SCOPE_DENIED",
     )
-    require(rule["min_phase"] == "M1", "FEATURE_DISABLED")
+    require(
+        rule["min_phase"] == "M1" or tx.system["data"]["phase"] == "M3" and rule["min_phase"] == "M3",
+        "FEATURE_DISABLED",
+    )
     if p.get("mode") == "live":
         from .gateway import enabled
 

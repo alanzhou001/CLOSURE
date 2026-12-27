@@ -17,6 +17,7 @@ def migrate(engine, down=False):
     cfg = Config()
     cfg.set_main_option("script_location", str(ROOT / "migrations"))
     with engine.begin() as c:
+        c.exec_driver_sql("SELECT pg_advisory_xact_lock(hashtext(current_schema()::text), 30003)")
         cfg.attributes["connection"] = c
         if down:
             command.downgrade(cfg, "base")

@@ -43,3 +43,18 @@ def trim(tx, window=5000):
     if window < 1:
         raise ValueError("Window must be positive")
     tx.c.exec_driver_sql("UPDATE control SET floor=greatest(floor,%s) WHERE id=1", (tx.seq - window,))
+
+
+def retry(tx, event):
+    from .core import require, stamp
+    from .recovery import _owner
+
+    _owner(tx)
+    row = tx.c.exec_driver_sql(
+        """UPDATE outbox SET attempts=0,failed=false,available_at=%s,last_error=NULL
+        WHERE event_id=%s AND failed AND NOT delivered RETURNING event_id""",
+        (tx.now, event),
+    ).first()
+    require(row, "INVALID_TRANSITION")
+    tx.add("_notification_retries", dict(event=event, owner=tx.actor["id"], at=stamp(tx.now)))
+    return dict(event=event, state="pending")

@@ -91,6 +91,6 @@ def status(tx):
 
 
 def alerts(tx):
-    if tx.system["data"]["phase"] != "M2":
+    if tx.system["data"]["phase"] not in ("M2", "M3"):
         return []
     return [f"M2|{kind}|{value}" for kind, value in status(tx).items()]

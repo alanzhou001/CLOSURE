@@ -447,7 +447,8 @@ def test_t15_gateway_crash_receipt_survives_separate_service_and_pg_restart(tmp_
             k.engine.dispose()
 
 
-def test_t15_local_launcher_demo_and_paused_restart():
+@pytest.mark.parametrize("m3", [False, True])
+def test_t15_t21_local_launcher_demo_and_paused_restart(m3):
     import sys
     from tests.private_pg import _pg_bin
 
@@ -461,6 +462,7 @@ def test_t15_local_launcher_demo_and_paused_restart():
             CLOSURE_ORIGIN=origin,
             CLOSURE_HOME=home,
             CLOSURE_PG_BINDIR=str(_pg_bin()),
+            CLOSURE_M3="1" if m3 else "0",
             PYTHONPATH="backend:.",
         )
 
@@ -476,9 +478,27 @@ def test_t15_local_launcher_demo_and_paused_restart():
                     result = json.loads(cli("demo"))
                     assert result["mission"]["data"]["complete"]
                     assert result["budget"]["data"]["settled"] == 2
+                    if m3:
+                        assert json.loads(cli("m3-status"))["policy"] == "v1"
+                        assert json.loads(cli("policy", "v2")) == "v2"
+                        assert len(json.loads(cli("replay", "v2"))["rows"]) >= 2
+                        assert json.loads(cli("policy", "v1")) == "v1"
                     version = json.loads(cli("pause"))["version"]
                 else:
                     state = json.loads(cli("status"))
                     assert state["data"]["paused"] and state["version"] == version
                     assert len(json.loads(cli("inspect", "runs"))) == 2
+            if m3:
+                stages = [
+                    json.loads(row)["stage"]
+                    for row in (Path(home) / "health.jsonl").read_text().splitlines()
+                ]
+                assert stages.index("worker_claim") > stages.index("scheduler_checked")
+                assert stages[:5] == [
+                    "database_ready",
+                    "migration_complete",
+                    "api_ready",
+                    "scheduler_checked",
+                    "poll_ready",
+                ]
             assert not (Path(home) / "development-pg" / "postmaster.pid").exists()

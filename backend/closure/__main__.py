@@ -41,6 +41,11 @@ def parse():
     add("export", "destination").add_argument("projects", nargs="+")
     commands.choices["export"].add_argument("--mode", choices=["simulated", "live"], default="simulated")
     add("m2-status")
+    add("m3-status")
+    add("brief")
+    add("outbox-retry", "event")
+    for action in ("policy", "replay"):
+        add(action).add_argument("version", choices=["v1", "v2"])
     add("probe", "runtime")
     add("mcp-read").add_argument("edition", choices=["v1", "v2"])
     add("backup", "destination")
@@ -96,7 +101,11 @@ def main(args):
             return request(cmd, runtime=args.runtime)
         if cmd == "mcp-read":
             return request(cmd, edition=args.edition)
-        if cmd in ("receiver", "m2-status"):
+        if cmd in ("policy", "replay"):
+            return request(cmd, version=args.version)
+        if cmd == "outbox-retry":
+            return request(cmd, event=args.event)
+        if cmd in ("receiver", "m2-status", "brief", "m3-status"):
             return request(cmd)
         if cmd == "tick":
             return request(cmd, until_idle=args.until_idle)

@@ -19,6 +19,9 @@ def diagnostics(tx):
         for w in tx.all("workers")
         if w["data"]["enabled"] and w["meta"].get("bound") and parse(w["data"]["expires_at"]) > tx.now
     )
+    from .operations import alerts
+
+    free = disk_usage(tx.files).free
     lag = max(0, int((tx.now - oldest).total_seconds())) if oldest else 0
     for kind, d in [
         (
@@ -35,11 +38,12 @@ def diagnostics(tx):
             dict(
                 db_ready=True,
                 worker_count=count,
-                disk_free_bytes=disk_usage(tx.files).free,
+                disk_free_bytes=free,
                 outbox_lag_seconds=lag,
                 alerts=(["outbox delivery failed"] if failed else [])
                 + ([] if count else ["no active workers"])
-                + stage_alerts(tx),
+                + stage_alerts(tx)
+                + alerts(tx, free),
             ),
         ),
     ]:
@@ -60,7 +64,9 @@ def projection(tx, row):
 
 
 def rows(tx, kind, q):
-    require(kind not in ("schedules", "occurrences"), "FEATURE_DISABLED")
+    require(
+        tx.system["data"]["phase"] == "M3" or kind not in ("schedules", "occurrences"), "FEATURE_DISABLED"
+    )
     pid, space = q.get("project_id"), q.get("space_id")
     mission = tx.get("projects", pid)["data"]["mission_id"] if pid else None
     if space:
@@ -68,7 +74,12 @@ def rows(tx, kind, q):
     choices = (
         [kind]
         if kind
-        else [k for k in SINGULAR if not k.startswith("_") and k not in ("schedules", "occurrences")]
+        else [
+            k
+            for k in SINGULAR
+            if not k.startswith("_")
+            and (tx.system["data"]["phase"] == "M3" or k not in ("schedules", "occurrences"))
+        ]
     )
     items = []
     for k in choices:
@@ -177,7 +188,9 @@ def page(tx, q, run=None):
 
 def get(tx, q):
     k, i = q["kind"], q["id"]
-    require(k not in ("schedules", "occurrences"), "FEATURE_DISABLED")
+    require(
+        tx.system["data"]["phase"] == "M3" or k not in ("schedules", "occurrences"), "FEATURE_DISABLED"
+    )
     if k in ("health", "outbox"):
         for row in diagnostics(tx):
             if k == row["kind"] and i == row["id"]:
