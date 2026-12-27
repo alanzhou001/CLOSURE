@@ -8,14 +8,15 @@ import tempfile
 from importlib import import_module
 from pathlib import Path
 
-from .contract import API
+from .contract import VERSION
 from .core import DomainError, Tx, fail, require, stamp, uid
 from .knowledge import read_file
 
 TABLES = [
     t for t in import_module("migrations.versions.0001_core").tables if t not in ("tokens", "views")
 ]
-APP = API["info"]["version"]
+APP = VERSION
+REVISION = "0003"
 
 
 def sha(path):
@@ -87,7 +88,7 @@ def save(kernel, actor, destination, *, recovery=False):
 
     def snapshot(tx):
         revision = tx.c.exec_driver_sql("select version_num from alembic_version").scalar_one()
-        require(revision == "0002", "FEATURE_DISABLED")
+        require(revision == REVISION, "FEATURE_DISABLED")
         manifest = dict(
             format=2,
             schema=revision,
@@ -149,12 +150,15 @@ def _load(source, engine, files, pin):
     manifest = source / "manifest.json"
     info = verified_json(manifest, pin if pin else sha(manifest))
     require(
-        info.get("schema") in ("0001", "0002") and set(info.get("tables", {})) == set(TABLES),
+        info.get("format") == 2
+        and info.get("app") == APP
+        and info.get("schema") == REVISION
+        and set(info.get("tables", {})) == set(TABLES),
         "EVIDENCE_MISMATCH",
     )
     if pin:
         require(
-            info.get("format") == 2 and info.get("app") == APP and info.get("recovery"),
+            info.get("recovery"),
             "EVIDENCE_MISMATCH",
         )
     files.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
@@ -164,7 +168,7 @@ def _load(source, engine, files, pin):
         with engine.begin() as c:
             sql = c.exec_driver_sql
             require(
-                sql("select version_num from alembic_version").scalar_one() == "0002",
+                sql("select version_num from alembic_version").scalar_one() == REVISION,
                 "FEATURE_DISABLED",
             )
             sql("LOCK TABLE " + ",".join(TABLES + ["tokens", "views"]) + " IN ACCESS EXCLUSIVE MODE")

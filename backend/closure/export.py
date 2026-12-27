@@ -13,7 +13,7 @@ from pathlib import Path
 
 import rfc8785
 
-from .contract import check
+from .contract import VERSION, check
 from .core import OWNER, digest, parse, require, stamp, uid
 
 FILES = ("decisions.jsonl", "candidates.jsonl", "evidence.jsonl")
@@ -297,7 +297,7 @@ def write(
                 os.fsync(stream.fileno())
         manifest = {
             "schema_version": "1.1",
-            "contract_version": "1.1.1",
+            "contract_version": VERSION,
             "project_group": view.group,
             "mode": mode,
             "as_of_cursor": view.cursor,

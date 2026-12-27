@@ -16,6 +16,7 @@ def load(name):
 
 SCHEMA = load("domain.schema")
 API = load("openapi")
+VERSION = API["info"]["version"]
 MATRIX = load("commands")["commands"]
 STATES = load("states")["transitions"]
 ERRORS = {name: int(code) for code, names in API["x-error-map"].items() for name in names}

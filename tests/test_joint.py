@@ -21,7 +21,7 @@ def worker_client(k, token):
     return TestClient(
         create_app(k),
         base_url=k.settings.origin + "/api/v1/",
-        headers={"X-Closure-Contract": "1.1.1", "Authorization": "Bearer " + token},
+        headers={"X-Closure-Contract": "1.2.0", "Authorization": "Bearer " + token},
     )
 
 

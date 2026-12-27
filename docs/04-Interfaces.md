@@ -1,6 +1,6 @@
 # 04　HTTP、领域命令与内部接口
 
-**接口版本 1.1.1。** 统一基址 `/api/v1`，全部客户端显式发送 `X-Closure-Contract: 1.1.1`，不接受旧客户端猜测新字段。使用 [OpenAPI 3.1](../contracts/openapi.json) 及相邻的 [领域 Schema](../contracts/domain.schema.json)。后者含外部和内部类型，按定义名引用，文档根不直接作为请求校验器。命令守卫见 [commands.json](../contracts/commands.json)，状态边见 [states.json](../contracts/states.json)。
+**接口版本 1.2.0。** 统一基址 `/api/v1`，全部客户端显式发送 `X-Closure-Contract: 1.2.0`，不接受旧客户端猜测新字段。使用 [OpenAPI 3.1](../contracts/openapi.json) 及相邻的 [领域 Schema](../contracts/domain.schema.json)。后者含外部和内部类型，按定义名引用，文档根不直接作为请求校验器。命令守卫见 [commands.json](../contracts/commands.json)，状态边见 [states.json](../contracts/states.json)。
 
 ## 1　认证和命令归属
 
@@ -84,7 +84,7 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | GET | /reviews/{review_id}/evidence/{id} | readReviewEvidence | O | — | bytes |
 | GET | /worker/targets/{target_kind}/{id} | getWriteBaseline | R | — | WriteBaseline |
 
-表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.1.1 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
+表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.2.0 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
 
 **重传与冲突。** 同一主体、同键、同一规范化请求仅执行一次，授权仍有效时返回原回执。摘要包括操作与路由、作用域、稳定执行身份、命令类型、版本和载荷，不包括原凭证。异体 409。已失效的业务票不得凭同键获取旧敏感响应。Worker 使用有效登记凭证和原 UUID 查询 receipts，只返回脱敏提交状态。声明成功的业务变化须有原子回执，缺失记录不代表外部未执行。
 

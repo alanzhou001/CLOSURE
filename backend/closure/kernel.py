@@ -164,7 +164,13 @@ class Kernel:
         self.engine = engine
         self.settings = settings
         settings.files.mkdir(exist_ok=True, parents=True, mode=0o700)
+        from .backup import REVISION
+
         with self.engine.begin() as c:
+            require(
+                c.exec_driver_sql("SELECT version_num FROM alembic_version").scalar_one() == REVISION,
+                "FEATURE_DISABLED",
+            )
             c.exec_driver_sql("INSERT INTO control(id) VALUES(1) ON CONFLICT DO NOTHING")
             c.exec_driver_sql("SELECT id FROM control WHERE id=1 FOR UPDATE")
             control = dict(

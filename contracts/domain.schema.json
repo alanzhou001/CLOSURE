@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:closure:domain:1.1.1",
+  "$id": "urn:closure:domain:1.2.0",
   "$defs": {
     "Ref": {
       "type": "object",

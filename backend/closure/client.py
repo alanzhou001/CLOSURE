@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 import httpx
 
 from . import presets
+from .contract import VERSION
 from .core import uid
 
 
@@ -19,7 +20,7 @@ def private_write(path, text):
 
 class Client:
     def __init__(self, origin, token=None):
-        headers = {"X-Closure-Contract": "1.1.1"}
+        headers = {"X-Closure-Contract": VERSION}
         if token:
             headers.update(Authorization="Bearer " + token)
         else:

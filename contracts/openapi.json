@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CLOSURE local API",
-    "version": "1.1.1"
+    "version": "1.2.0"
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -181,7 +181,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -327,7 +327,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -503,7 +503,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -665,7 +665,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -955,7 +955,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -1182,7 +1182,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -1375,7 +1375,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -1540,7 +1540,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -1710,7 +1710,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -1858,7 +1858,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -2010,7 +2010,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -2171,7 +2171,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -2323,7 +2323,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -2475,7 +2475,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -2616,7 +2616,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -2767,7 +2767,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -2943,7 +2943,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -3119,7 +3119,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -3280,7 +3280,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -3441,7 +3441,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -3607,7 +3607,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -3768,7 +3768,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true
@@ -3955,7 +3955,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.1.1"
+              "const": "1.2.0"
             },
             "in": "header",
             "required": true

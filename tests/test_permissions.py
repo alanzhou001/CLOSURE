@@ -45,7 +45,7 @@ def bearer(kernel, token):
     return TestClient(
         create_app(kernel),
         base_url=kernel.settings.origin + "/api/v1/",
-        headers={"X-Closure-Contract": "1.1.1", "Authorization": "Bearer " + token},
+        headers={"X-Closure-Contract": "1.2.0", "Authorization": "Bearer " + token},
     )
 
 
