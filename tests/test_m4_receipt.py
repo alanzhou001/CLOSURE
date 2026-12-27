@@ -44,8 +44,18 @@ def test_t26_t27_public_sample_rejects_mismatched_evidence(fault):
         proof["file_digest"] = "0" * 64
     else:
         proof["disconnect"]["post_attempts"] += 1
-    with pytest.raises(RuntimeError):
+    reason = {
+        "context": "Request mismatch",
+        "route": "Incorrect override",
+        "usage": "Token price bound changed",
+        "duplicate": "Missing or duplicate provider receipts",
+        "ack": "Disconnect mismatch",
+        "counter": "Unexpected attempt count",
+        "file": "Wrong synthetic file",
+    }
+    with pytest.raises(RuntimeError) as exc:
         validate(report)
+    assert str(exc.value) == reason[fault]
 
 
 def test_t26_t27_stream_reader_with_recorded_usage_in_synthetic_frames():

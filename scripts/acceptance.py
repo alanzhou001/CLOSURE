@@ -190,6 +190,10 @@ def check_m4(work):
     def read(name):
         return json.loads((work / (name + ".json")).read_text())
 
+    checks = read("pytest")
+    added = [result for name, result in checks.items() if name.startswith("tests/test_m4_")]
+    if not added or any(r["assertions"] < 1 or r["status"] != "passed" for r in added):
+        raise RuntimeError("An M4 case has no recorded passing assertion")
     upgrade = read("t24")
     directory = read("t25")
     profiles, probes, chat = (read(name + "-ui") for name in ("t25", "t26", "t27"))
@@ -201,7 +205,10 @@ def check_m4(work):
             upgrade["recovery_comparison"][kind] > 0
             for kind in ("_charges", "tasks", "artifacts", "identities", "budgets")
         )
-        and upgrade["denied"] > 0
+        and upgrade["denied"] >= 3
+        and upgrade["before"]["tickets"] >= upgrade["denied"]
+        and all(upgrade[x]["tickets"] == 0 for x in ("after", "legacy_locked", "restored"))
+        and upgrade["before"]["watermark"] == upgrade["after"]["watermark"]
         and upgrade["before"]["revision"] == "0002"
         and upgrade["after"]["revision"] == "0006"
         and upgrade["before"]["records"]
@@ -215,7 +222,12 @@ def check_m4(work):
     ):
         raise RuntimeError("Incomplete T24 upgrade or restoration")
     if not (
-        directory["after"] == [403, 200]
+        directory["before"] == [1, 1]
+        and directory["after"] == [403, 200]
+        and directory["unrelated"] == 403
+        and directory["distinct_roles"]
+        and not directory["grants_created_by_binding"]
+        and not profiles["errors"]
         and directory["old_lease_rejected"]
         and directory["second_worker_claimed"]
         and profiles["initialProjects"] == 0
@@ -238,6 +250,25 @@ def check_m4(work):
         and len(chat["dialogue"]) == 3
     ):
         raise RuntimeError("Incomplete T26 or T27 offline evidence")
+    old, keep, new = (str(chat[k]) for k in ("a", "b", "corrected"))
+    first, correction, recall = chat["dialogue"]
+    answer = recall["answer"]
+    if not (
+        len({old, keep, new}) == 3
+        and f"A={old} and B={keep}" in first["question"]
+        and f"replace A with {new}" in correction["question"]
+        and all(value not in recall["question"] for value in (old, keep, new))
+        and f"A={new}, B={keep}" in answer
+        and f"Turn 2: replace A with {new}" in answer
+        and old not in answer
+        and "marker.txt" in answer
+        and "MAPLE" in answer
+        and chat["attachment"]["sha256"] == hashlib.sha256(b"CHECKPOINT=MAPLE").hexdigest()
+        and chat["disconnect"]["delivery"] == "committed-ack-dropped"
+        and chat["disconnect"]["offline_ms"] > 0
+        and all(len(chat["disconnect"][k]) == 64 for k in ("accepted_work_sha256", "receipt"))
+    ):
+        raise RuntimeError("Incomplete T27 correction, file or disconnect receipt")
     for name in [
         "participation",
         "chat-zoom",
