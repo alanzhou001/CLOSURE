@@ -1,0 +1,1609 @@
+{
+  "revision": "4c783ef5df05e869bcb6fe0df0164287da6b97e3",
+  "baseline": "de34251403f11db611ef531903ebae890d6f85cc",
+  "contract": "1.2.0",
+  "offline": [
+    {
+      "revision": "4c783ef5df05e869bcb6fe0df0164287da6b97e3",
+      "run": "4df6f9ec89",
+      "started": "2026-12-27T08:53:02.795442+00:00",
+      "ended": "2026-12-27T08:57:44.756937+00:00",
+      "system": "Darwin",
+      "arch": "arm64",
+      "python": "3.13.13",
+      "node": "v26.0.0",
+      "postgresql": "16.16",
+      "status": "passed",
+      "pytest": 566,
+      "assertions": 6729,
+      "browser": [
+        "F09",
+        "F10 offline",
+        "T25",
+        "T26 offline",
+        "T27 offline",
+        "workspace",
+        "transport",
+        "identity",
+        "revision",
+        "approvals"
+      ],
+      "gates": {
+        "T24": {
+          "tests": 6,
+          "assertions": 102,
+          "records_sha256": "28d19e6a7fe0e46d2302d95872d54b7d6eaceb8282fb6353f2abe63002e35e1d"
+        },
+        "T25": {
+          "tests": 7,
+          "assertions": 110,
+          "records_sha256": "4f8ba84e8309a24035ace6700075f55f2d1b011bcff537bd6065bb6d694aaac4"
+        },
+        "T26": {
+          "tests": 43,
+          "assertions": 226,
+          "records_sha256": "774cb998212b89d73881d7f11fb8cc615169adb155f7abe5f74ed8f8e8013cbf"
+        },
+        "T27": {
+          "tests": 40,
+          "assertions": 403,
+          "records_sha256": "b8f1d46bfa0b3f1d97653d5fdd088ad5796da0f380bc9f57d053ae1a3e16955e"
+        }
+      },
+      "screenshots": 17,
+      "sha256": {
+        "run.json": "681c249aeceb433601ef106f464c367ae7faa527effb8f64a6b19a8354406504",
+        "pytest.json": "253967386c02d7ae162f2e8c0a0c24fcdf963d5bf946ef79044afd3b3f46f108",
+        "t24.json": "b0c198efb751ffdbf76add86dcd99c2dd9e06d27e6a54504e52d676dc39a7455",
+        "t25.json": "c9189f73d1b49a09fcfd2eec07dc5b890e4145e4e3c1904afa9ce3640f922050",
+        "t25-ui.json": "ba61fcf6991fe6071c6e2f70ac7a386710bb00c631763e00056692c86229ee49",
+        "t26-ui.json": "db40bb0755a33d43e8001147b542155a154fc4bcf442acecedd3ab42e265e797",
+        "t27-ui.json": "43db61739d4ae205f89803f9811c664addfc1ee1b7cb1289a865e4d17820ff58",
+        "restart.json": "65ffbafa7ee1721a6ef00b58121b452b88c19bd99c749221bcd294a08154910d"
+      },
+      "T24": {
+        "baseline": "de34251403f11db611ef531903ebae890d6f85cc",
+        "before": {
+          "revision": "0002",
+          "accepted": 1,
+          "unknown": 1,
+          "frozen": 1,
+          "watermark": 67,
+          "records": "1fd9c55a3fd501f3da530e946930a669cd08521a5dd0c1a71cd761584e8bcee9",
+          "tickets": 6
+        },
+        "interrupted_rolled_back": true,
+        "after": {
+          "revision": "0006",
+          "accepted": 1,
+          "unknown": 1,
+          "frozen": 1,
+          "watermark": 67,
+          "records": "1fd9c55a3fd501f3da530e946930a669cd08521a5dd0c1a71cd761584e8bcee9",
+          "tickets": 0
+        },
+        "legacy_locked": {
+          "revision": "0006",
+          "accepted": 1,
+          "unknown": 1,
+          "frozen": 1,
+          "watermark": 67,
+          "records": "1fd9c55a3fd501f3da530e946930a669cd08521a5dd0c1a71cd761584e8bcee9",
+          "tickets": 0
+        },
+        "restored": {
+          "revision": "0006",
+          "accepted": 1,
+          "unknown": 1,
+          "frozen": 1,
+          "watermark": 71,
+          "records": "dc592cd249d0b9e398af3dad2b39a9b9807f34a42812de1bbda30cca213928fd",
+          "tickets": 0
+        },
+        "denied": 3,
+        "identity_mapping": {
+          "old_agents": 2,
+          "unique_profiles": 2,
+          "names": 1
+        },
+        "recovery_comparison": {
+          "tasks": 2,
+          "runs": 2,
+          "reviews": 1,
+          "artifacts": 1,
+          "_charges": 2,
+          "reservations": 2,
+          "participations": 2,
+          "identities": 2,
+          "budgets": 1
+        },
+        "recovery_differences": [
+          "budgets.frozen",
+          "budgets.version"
+        ]
+      },
+      "T25": {
+        "identities": 2,
+        "distinct_roles": true,
+        "projects": 2,
+        "before": [
+          1,
+          1
+        ],
+        "after": [
+          403,
+          200
+        ],
+        "unrelated": 403,
+        "grants_created_by_binding": 0,
+        "old_lease_rejected": true,
+        "second_worker_claimed": true
+      },
+      "T25_browser": {
+        "status": "passed",
+        "errors": [],
+        "profiles": 2,
+        "initialProjects": 0,
+        "activeAfterRevocation": 1,
+        "revoked": 1,
+        "disambiguated": 2,
+        "isolatedSessions": true
+      },
+      "T26_browser": {
+        "status": "passed",
+        "transport": "mock",
+        "caps": [
+          4,
+          1
+        ],
+        "probes": 2,
+        "revoked": 1,
+        "auto_calls": 0
+      },
+      "T27_browser": {
+        "status": "passed",
+        "transport": "mock",
+        "automatic_calls": 0,
+        "wrong_identity_status": 404,
+        "stop": "cancelled",
+        "partial": true,
+        "projects": 0,
+        "disconnect": {
+          "accepted_work_sha256": "23d6df9cd775ede6735691d6cf86dfe12524a2ee2534c9f927a9cdcef334e3e4",
+          "observed_turns": 2,
+          "post_attempts": 1,
+          "receipt": "4a03ae9c3f8564e3c611603191847ca48b908dc074c2ef51dcc7d3bc33eb8990",
+          "offline_ms": 450,
+          "delivery": "committed-ack-dropped"
+        }
+      },
+      "m4_tests": 79,
+      "m4_assertions": 687
+    },
+    {
+      "revision": "4c783ef5df05e869bcb6fe0df0164287da6b97e3",
+      "run": "f990c19346",
+      "started": "2026-12-27T08:57:47.893462+00:00",
+      "ended": "2026-12-27T09:02:45.345585+00:00",
+      "system": "Darwin",
+      "arch": "arm64",
+      "python": "3.13.13",
+      "node": "v26.0.0",
+      "postgresql": "16.16",
+      "status": "passed",
+      "pytest": 566,
+      "assertions": 6729,
+      "browser": [
+        "F09",
+        "F10 offline",
+        "T25",
+        "T26 offline",
+        "T27 offline",
+        "workspace",
+        "transport",
+        "identity",
+        "revision",
+        "approvals"
+      ],
+      "gates": {
+        "T24": {
+          "tests": 6,
+          "assertions": 102,
+          "records_sha256": "f61b145d6827e32f6dc9e54b78691a2032fb6a1441c47b96d3acde5c2645eb95"
+        },
+        "T25": {
+          "tests": 7,
+          "assertions": 110,
+          "records_sha256": "292e3e76513a0470b261a35d24b4f26cc142d5d17f5f6cf749149295e8af471a"
+        },
+        "T26": {
+          "tests": 43,
+          "assertions": 226,
+          "records_sha256": "7469179b66c1305e43229bb5b4a34f8062755bc3328143881c7452bf5df9a37f"
+        },
+        "T27": {
+          "tests": 40,
+          "assertions": 403,
+          "records_sha256": "e13113a21cb653e3f68d5504df4aa1d9b23dd5a4b4617c9ac770cdb8570a49bd"
+        }
+      },
+      "screenshots": 17,
+      "sha256": {
+        "run.json": "eef7c71bcf5d33f9e5ede4a7d6443ee3c4751e77e21bc766c641d1a7507b85f1",
+        "pytest.json": "253967386c02d7ae162f2e8c0a0c24fcdf963d5bf946ef79044afd3b3f46f108",
+        "t24.json": "2e08e9253a1fe8203054ab14538436bd1f685a56bc3a99474da992a388f0c001",
+        "t25.json": "c9189f73d1b49a09fcfd2eec07dc5b890e4145e4e3c1904afa9ce3640f922050",
+        "t25-ui.json": "ba61fcf6991fe6071c6e2f70ac7a386710bb00c631763e00056692c86229ee49",
+        "t26-ui.json": "db40bb0755a33d43e8001147b542155a154fc4bcf442acecedd3ab42e265e797",
+        "t27-ui.json": "b358c06a6bb7100ff3fa0daaf999ee66b5bc8b2b81124fa00e22c97a712720ec",
+        "restart.json": "b5098dc078bdb5a4398073479c74f3bf4cdd8bb2c97ee146fd942a965384d91b"
+      },
+      "T24": {
+        "baseline": "de34251403f11db611ef531903ebae890d6f85cc",
+        "before": {
+          "revision": "0002",
+          "accepted": 1,
+          "unknown": 1,
+          "frozen": 1,
+          "watermark": 67,
+          "records": "388739015af49b839043f7b93a193cd7956de58d13c3542b4ae4af18a8c144a2",
+          "tickets": 6
+        },
+        "interrupted_rolled_back": true,
+        "after": {
+          "revision": "0006",
+          "accepted": 1,
+          "unknown": 1,
+          "frozen": 1,
+          "watermark": 67,
+          "records": "388739015af49b839043f7b93a193cd7956de58d13c3542b4ae4af18a8c144a2",
+          "tickets": 0
+        },
+        "legacy_locked": {
+          "revision": "0006",
+          "accepted": 1,
+          "unknown": 1,
+          "frozen": 1,
+          "watermark": 67,
+          "records": "388739015af49b839043f7b93a193cd7956de58d13c3542b4ae4af18a8c144a2",
+          "tickets": 0
+        },
+        "restored": {
+          "revision": "0006",
+          "accepted": 1,
+          "unknown": 1,
+          "frozen": 1,
+          "watermark": 71,
+          "records": "f2a813bc22303406c749382c44d353ce7b8740a995a59f45a7fe30c3e5856500",
+          "tickets": 0
+        },
+        "denied": 3,
+        "identity_mapping": {
+          "old_agents": 2,
+          "unique_profiles": 2,
+          "names": 1
+        },
+        "recovery_comparison": {
+          "tasks": 2,
+          "runs": 2,
+          "reviews": 1,
+          "artifacts": 1,
+          "_charges": 2,
+          "reservations": 2,
+          "participations": 2,
+          "identities": 2,
+          "budgets": 1
+        },
+        "recovery_differences": [
+          "budgets.frozen",
+          "budgets.version"
+        ]
+      },
+      "T25": {
+        "identities": 2,
+        "distinct_roles": true,
+        "projects": 2,
+        "before": [
+          1,
+          1
+        ],
+        "after": [
+          403,
+          200
+        ],
+        "unrelated": 403,
+        "grants_created_by_binding": 0,
+        "old_lease_rejected": true,
+        "second_worker_claimed": true
+      },
+      "T25_browser": {
+        "status": "passed",
+        "errors": [],
+        "profiles": 2,
+        "initialProjects": 0,
+        "activeAfterRevocation": 1,
+        "revoked": 1,
+        "disambiguated": 2,
+        "isolatedSessions": true
+      },
+      "T26_browser": {
+        "status": "passed",
+        "transport": "mock",
+        "caps": [
+          4,
+          1
+        ],
+        "probes": 2,
+        "revoked": 1,
+        "auto_calls": 0
+      },
+      "T27_browser": {
+        "status": "passed",
+        "transport": "mock",
+        "automatic_calls": 0,
+        "wrong_identity_status": 404,
+        "stop": "cancelled",
+        "partial": true,
+        "projects": 0,
+        "disconnect": {
+          "accepted_work_sha256": "3809ce2f5c925f45f29659c3db2b789c48c90646dab688993c93430d0ef3211a",
+          "observed_turns": 2,
+          "post_attempts": 1,
+          "receipt": "4a03ae9c3f8564e3c611603191847ca48b908dc074c2ef51dcc7d3bc33eb8990",
+          "offline_ms": 450,
+          "delivery": "committed-ack-dropped"
+        }
+      },
+      "m4_tests": 79,
+      "m4_assertions": 687
+    }
+  ],
+  "gates": {
+    "T24": {
+      "work": "M4-00",
+      "status": "passed",
+      "level": "offline"
+    },
+    "T25": {
+      "work": "M4-01",
+      "status": "passed",
+      "level": "offline"
+    },
+    "T26": {
+      "work": "M4-02",
+      "status": "passed",
+      "level": "offline and live"
+    },
+    "T27": {
+      "work": "M4-03",
+      "status": "passed",
+      "level": "offline and live"
+    }
+  },
+  "smoke": {
+    "revision": "4c783ef5df05e869bcb6fe0df0164287da6b97e3",
+    "passes": [
+      {
+        "pass_number": 1,
+        "chrome_width": 390,
+        "launcher_notice": "Open http://127.0.0.1:8644 and run scripts/m4 issue in another terminal.",
+        "cli_paired": true,
+        "http_paired": true,
+        "model_enabled": false,
+        "projects": 0,
+        "turns": 0,
+        "identities": 1,
+        "draft_read": true,
+        "stopped": true
+      },
+      {
+        "pass_number": 2,
+        "chrome_width": 1280,
+        "launcher_notice": "Open http://127.0.0.1:8644 and run scripts/m4 issue in another terminal.",
+        "cli_paired": true,
+        "http_paired": true,
+        "model_enabled": false,
+        "projects": 0,
+        "turns": 0,
+        "identities": 1,
+        "draft_read": true,
+        "stopped": true
+      }
+    ],
+    "credentials_given": false
+  },
+  "cases": [
+    {
+      "name": "tests/test_m4_identity.py::test_t24_t25_t27_owner_pairing_survives_a_second_workbench[False]",
+      "work": [
+        "M4-00",
+        "M4-01",
+        "M4-03"
+      ],
+      "gates": [
+        "T24",
+        "T25",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "tests/test_m4_identity.py::test_t24_t25_t27_owner_pairing_survives_a_second_workbench[True]",
+      "work": [
+        "M4-00",
+        "M4-01",
+        "M4-03"
+      ],
+      "gates": [
+        "T24",
+        "T25",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "tests/test_m4_recovery.py::test_t24_t27_unknown_dialogue_survives_restore_without_unfreezing",
+      "work": [
+        "M4-00",
+        "M4-03"
+      ],
+      "gates": [
+        "T24",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        20,
+        20
+      ]
+    },
+    {
+      "name": "tests/test_m4_recovery.py::test_t24_t27_queued_dialogue_fences_recovery_checkpoint",
+      "work": [
+        "M4-00",
+        "M4-03"
+      ],
+      "gates": [
+        "T24",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "name": "tests/test_m4_upgrade.py::test_t24_t25_old_and_fresh_upgrade_interruption_and_recovery",
+      "work": [
+        "M4-00",
+        "M4-01"
+      ],
+      "gates": [
+        "T24",
+        "T25"
+      ],
+      "status": "passed",
+      "assertions": [
+        35,
+        35
+      ]
+    },
+    {
+      "name": "tests/test_m4_upgrade.py::test_t24_old_client_cannot_write_even_with_current_owner_cookie",
+      "work": [
+        "M4-00"
+      ],
+      "gates": [
+        "T24"
+      ],
+      "status": "passed",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "tests/test_m4_identity.py::test_t25_empty_owner_directory_one_coordinator_and_space_without_project",
+      "work": [
+        "M4-01"
+      ],
+      "gates": [
+        "T25"
+      ],
+      "status": "passed",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "tests/test_m4_identity.py::test_t25_shared_identity_explicit_membership_revocation_and_material_scope",
+      "work": [
+        "M4-01"
+      ],
+      "gates": [
+        "T25"
+      ],
+      "status": "passed",
+      "assertions": [
+        19,
+        19
+      ]
+    },
+    {
+      "name": "tests/test_m4_identity.py::test_t25_unprivileged_binding_does_not_create_grants",
+      "work": [
+        "M4-01"
+      ],
+      "gates": [
+        "T25"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_recovery.py::test_t25_t27_pairing_instructions_select_only_the_current_local_instance",
+      "work": [
+        "M4-01",
+        "M4-03"
+      ],
+      "gates": [
+        "T25",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_distinct_receipts_caps_idempotency_and_pinned_routes",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        25,
+        25
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change0]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change1]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change2]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change3]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change4]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change5]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change6]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change7]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change8]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change9]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_policy_rejects_invalid_or_unpriced_routes[change10]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_revalidate_between_receipt_and_send[changed-url]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_revalidate_between_receipt_and_send[revoke]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_revalidate_between_receipt_and_send[pause]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_revalidate_between_receipt_and_send[rotation]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_revalidate_between_receipt_and_send[expiry]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_revalidate_between_receipt_and_send[secret-mode]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_revalidate_between_receipt_and_send[session]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_concurrent_limit_and_independent_counter_survive_new_account",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        7,
+        7
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_http_unknown_fields_and_tiny_budget_never_depart",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_errors_redacted_never_retried[timeout]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_errors_redacted_never_retried[redirect]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_errors_redacted_never_retried[secret]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_errors_redacted_never_retried[truncated]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_errors_redacted_never_retried[bad_model]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_errors_redacted_never_retried[bad_sse]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_errors_redacted_never_retried[rejected]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_errors_redacted_never_retried[empty]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_denied_before_transport_and_independent_limit_after_new_database",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_corrupt_counter_and_missing_credential_fail_closed",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        4,
+        4
+      ]
+    },
+    {
+      "name": "tests/test_m4_connections.py::test_t26_price_and_billing_visible_secrets_absent_from_project_export",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        10,
+        10
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_public_sample_exact_requests_routes_and_receipts",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        6,
+        6
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_public_sample_rejects_mismatched_evidence[context]",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_public_sample_rejects_mismatched_evidence[route]",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_public_sample_rejects_mismatched_evidence[usage]",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_public_sample_rejects_mismatched_evidence[duplicate]",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_public_sample_rejects_mismatched_evidence[ack]",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_public_sample_rejects_mismatched_evidence[counter]",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_public_sample_rejects_mismatched_evidence[file]",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        1,
+        1
+      ]
+    },
+    {
+      "name": "tests/test_m4_receipt.py::test_t26_t27_stream_reader_with_recorded_usage_in_synthetic_frames",
+      "work": [
+        "M4-02",
+        "M4-03"
+      ],
+      "gates": [
+        "T26",
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "name": "tests/test_m4_recovery.py::test_t26_incomplete_output_keeps_receipt_and_usage_without_replaying_partial_text[length-OUTPUT_LIMIT]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        17,
+        17
+      ]
+    },
+    {
+      "name": "tests/test_m4_recovery.py::test_t26_incomplete_output_keeps_receipt_and_usage_without_replaying_partial_text[content_filter-CONTENT_FILTER]",
+      "work": [
+        "M4-02"
+      ],
+      "gates": [
+        "T26"
+      ],
+      "status": "passed",
+      "assertions": [
+        17,
+        17
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_history_corrected_only_same_thread_server_owned_roles_and_private_attachment",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        63,
+        63
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_local_draft_with_no_policy_and_handoff_without_execution",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        21,
+        21
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_preview_duplicate_http_retry_refresh_and_message_do_not_send",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        36,
+        36
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[file-type]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[path]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[digest]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[bytes]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[secret]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[changed-route]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[missing-connection]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[stale-conn]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[wrong-identity]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[contact]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[oversize]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[wrong-person-version]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[unassigned]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_invalid_inputs_permissions_and_stale_context_are_blocked[busy]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        5,
+        5
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_streaming_stop_revocation_abrupt_disconnect_and_no_replay[cancel]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_streaming_stop_revocation_abrupt_disconnect_and_no_replay[revoke]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_streaming_stop_revocation_abrupt_disconnect_and_no_replay[expire]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_streaming_stop_revocation_abrupt_disconnect_and_no_replay[pause]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_streaming_stop_revocation_abrupt_disconnect_and_no_replay[change-identity]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        16,
+        16
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_streaming_stop_revocation_abrupt_disconnect_and_no_replay[disconnect]",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        13,
+        13
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_recover_orphans_without_network_or_automatic_replay",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        8,
+        8
+      ]
+    },
+    {
+      "name": "tests/test_m4_dialogue.py::test_t27_public_test_whitelist_blocks_owner_files_names_and_free_text",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        9,
+        9
+      ]
+    },
+    {
+      "name": "tests/test_m4_recovery.py::test_t27_real_service_and_postgres_restart_preserves_offline_draft",
+      "work": [
+        "M4-03"
+      ],
+      "gates": [
+        "T27"
+      ],
+      "status": "passed",
+      "assertions": [
+        12,
+        12
+      ]
+    }
+  ],
+  "two_client_versions": {
+    "legacy": "1.1.1",
+    "candidate": "1.2.0",
+    "orders": [
+      [
+        "M3",
+        "M4"
+      ],
+      [
+        "M4",
+        "M3"
+      ]
+    ],
+    "after_pair": [
+      200,
+      200
+    ],
+    "wrong_version": [
+      400,
+      400
+    ],
+    "status": "passed"
+  },
+  "all_runs_comparison": "passed",
+  "live": {
+    "first": "m4-trial.json",
+    "candidate": "m4-live.json",
+    "attempts": 10,
+    "retries": 0,
+    "unknown_calls": 0,
+    "invoice_micro_usd": null,
+    "estimated_upper_micro_usd": 264,
+    "committed_micro_usd": 50000,
+    "input_tokens": 552,
+    "output_tokens": 78,
+    "policy_max_micro_usd": 100000,
+    "policy_max_calls": 12,
+    "private_recording": {
+      "width": 1440,
+      "height": 960,
+      "seconds": 19.36,
+      "frames": 484,
+      "sha256": "ad4587c101a6504618621a9f745656f0088d6642c24e02cf72879ba15285582a"
+    }
+  },
+  "not_run": [
+    "T21 physical sleep, outage and reboot",
+    "R-01 / T23",
+    "M4-04 to M4-09",
+    "other providers",
+    "personal data and general owner chat"
+  ]
+}
