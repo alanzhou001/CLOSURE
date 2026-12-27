@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "urn:closure:domain:1.2.0",
+  "$id": "urn:closure:domain:1.3.0",
   "$defs": {
     "Ref": {
       "type": "object",
@@ -56,7 +56,8 @@
             "participation",
             "connection",
             "turn",
-            "conversation"
+            "conversation",
+            "model_account"
           ]
         },
         "version": {
@@ -3062,6 +3063,76 @@
           ],
           "x-scope-by": "conversation_id",
           "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "account.configure"
+            },
+            "expected_version": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "payload": {
+              "$ref": "#/$defs/ModelAllowance"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "owner",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "connection.configure"
+            },
+            "expected_version": {
+              "anyOf": [
+                {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "payload": {
+              "$ref": "#/$defs/ConnectionConfigure"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "connection_id",
+          "x-live-guard": false
         }
       ]
     },
@@ -5466,18 +5537,29 @@
                 "max_calls": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 12
+                  "maximum": 1000000
                 },
                 "max_micro_usd": {
                   "type": "integer",
                   "minimum": 5000,
-                  "maximum": 100000
+                  "maximum": 10000000000
                 },
                 "provider": {
-                  "const": "deepseek"
+                  "enum": [
+                    "deepseek",
+                    "openai"
+                  ]
                 },
                 "credential_ref": {
-                  "const": "local.deepseek"
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^(deepseek|openai)\\.(local|[0-9a-f-]{36})$"
+                    },
+                    {
+                      "const": "local.deepseek"
+                    }
+                  ]
                 },
                 "account": {
                   "type": "string",
@@ -5492,19 +5574,33 @@
                   ]
                 },
                 "endpoint": {
-                  "const": "https://api.deepseek.com/chat/completions"
+                  "enum": [
+                    "https://api.deepseek.com/chat/completions",
+                    "https://api.openai.com/v1/chat/completions"
+                  ]
                 },
                 "model": {
-                  "const": "deepseek-flash"
+                  "enum": [
+                    "deepseek-flash",
+                    "deepseek-v4-pro",
+                    "gpt-4.1-mini-2025-04-14"
+                  ]
                 },
                 "declared_version": {
-                  "const": "DeepSeek-V4.1-Flash-1214"
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 64,
+                  "pattern": "\\S"
                 },
                 "input_price": {
-                  "const": 300000
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 1320000
                 },
                 "output_price": {
-                  "const": 1200000
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 3960000
                 },
                 "expires": {
                   "type": "string",
@@ -5521,6 +5617,16 @@
                     "text",
                     "stream"
                   ]
+                },
+                "ceiling_micro_usd": {
+                  "enum": [
+                    5000,
+                    7000,
+                    21000
+                  ]
+                },
+                "managed": {
+                  "const": true
                 }
               }
             }
@@ -5596,10 +5702,17 @@
                   ]
                 },
                 "provider": {
-                  "const": "deepseek"
+                  "enum": [
+                    "deepseek",
+                    "openai"
+                  ]
                 },
                 "model": {
-                  "const": "deepseek-flash"
+                  "enum": [
+                    "deepseek-flash",
+                    "deepseek-v4-pro",
+                    "gpt-4.1-mini-2025-04-14"
+                  ]
                 },
                 "account": {
                   "type": "string",
@@ -5660,7 +5773,11 @@
                   ]
                 },
                 "ceiling_micro_usd": {
-                  "const": 5000
+                  "enum": [
+                    5000,
+                    7000,
+                    21000
+                  ]
                 },
                 "actual_micro_usd": {
                   "anyOf": [
@@ -5763,12 +5880,12 @@
                 "max_calls": {
                   "type": "integer",
                   "minimum": 1,
-                  "maximum": 12
+                  "maximum": 64
                 },
                 "max_micro_usd": {
                   "type": "integer",
                   "minimum": 5000,
-                  "maximum": 100000
+                  "maximum": 1344000
                 },
                 "material_scope": {
                   "const": "thread"
@@ -5798,6 +5915,34 @@
                   ]
                 }
               }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "version",
+            "data"
+          ],
+          "properties": {
+            "kind": {
+              "const": "model_accounts"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "data": {
+              "$ref": "#/$defs/ModelAllowance"
             }
           }
         }
@@ -6004,7 +6149,8 @@
             "participation.changed",
             "connection.changed",
             "turn.changed",
-            "conversation.changed"
+            "conversation.changed",
+            "model_account.changed"
           ]
         },
         "ts": {
@@ -11783,7 +11929,11 @@
           "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
         },
         "ceiling_micro_usd": {
-          "const": 5000
+          "enum": [
+            5000,
+            7000,
+            21000
+          ]
         }
       }
     },
@@ -11989,12 +12139,12 @@
         "max_calls": {
           "type": "integer",
           "minimum": 1,
-          "maximum": 12
+          "maximum": 64
         },
         "max_micro_usd": {
           "type": "integer",
           "minimum": 5000,
-          "maximum": 100000
+          "maximum": 1344000
         }
       }
     },
@@ -12103,7 +12253,11 @@
           "maximum": 9007199254740991
         },
         "ceiling_micro_usd": {
-          "const": 5000
+          "enum": [
+            5000,
+            7000,
+            21000
+          ]
         },
         "text": {
           "type": "string",
@@ -12360,6 +12514,295 @@
           "maxItems": 64
         }
       }
+    },
+    "ModelAllowance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "max_calls",
+        "max_micro_usd",
+        "expires"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "max_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "max_micro_usd": {
+          "type": "integer",
+          "minimum": 5000,
+          "maximum": 10000000000
+        },
+        "expires": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "ConnectionConfigure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "connection_id",
+        "alias",
+        "model",
+        "credential_ref",
+        "rates",
+        "account_version",
+        "max_calls",
+        "max_micro_usd"
+      ],
+      "properties": {
+        "connection_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
+        "model": {
+          "enum": [
+            "deepseek-flash",
+            "deepseek-v4-pro",
+            "gpt-4.1-mini-2025-04-14"
+          ]
+        },
+        "credential_ref": {
+          "type": "string",
+          "pattern": "^(deepseek|openai)\\.(local|[0-9a-f-]{36})$"
+        },
+        "rates": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "account_version": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 9007199254740991
+        },
+        "max_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000000
+        },
+        "max_micro_usd": {
+          "type": "integer",
+          "minimum": 5000,
+          "maximum": 10000000000
+        }
+      }
+    },
+    "KeyPrompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider"
+      ],
+      "properties": {
+        "provider": {
+          "enum": [
+            "deepseek",
+            "openai"
+          ]
+        }
+      }
+    },
+    "KeyHandle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "credential_ref",
+        "provider"
+      ],
+      "properties": {
+        "credential_ref": {
+          "type": "string",
+          "pattern": "^(deepseek|openai)\\.(local|[0-9a-f-]{36})$"
+        },
+        "provider": {
+          "enum": [
+            "deepseek",
+            "openai"
+          ]
+        }
+      }
+    },
+    "ModelDirectory": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "managed"
+          ],
+          "properties": {
+            "managed": {
+              "const": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "managed",
+            "testing",
+            "native_input",
+            "rates",
+            "calls",
+            "committed_micro_usd",
+            "models",
+            "keys",
+            "connections"
+          ],
+          "properties": {
+            "managed": {
+              "const": true
+            },
+            "testing": {
+              "type": "boolean"
+            },
+            "native_input": {
+              "type": "boolean"
+            },
+            "rates": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "calls": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "committed_micro_usd": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "models": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 10,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "provider",
+                  "model",
+                  "declared_version",
+                  "endpoint",
+                  "input_price",
+                  "output_price",
+                  "ceiling_micro_usd"
+                ],
+                "properties": {
+                  "provider": {
+                    "enum": [
+                      "deepseek",
+                      "openai"
+                    ]
+                  },
+                  "model": {
+                    "enum": [
+                      "deepseek-flash",
+                      "deepseek-v4-pro",
+                      "gpt-4.1-mini-2025-04-14"
+                    ]
+                  },
+                  "declared_version": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "pattern": "\\S"
+                  },
+                  "endpoint": {
+                    "enum": [
+                      "https://api.deepseek.com/chat/completions",
+                      "https://api.openai.com/v1/chat/completions"
+                    ]
+                  },
+                  "input_price": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 1320000
+                  },
+                  "output_price": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 3960000
+                  },
+                  "ceiling_micro_usd": {
+                    "enum": [
+                      5000,
+                      7000,
+                      21000
+                    ]
+                  }
+                }
+              }
+            },
+            "keys": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 500,
+              "items": {
+                "$ref": "#/$defs/KeyHandle"
+              }
+            },
+            "connections": {
+              "type": "array",
+              "minItems": 0,
+              "maxItems": 10000,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "connection_id",
+                  "usable",
+                  "calls",
+                  "committed_micro_usd"
+                ],
+                "properties": {
+                  "connection_id": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                  },
+                  "usable": {
+                    "type": "boolean"
+                  },
+                  "calls": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "committed_micro_usd": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 9007199254740991
+                  }
+                }
+              }
+            }
+          }
+        }
+      ]
     }
   },
   "$ref": "#/$defs/Command",

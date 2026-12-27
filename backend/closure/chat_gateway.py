@@ -100,16 +100,19 @@ def load(path):
         return Policy.model_validate(json.loads(f.read(), object_pairs_hook=unique))
 
 
-def request(messages):
+def request(messages, *, model=MODELS["deepseek"], max_output=OUTPUT):
     payload = dict(
-        model=MODELS["deepseek"],
+        model=model,
         messages=messages,
         stream=True,
         stream_options={"include_usage": True},
         thinking={"type": "disabled"},
         temperature=0,
-        max_tokens=OUTPUT,
+        max_tokens=max_output,
     )
+    if model.startswith("gpt-"):
+        payload.pop("thinking")
+        payload["max_completion_tokens"] = payload.pop("max_tokens")
     require(
         len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()) <= MAX_BODY,
         "BUDGET_EXCEEDED",
@@ -219,10 +222,16 @@ class Gateway:
                 ) as response:
                     if response.status_code != 200:
                         return Reply({"error": "http_" + str(response.status_code)})
-                    return await decode(response, key, on_text)
+                    return await decode(
+                        response,
+                        key,
+                        on_text,
+                        model=self.policy.model,
+                        max_output=getattr(self, "max_output", OUTPUT),
+                    )
 
 
-async def decode(response, key, on_text):
+async def decode(response, key, on_text, *, model=MODELS["deepseek"], max_output=OUTPUT):
     answer = ""
     receipt = None
     usage = {}
@@ -245,7 +254,7 @@ async def decode(response, key, on_text):
                 seen_done = True
                 continue
             data = json.loads(body)
-            require(data["model"] == MODELS["deepseek"])
+            require(data["model"] == model)
             ident = data["id"]
             require(isinstance(ident, str) and 0 < len(ident) <= 512 and receipt in (None, ident))
             receipt = ident
@@ -268,10 +277,10 @@ async def decode(response, key, on_text):
                 require(finish in ("stop", "length", "content_filter"))
     require(seen_done and finish and receipt and not buffered.strip())
     inp, out = usage.get("prompt_tokens"), usage.get("completion_tokens")
-    for value, maximum in ((inp, MAX_BODY + 4096), (out, OUTPUT)):
+    for value, maximum in ((inp, MAX_BODY + 4096), (out, max_output)):
         require(value is None or type(value) is int and 0 <= value <= maximum)
     if finish != "stop":
         reason = "OUTPUT_LIMIT" if finish == "length" else "CONTENT_FILTER"
-        return Reply({"error": reason, "model": MODELS["deepseek"]}, inp, out, receipt=receipt)
+        return Reply({"error": reason, "model": model}, inp, out, receipt=receipt)
     require(answer.strip())
-    return Reply({"text": answer, "model": MODELS["deepseek"]}, inp, out, receipt=receipt)
+    return Reply({"text": answer, "model": model}, inp, out, receipt=receipt)

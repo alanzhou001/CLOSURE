@@ -1,6 +1,7 @@
 import {useEffect, useState} from 'react'
 import {Cable, Plus, Radio} from 'lucide-react'
-import type {DialogueGateway, View} from './contract.generated'
+import {ModelSettings, Configure, vendor} from './ModelSettings'
+import type {DialogueGateway, ModelDirectory, View} from './contract.generated'
 import {explain} from './api'
 import {date, label, short, type Model} from './model'
 import {ActionForm, Button, Entry, ErrorNotice, Field, Fields, Info, Options, Pill, Section, number, str, useApp} from './ui'
@@ -9,28 +10,51 @@ import './connections.css'
 type Gate=Extract<DialogueGateway,{enabled:true}>
 type Link=View<'connections'>
 type Turn=View<'turns'>
-const price=(value:number)=>'$'+(value/1_000_000).toFixed(6).replace(/0{1,3}$/,'')
+type Directory=Extract<ModelDirectory,{managed:true}>
+export const price=(value:number)=>'$'+(value/1_000_000).toFixed(6).replace(/0{1,3}$/,'')
 const purpose=(scope:Gate['scope'])=>scope==='public-test'?'仅限公开验收样例':'所有者私聊'
 export const activeTurn=(t:Turn)=>['queued','running'].includes(t.data.state)
 export function useGateway(){
   const {session,workspace,model}=useApp()
   const [catalog,setCatalog]=useState<DialogueGateway>()
+  const [directory,setDirectory]=useState<Directory>()
+  const [refreshKey,bump]=useState(0)
   const [error,setError]=useState('')
-  const marker=model.all('turns').map(t=>t.version).join(',')
+  const marker=[...model.all('turns'),...model.all('model_accounts'),...model.all('connections')].map(t=>t.version).join(',')
   useEffect(()=>{
     if(session.state!=='ready')return
     let current=true
-    const read=()=>void workspace.api.gateway().then(result=>{
-      if(current){setCatalog(result);setError('')}
-    }).catch(e=>{if(current){setError(explain(e));setCatalog(undefined)}})
+    let serial=0
+    const read=()=>{
+      const latest=++serial
+      void workspace.api.models().then(async result=>{
+        const legacy=result.managed?undefined:await workspace.api.gateway()
+        if(current&&serial===latest){
+          setDirectory(result.managed?result:undefined)
+          setCatalog(legacy)
+          setError('')
+        }
+      }).catch(e=>{if(current&&serial===latest){setError(explain(e));setCatalog(undefined);setDirectory(undefined)}})
+    }
     read()
     const timer=window.setInterval(read,30_000)
     return ()=>{current=false;window.clearInterval(timer)}
-  },[workspace,session.state,marker])
-  return {gate:catalog?.enabled&&session.state==='ready'?catalog:undefined,error,loading:!error&&!catalog}
+  },[workspace,session.state,marker,refreshKey])
+  return {gate:catalog?.enabled&&session.state==='ready'?catalog:undefined,error,loading:!error&&!catalog&&!directory,
+    directory:session.state==='ready'?directory:undefined,refresh:()=>bump(n=>n+1)}
 }
-export function allowance(model:Model,c:Link,gate?:Gate){
+export function allowance(model:Model,c:Link,gate?:Gate,directory?:Directory){
   const d=c.data
+  if(directory&&d.managed){
+    const account=model.all('model_accounts')[0]?.data
+    const counter=directory.connections.find(v=>v.connection_id===c.id)
+    const used=counter?.calls??0,reserved=counter?.committed_micro_usd??0
+    const available=!!counter?.usable&&!!account?.enabled&&d.enabled&&Date.parse(account.expires)>Date.now()&&Date.parse(d.expires)>Date.now()
+    const remaining=available?Math.max(0,Math.min(account.max_calls-directory.calls,d.max_calls-used,
+      Math.floor((account.max_micro_usd-directory.committed_micro_usd)/(d.ceiling_micro_usd??5000)),
+      Math.floor((d.max_micro_usd-reserved)/(d.ceiling_micro_usd??5000)))):0
+    return {reserved,used,remaining,available}
+  }
   const calls=model.all('turns').filter(t=>t.data.connection_id===c.id&&t.data.dispatched)
   const reserved=calls.reduce((sum,t)=>sum+t.data.ceiling_micro_usd,0)
   const available=!!gate&&d.enabled&&gate.policy===d.policy&&Date.parse(d.expires)>Date.now()
@@ -55,10 +79,11 @@ function Register({gate:g}:{gate:Gate}){
     <small>新连接共享账户 {g.account} 的剩余额度。保存后需手动探测一次。</small>
   </ActionForm>
 }
-function ConnectionCard({c,gate}:{c:Link,gate?:Gate}){
+export function ConnectionCard({c,gate,directory}:{c:Link,gate?:Gate,directory?:Directory}){
   const {model,open,inspect}=useApp()
   const d=c.data
-  const {used,reserved,remaining,available}=allowance(model,c,gate)
+  const {used,reserved,remaining,available}=allowance(model,c,gate,directory)
+  const account=model.all("model_accounts")[0]
   const working=model.all('turns').some(t=>t.data.connection_id===c.id&&activeTurn(t))
   const state=!d.enabled?'revoked':!available?'stale':working?'running':d.verified?'active':'pending'
   return <article className="model-link" aria-label={d.alias}>
@@ -71,11 +96,13 @@ function ConnectionCard({c,gate}:{c:Link,gate?:Gate}){
     <div className="actions">
       {d.enabled&&<>
         <Button disabled={working||!remaining||model.control?.data.paused} onClick={()=>open('探测模型连接',<ActionForm submit="确认探测" build={()=>({
-          type:'connection.probe',expected_version:c.version,payload:{connection_id:c.id,ceiling_micro_usd:5000},
+          type:'connection.probe',expected_version:c.version,payload:{connection_id:c.id,ceiling_micro_usd:d.ceiling_micro_usd??5000},
         })}>
-          <p>通过 {d.alias} 向 DeepSeek 发送一次固定的 OK 测试。此次调用最多占用 $0.005，失败也计入次数。</p>
+          <p>通过 {d.alias} 向 {vendor(d.provider)} 发送一次固定的 OK 测试。此次调用最多占用 {price(d.ceiling_micro_usd??5000)}，失败也计入次数。</p>
           <small>本连接与共享账户合计还能发起 {remaining} 次。</small>
         </ActionForm>)}><Radio/>探测</Button>
+        {directory&&d.managed&&account&&<Button disabled={working||!account.data.enabled||Date.parse(account.data.expires)<=Date.now()} onClick={()=>
+          open('编辑模型连接',<Configure directory={directory} account={account} connection={c}/>)}>编辑</Button>}
         <Button tone="quiet" onClick={()=>open('撤销模型连接',<ActionForm danger submit="确认撤销连接"
           build={()=>({type:'connection.revoke',expected_version:c.version,payload:{connection_id:c.id}})}>
           <p>停止 {d.alias} 的在途请求并禁止再次使用。已有记录保留，身份不会自动切换到备用连接。</p>
@@ -87,11 +114,11 @@ function ConnectionCard({c,gate}:{c:Link,gate?:Gate}){
 }
 export function Connections(){
   const {model,open}=useApp()
-  const {gate:g,error,loading}=useGateway()
+  const {gate:g,error,loading,directory,refresh}=useGateway()
   const links=model.all('connections')
   const calls=[...model.all('turns')].reverse()
   return <div className="stack">
-    <Section title="对话账户" action={<Button tone="primary" disabled={!g} onClick={()=>g&&open('新建模型连接',<Register gate={g}/>)}><Plus/>新建连接</Button>}>
+    {directory?<ModelSettings directory={directory} refresh={refresh}/>:<Section title="对话账户" action={<Button tone="primary" disabled={!g} onClick={()=>g&&open('新建模型连接',<Register gate={g}/>)}><Plus/>新建连接</Button>}>
       <ErrorNotice error={error}/>
       {g?<div className="account-overview">
         <div className="stack"><h3><Cable/> DeepSeek · {g.model}</h3>
@@ -105,7 +132,7 @@ export function Connections(){
         </div>
       </div>:!error&&<p className="muted">{loading?'正在读取本机授权…':'当前未获得有效的本机授权。请先在服务端配置出域策略和凭据引用，密钥无需输入工作台。'}</p>}
       {!!links.length&&<div className="model-grid">{links.map(c=><ConnectionCard key={c.id} c={c} gate={g}/>)}</div>}
-    </Section>
+    </Section>}
     <Section title="调用回执" compact>
       {calls.length?calls.map(t=><Entry key={t.id} item={t} note={model.name('connections',t.data.connection_id)+' · '+t.data.model+' · '+(t.data.dispatched?'占用 '+price(t.data.ceiling_micro_usd):'尚未占用')}/>)
         :<div className="panel-body muted">登记连接后，可用一次公开测试验证模型。对话和探测会在这里逐次记录。</div>}
@@ -127,12 +154,12 @@ export function Receipt({turn:t}:{turn:Turn}){
     ['输入 Token',d.input_tokens??'未知'],['输出 Token',d.output_tokens??'未知'],['额度占用',d.dispatched?price(d.ceiling_micro_usd):'尚未占用'],
     ['实际费用',d.actual_micro_usd===null?'未知，以提供商账单为准':price(d.actual_micro_usd)],['请求摘要',d.request_digest],['回执摘要',d.receipt]]}/>
 }
-export function Routes({person:p}:{person:View<'identities'>}){
+export function Routes({person:p,compact=false}:{person:View<'identities'>,compact?:boolean}){
   const {model,open}=useApp()
   const links=model.all('connections').filter(c=>c.data.enabled&&c.data.verified)
   const name=(id:string|null)=>id?links.find(c=>c.id===id)?.data.alias??'已不可用 · '+short(id):'未指定'
   return <>
-    <div className="split"><h3>对话连接</h3>
+    <div className="split">{!compact&&<h3>对话连接</h3>}
       <Button disabled={!links.length&&!p.data.primary_id} onClick={()=>open('主备模型',<ActionForm submit="保存路由" build={form=>{
         const primary=str(form,'primary')||null,backup=str(form,'backup')||null
         if(backup&&(!primary||backup===primary))throw Error('请选用两个不同的连接，或清空备用连接。')
@@ -142,7 +169,7 @@ export function Routes({person:p}:{person:View<'identities'>}){
         <Field name="备用连接" hint="每轮可手动选择。失败后不会自动重试或切换。">
           <select name="backup" defaultValue={p.data.backup_id??''}><Options items={links} placeholder="未指定"/></select>
         </Field>
-      </ActionForm>)}>配置主备模型</Button>
+      </ActionForm>)}>{compact?'配置'+p.data.name+'的模型':'配置主备模型'}</Button>
     </div>
     <Info rows={[[ '主连接', name(p.data.primary_id)],['备用连接',name(p.data.backup_id)]]}/>
     {!links.length&&<small>请先前往「设置 → 模型连接」登记并探测连接。</small>}

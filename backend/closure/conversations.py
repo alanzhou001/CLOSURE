@@ -75,7 +75,7 @@ def _input(body):
 def _context(tx, person, thread, utterance):
     # A closed allowlist, no project blackboard, search, pilot inputs or cross-thread messages.
     messages = []
-    if tx.settings.chat.policy.scope == "owner-chat":
+    if tx.settings.models or tx.settings.chat.policy.scope == "owner-chat":
         messages.append(
             dict(
                 role="system",
@@ -132,7 +132,9 @@ def _reserve_turn(tx, thread, person, p, entry, turns):
     require(
         len(turns) < 64
         and len(spent) < data["max_calls"]
-        and sum(t["data"]["ceiling_micro_usd"] for t in spent) + REQUEST_CAP <= data["max_micro_usd"],
+        and sum(t["data"]["ceiling_micro_usd"] for t in spent)
+        + conn["data"].get("ceiling_micro_usd", REQUEST_CAP)
+        <= data["max_micro_usd"],
         "BUDGET_EXCEEDED",
         "会话已达到上限，请另开对话。",
     )

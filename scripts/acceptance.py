@@ -182,7 +182,7 @@ def run():
     if json.loads((work / "t16-f09.json").read_text())["status"] != "passed":
         raise RuntimeError("Incomplete F09")
     check_m4(work)
-    data["browser"] = ["F09", "F10 offline", "T25", "T26 offline", "T27 offline"]
+    data["browser"] = ["F09", "F10 offline", "T25", "T26 offline", "T26 settings", "T27 offline"]
     check_browser(work, data, root, tag, rev, save)
 
 
@@ -195,6 +195,9 @@ def check_m4(work):
     if not added or any(r["assertions"] < 1 or r["status"] != "passed" for r in added):
         raise RuntimeError("An M4 case has no recorded passing assertion")
     upgrade = read("t24")
+    settings = read("t26-settings-ui")
+    if settings != dict(status="passed", transport="mock", models=3, probes=3, routes=2, auto_calls=0):
+        raise RuntimeError("Incomplete T26 model configuration flow")
     directory = read("t25")
     profiles, probes, chat = (read(name + "-ui") for name in ("t25", "t26", "t27"))
     if not (
@@ -273,7 +276,8 @@ def check_m4(work):
     for name in [
         "participation",
         "chat-zoom",
-        *[f"{kind}-{w}" for w in WIDTHS for kind in ("home", "models", "chat")],
+        "map-zoom",
+        *[f"{kind}-{w}" for w in WIDTHS for kind in ("home", "models", "chat", "map", "settings")],
     ]:
         if (work / f"m4-{name}.png").stat().st_size < 1000:
             raise RuntimeError("Missing M4 screenshot " + name)

@@ -1,7 +1,7 @@
 import {expect,type Page} from '@playwright/test'
 import {button,nav,pair,cli} from './desk'
 
-export async function prepare(page:Page, baseURL:string|undefined, bootstrap=true){
+export async function prepare(page:Page, baseURL:string|undefined, bootstrap=true,managed=false){
   const errors:string[]=[]
   page.on('pageerror',err=>errors.push(err.name))
   page.on('console',msg=>{if(msg.text().includes('private-fixture-'))errors.push('credential in logs')})
@@ -26,7 +26,7 @@ export async function prepare(page:Page, baseURL:string|undefined, bootstrap=tru
     await expect(dlg).toHaveCount(0)
   }
   await nav(page,'设置').click()
-  await expect(button(page,'新建连接')).toBeEnabled()
+  if(!managed)await expect(button(page,'新建连接')).toBeEnabled()
   return errors
 }
 export const card=(page:Page,alias:string)=>page.getByRole('article',{name:alias,exact:true})

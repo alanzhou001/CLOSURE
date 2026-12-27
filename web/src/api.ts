@@ -25,7 +25,7 @@ const failure = (status: number, data: unknown) => {
 }
 
 export const refPath: Partial<Record<Change['subject']['kind'], Resource['kind']>> = {
-  conversation:'conversations', connection:'connections', turn:'turns', identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
+  model_account:'model_accounts', conversation:'conversations', connection:'connections', turn:'turns', identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
   task:'tasks', run:'runs', decision:'decisions', review:'reviews', artifact:'artifacts',
   knowledge_item:'knowledge', knowledge_version:'knowledge_versions', message:'messages',
   approval:'approvals', effect:'effects', reconciliation:'reconciliations', budget:'budgets',
@@ -86,7 +86,7 @@ export class Api {
     }
     const controls = [this.signal.signal]
     if (signal) controls.push(signal)
-    if (cursor === undefined) controls.push(AbortSignal.timeout(30000))
+    if (cursor === undefined) controls.push(AbortSignal.timeout(path===operations.addNativeCredential.path?110000:30000))
     const response = await fetch(basePath + path, {
       headers, method: body === undefined ? 'GET' : 'POST',
       body: body !== undefined ? JSON.stringify(body) : undefined,
@@ -110,6 +110,16 @@ export class Api {
     if(!guard.ConversationHistory(value)||value.identity_id!==identity||value.conversation_id!==thread)
       throw new RequestError('此身份无法读取该会话。')
     return value
+  }
+  async models() {
+    const result:unknown=await (await this.request(operations.getModelDirectory.path)).json()
+    if(!guard.ModelDirectory(result))throw new RequestError('无法核对模型目录。')
+    return result
+  }
+  async nativeCredential(provider:'deepseek'|'openai',key=crypto.randomUUID()){
+    const result:unknown=await (await this.request(operations.addNativeCredential.path,{body:{provider},token:this.csrf,key})).json()
+    if(!guard.KeyHandle(result)||result.provider!==provider)throw new RequestError('密钥引用与提供商不一致。')
+    return result
   }
   async gateway() {
     const result:unknown=await (await this.request(operations.getDialogueGateway.path)).json()

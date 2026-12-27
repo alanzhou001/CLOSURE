@@ -60,6 +60,13 @@ def catalog(tx):
 
 def allowed(tx, conn, *, verified=False):
     d = conn["data"]
+    if d.get("managed"):
+        from .model_access import resolve
+
+        gate = resolve(tx, conn)
+        if verified:
+            require(d["verified"], "SCOPE_DENIED", "请先探测连接。")
+        return gate
     gate = _gate(tx)
     require(
         d["enabled"]
@@ -85,6 +92,10 @@ def allowed(tx, conn, *, verified=False):
 
 
 def capacity(tx, conn):
+    if conn["data"].get("managed"):
+        from .model_access import capacity as check
+
+        return check(tx, conn)
     gate = tx.settings.chat
     d = conn["data"]
     count, cost = _spent(tx, gate)
@@ -162,10 +173,11 @@ def command(tx, name, p, version):
 
 def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None):
     require(tx.actor["role"] == "O" and tx.session_id and tx.actor.get("_hash"), "SCOPE_DENIED")
-    require(ceiling == REQUEST_CAP, "BUDGET_EXCEEDED")
+    require(ceiling == conn["data"].get("ceiling_micro_usd", REQUEST_CAP), "BUDGET_EXCEEDED")
     capacity(tx, conn)
-    body = chat_gateway.request(messages)
-    tx.settings.chat.validate(body)
+    gate = allowed(tx, conn)
+    body = getattr(gate, "request", chat_gateway.request)(messages)
+    gate.validate(body)
     d = conn["data"]
     data = dict(
         connection_id=conn["id"],
@@ -193,6 +205,10 @@ def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None):
         session_id=tx.session_id,
         **(meta or {}),
     )
+    if d.get("managed"):
+        from .model_access import account
+
+        private["account_version"] = account(tx)["version"]
     return tx.add("turns", data, private)
 
 
@@ -210,6 +226,10 @@ def _validate(tx, row):
     tx.guard(lambda: require(expires > tx.now, "INVALID_CREDENTIAL"))
     conn = tx.get("connections", d["connection_id"])
     tx.check_version(conn, d["connection_version"])
+    if conn["data"].get("managed"):
+        from .model_access import account
+
+        tx.check_version(account(tx), m["account_version"])
     allowed(tx, conn, verified=d["purpose"] == "dialogue")
     if d["purpose"] == "dialogue":
         from .conversations import validate_scope
@@ -230,22 +250,24 @@ def _begin(tx, work):
         messages = reconstruct(tx, row)
     else:
         messages = chat_gateway.PROBE
-    body = chat_gateway.request(messages)
+    gate = allowed(tx, conn)
+    body = getattr(gate, "request", chat_gateway.request)(messages)
     require(d["request_digest"] == digest(body), "STALE_VERSION")
-    tx.settings.chat.validate(body)
+    gate.validate(body)
     call = gateway.meter(
         tx,
         d["provider"],
         d["purpose"],
         body,
         ["dialogue", work],
-        REQUEST_CAP,
+        d["ceiling_micro_usd"],
         d["account"],
         d["purpose"],
         conn["data"]["policy"],
         45,
         lambda: capacity(tx, conn),
         connection_id=conn["id"],
+        managed=conn["data"].get("managed", False),
         work_id=work,
         owner_id=m["owner_id"],
         model=d["model"],
@@ -254,7 +276,7 @@ def _begin(tx, work):
     )
     m.update(call_id=call)
     tx.touch(row)["data"].update(state="running", dispatched=True)
-    return body
+    return body, gate
 
 
 def _active(tx, work, text=None):
@@ -359,7 +381,8 @@ async def execute(kernel, work):
 
     reply = None
     error = None
-    sender = asyncio.create_task(kernel.settings.chat.stream(work, body, flush, admit))
+    payload, gate = body
+    sender = asyncio.create_task(gate.stream(work, payload, flush, admit))
     try:
         while not sender.done():
             done, _ = await asyncio.wait([sender], timeout=0.15)

@@ -11,7 +11,7 @@ def pair(kernel):
     owner = TestClient(
         create_app(kernel),
         base_url=kernel.settings.origin + "/api/v1/",
-        headers={"Origin": kernel.settings.origin, "X-Closure-Contract": "1.2.0"},
+        headers={"Origin": kernel.settings.origin, "X-Closure-Contract": "1.3.0"},
     )
     assert owner.post("session/pair", json={"pairing_token": token}).status_code == 204
     assert owner.post("session/pair", json={"pairing_token": token}).status_code == 401
@@ -85,7 +85,7 @@ def test_t09_worker_routes(kernel):
     client = TestClient(
         create_app(kernel),
         base_url=kernel.settings.origin + "/api/v1/",
-        headers={"X-Closure-Contract": "1.2.0", "Authorization": "Bearer " + w.worker_token},
+        headers={"X-Closure-Contract": "1.3.0", "Authorization": "Bearer " + w.worker_token},
     )
     key = uid()
 

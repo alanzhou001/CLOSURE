@@ -4,7 +4,7 @@ import { refPath } from './api'
 export const pages = ['首页', '空间', '运行', '智能体', '知识', '设置'] as const
 export type Page = typeof pages[number]
 export const names: Record<Resource['kind'], string> = {
-  conversations:'私聊', connections:'模型连接', turns:'调用回执', identities:'长期身份', participations:'项目参与', spaces:'空间', missions:'目标', projects:'项目', teams:'团队', agents:'智能体', agent_specs:'规格',
+  model_accounts:'模型账户', conversations:'私聊', connections:'模型连接', turns:'调用回执', identities:'长期身份', participations:'项目参与', spaces:'空间', missions:'目标', projects:'项目', teams:'团队', agents:'智能体', agent_specs:'规格',
   templates:'模板', graphs:'任务图', tasks:'任务', runs:'执行', decisions:'决策', reviews:'评审', messages:'消息',
   knowledge:'知识', knowledge_versions:'知识版本', snapshots:'输入快照', artifacts:'产物', budgets:'预算',
   approvals:'审批', effects:'动作', reconciliations:'核对单', reservations:'预留', capabilities:'能力',

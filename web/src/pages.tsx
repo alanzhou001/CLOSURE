@@ -7,6 +7,7 @@ import { Diagram, GraphEditor, TeamDiagram, linksOf, detailedVertex } from './gr
 import { ImportFile } from './evidence'
 import { RecentChats } from './Chat'
 import { Connections } from './Connections'
+import { Collaboration } from './Collaboration'
 import { Directory } from './Directory'
 import { Setup } from './setup'
 import { date, label, names, resourceState, short, title } from './model'
@@ -127,12 +128,13 @@ export function Home(){
   const m2=['M2','M3'].includes(model.control?.data.phase??'')
   const launch=()=>open(m2?'配置本地模拟复现':'配置科研复现',<Setup/>)
   return <>
+    {model.control?.data.m4&&<Collaboration actions={<Button onClick={()=>go('设置')}>模型连接<ChevronRight/></Button>}/>}
     <Heading name="工作概览" note={project?.data.name??'你的本地工作区'}>
-      {m2&&<Button onClick={()=>go('设置')}>{model.control?.data.m4?'模型连接':'接入与试点'}<ChevronRight/></Button>}
+      {m2&&!model.control?.data.m4&&<Button onClick={()=>go('设置')}>接入与试点<ChevronRight/></Button>}
       {project&&<Button onClick={launch}><FlaskConical/>{m2?'本地模拟复现':'科研复现'}</Button>}<NewSpace/><NewMission/>
     </Heading>
     {model.control?.data.m4&&<Directory home/>}
-    {model.control?.data.phase==='M3'&&(!model.control.data.m4||project)&&<Panorama/>}
+    {model.control?.data.phase==='M3'&&!model.control.data.m4&&<Panorama/>}
     {!project&&model.control?.data.m4?<RecentChats/>:!project?<div className="welcome">
       <div className="hero-emblem"><Workflow/></div>
       <div><span className="eyebrow">LOCAL WORKSPACE</span><h2>从一个可验证的目标开始</h2>
@@ -373,14 +375,17 @@ export function Settings(){
     ['运行状态',['system','health','outbox']],
   ]
   if(m2)sections.unshift(['接入与试点',[]])
-  if(model.control?.data.m4)sections.unshift(['模型连接',[]])
+  if(model.control?.data.m4){
+    sections.unshift(['模型连接',[]])
+    sections.push(['外观',[]])
+  }
   const [tab,setTab]=useState(sections[0][0])
   const [name,keys,action]=sections.find(s=>s[0]===tab)??sections[0]
   return <>
-    {model.control?.data.phase==='M3'&&<Appearance/>}
+    {model.control?.data.phase==='M3'&&!model.control.data.m4&&<Appearance/>}
     <Heading name="设置" note={m2?'真实能力由本机策略控制。模拟配置与真实接入分开管理。':'仅配置本机模拟能力。账户、权限和执行器在各自范围内生效。'}/>
     <Tabs tabs={sections.map(([s])=>s)} active={name} onChange={setTab}/>
-    {name==='模型连接'?<Connections/>:name==='接入与试点'?<IntegrationStatus/>:<Section title={name} compact action={action}>
+    {name==='外观'?<Appearance/>:name==='模型连接'?<Connections/>:name==='接入与试点'?<IntegrationStatus/>:<Section title={name} compact action={action}>
       {keys.map(k=>{
         const items=model.all(k).filter(row=>row.kind!=='capabilities'||row.data.mode==='simulated').reverse()
         return <div key={k}>

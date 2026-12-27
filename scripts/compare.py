@@ -57,7 +57,7 @@ def verify(revision, tag):
             require((main / image).stat().st_size > 0, image)
         browser[suite] = item
     check_m4(main)
-    for name in ("t25-ui", "t26-ui", "t27-ui"):
+    for name in ("t25-ui", "t26-ui", "t26-settings-ui", "t27-ui"):
         browser[name] = read(main / (name + ".json"))
     # Database clocks and command IDs differ across independent instances.
     restart = read(main / "restart.json")

@@ -26,7 +26,7 @@ function checks(): Plugin {
       Object.assign(schema.$defs.Resource, { type: 'object', discriminator: { propertyName: 'kind' } })
       Object.assign(schema.$defs.Command, { type: 'object', discriminator: { propertyName: 'type' } })
       ajv.addSchema(schema)
-      const names = ['Command', 'Resource', 'SnapshotView', 'Event', 'Csrf', 'IdentityMaterials', 'DialogueGateway', 'ConversationHistory', 'Preview', 'CommandResult', 'Error', 'ArtifactRef']
+      const names = ['ModelDirectory', 'KeyHandle', 'Command', 'Resource', 'SnapshotView', 'Event', 'Csrf', 'IdentityMaterials', 'DialogueGateway', 'ConversationHistory', 'Preview', 'CommandResult', 'Error', 'ArtifactRef']
       const exported = Object.fromEntries(names.map(k => [k, schema.$id + '#/$defs/' + k]))
       const contents = standalone(ajv, exported)
       const result = await build({

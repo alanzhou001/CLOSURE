@@ -7234,5 +7234,168 @@
       ]
     },
     "valid": true
+  },
+  {
+    "name": "type/ModelAllowance",
+    "definition": "ModelAllowance",
+    "data": {
+      "enabled": true,
+      "max_calls": 50,
+      "max_micro_usd": 200000,
+      "expires": "2027-03-01T00:00:00Z"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/account.configure",
+    "definition": "Command",
+    "data": {
+      "type": "account.configure",
+      "expected_version": null,
+      "payload": {
+        "enabled": true,
+        "max_calls": 50,
+        "max_micro_usd": 200000,
+        "expires": "2027-03-01T00:00:00Z"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/account.configure",
+    "definition": "Command",
+    "data": {
+      "type": "account.configure",
+      "expected_version": null,
+      "payload": {
+        "enabled": true,
+        "max_calls": 50,
+        "max_micro_usd": 200000,
+        "expires": "2027-03-01T00:00:00Z",
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "projection/model_accounts",
+    "definition": "Resource",
+    "data": {
+      "kind": "model_accounts",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "enabled": true,
+        "max_calls": 50,
+        "max_micro_usd": 200000,
+        "expires": "2027-03-01T00:00:00Z"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "type/ConnectionConfigure",
+    "definition": "ConnectionConfigure",
+    "data": {
+      "connection_id": null,
+      "alias": "Local Flash",
+      "model": "deepseek-flash",
+      "credential_ref": "deepseek.local",
+      "rates": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "account_version": 1,
+      "max_calls": 10,
+      "max_micro_usd": 50000
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/connection.configure",
+    "definition": "Command",
+    "data": {
+      "type": "connection.configure",
+      "expected_version": null,
+      "payload": {
+        "connection_id": null,
+        "alias": "Local Flash",
+        "model": "deepseek-flash",
+        "credential_ref": "deepseek.local",
+        "rates": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "account_version": 1,
+        "max_calls": 10,
+        "max_micro_usd": 50000
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/connection.configure",
+    "definition": "Command",
+    "data": {
+      "type": "connection.configure",
+      "expected_version": null,
+      "payload": {
+        "connection_id": null,
+        "alias": "Local Flash",
+        "model": "deepseek-flash",
+        "credential_ref": "deepseek.local",
+        "rates": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "account_version": 1,
+        "max_calls": 10,
+        "max_micro_usd": 50000,
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/KeyPrompt",
+    "definition": "KeyPrompt",
+    "data": {
+      "provider": "deepseek"
+    },
+    "valid": true
+  },
+  {
+    "name": "type/KeyHandle",
+    "definition": "KeyHandle",
+    "data": {
+      "credential_ref": "deepseek.local",
+      "provider": "deepseek"
+    },
+    "valid": true
+  },
+  {
+    "name": "type/ModelDirectory",
+    "definition": "ModelDirectory",
+    "data": {
+      "managed": true,
+      "testing": false,
+      "native_input": true,
+      "rates": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "calls": 0,
+      "committed_micro_usd": 0,
+      "models": [
+        {
+          "provider": "deepseek",
+          "model": "deepseek-flash",
+          "declared_version": "DeepSeek-V4.1-Flash-1214",
+          "endpoint": "https://api.deepseek.com/chat/completions",
+          "input_price": 300000,
+          "output_price": 1200000,
+          "ceiling_micro_usd": 5000
+        }
+      ],
+      "keys": [],
+      "connections": []
+    },
+    "valid": true
   }
 ]

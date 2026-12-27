@@ -162,7 +162,19 @@ def dispatch(kernel, request, op, q, body):
             body["type"], body["payload"], body["expected_version"], actor, key, name == "previewCommand"
         )
 
+    if name == "addNativeCredential":
+        from .model_access import available
+
+        def recheck():
+            return kernel.atomic(lambda tx: available(tx), actor)
+
+        return recheck().add(body["provider"], key, recheck)
+
     def invoke(tx):
+        if name == "getModelDirectory":
+            from .model_access import catalog
+
+            return catalog(tx)
         if name == "getConversation":
             from .conversations import history
 

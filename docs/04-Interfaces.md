@@ -1,6 +1,6 @@
 # 04　HTTP、领域命令与内部接口
 
-**接口版本 1.2.0。** 统一基址 `/api/v1`，全部客户端显式发送 `X-Closure-Contract: 1.2.0`，不接受旧客户端猜测新字段。使用 [OpenAPI 3.1](../contracts/openapi.json) 及相邻的 [领域 Schema](../contracts/domain.schema.json)。后者含外部和内部类型，按定义名引用，文档根不直接作为请求校验器。命令守卫见 [commands.json](../contracts/commands.json)，状态边见 [states.json](../contracts/states.json)。
+**接口版本 1.3.0。** 统一基址 `/api/v1`，全部客户端显式发送 `X-Closure-Contract: 1.3.0`，不接受旧客户端猜测新字段。使用 [OpenAPI 3.1](../contracts/openapi.json) 及相邻的 [领域 Schema](../contracts/domain.schema.json)。后者含外部和内部类型，按定义名引用，文档根不直接作为请求校验器。命令守卫见 [commands.json](../contracts/commands.json)，状态边见 [states.json](../contracts/states.json)。
 
 ## 1　认证和命令归属
 
@@ -12,7 +12,7 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 
 ## 2　完整命令表
 
-`Command = { type, expected_version, payload }`。总共 46 条。M4 命令仅在独立对话工作台开放，带星号的 M4 命令还要经过本地出域策略。星号表示 M1 只允许模拟账户、能力或动作，真实分支最早 M2。无星号的 M1 分支同样受系统阶段和资源模式限制，不能通过配置、授权、嵌套引用或模型覆盖间接调用 live。M3 之前不得创建或读写计划与触发实例。表内 T 编号列示相关回归场景，首次签收以 [05](05-Implementation-Plan.md) 为准。
+`Command = { type, expected_version, payload }`。总共 48 条。M4 命令仅在独立对话工作台开放，带星号的 M4 命令还要经过本地出域策略。星号表示 M1 只允许模拟账户、能力或动作，真实分支最早 M2。无星号的 M1 分支同样受系统阶段和资源模式限制，不能通过配置、授权、嵌套引用或模型覆盖间接调用 live。M3 之前不得创建或读写计划与触发实例。表内 T 编号列示相关回归场景，首次签收以 [05](05-Implementation-Plan.md) 为准。
 
 | 命令 | 载荷定义 | 主体 | 最早阶段 | 主资源 | 版本和附加检查 | 相关测试 |
 |---|---|---|---|---|---|---|
@@ -62,6 +62,8 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | turn.request | TurnRequest | O | M4 * | 请求回复 | 会话、身份与连接版本 | T27 |
 | turn.cancel | TurnCancel | O | M4 | 中止回复 | 调用版本，保留占额 | T27 |
 | conversation.handoff | ConversationHandoff | O | M4 | 转为委托草稿 | 会话版本和本会话已完成轮次 | T27 |
+| account.configure | ModelAllowance | O | M4 | 共享模型额度 | 首次为空，之后为账户版本 | T26 |
+| connection.configure | ConnectionConfigure | O | M4 | 管理模型连接 | 首次为空，之后为连接版本 | T26 |
 
 - 创建主资源版本为 null，仍锁父级并重验。新建配置通过空 ID 区分，更新版本必填。仅紧急停止允许空版本，恢复必须带当前控制版本。额外验收条件由后端强制，Schema 扩展只描述规则。
 - `knowledge.propose` 首次为空版本、空 item_id、基线 0。更新检查条目 version 与 accepted_revision。审查的 version_id 指提议版本，外层版本指条目。批准、预算、派生和任务命令不能越过当前策略上限。
@@ -102,8 +104,10 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | GET | /identities/{identity_id}/projects/{project_id}/materials | getIdentityMaterials | O | — | IdentityMaterials |
 | GET | /dialogue/gateway | getDialogueGateway | O | — | DialogueGateway |
 | GET | /identities/{identity_id}/conversations/{conversation_id} | getConversation | O | — | ConversationHistory |
+| GET | /models | getModelDirectory | O | — | ModelDirectory |
+| POST | /models/native | addNativeCredential | O | KeyPrompt | KeyHandle |
 
-M4 新增的只读视图仅接受所有者会话，其余表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.2.0 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
+M4 新增的只读视图仅接受所有者会话，其余表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.3.0 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
 
 **重传与冲突。** 同一主体、同键、同一规范化请求仅执行一次，授权仍有效时返回原回执。摘要包括操作与路由、作用域、稳定执行身份、命令类型、版本和载荷，不包括原凭证。异体 409。已失效的业务票不得凭同键获取旧敏感响应。Worker 使用有效登记凭证和原 UUID 查询 receipts，只返回脱敏提交状态。声明成功的业务变化须有原子回执，缺失记录不代表外部未执行。
 

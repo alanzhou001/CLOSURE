@@ -45,7 +45,7 @@ def bearer(kernel, token):
     return TestClient(
         create_app(kernel),
         base_url=kernel.settings.origin + "/api/v1/",
-        headers={"X-Closure-Contract": "1.2.0", "Authorization": "Bearer " + token},
+        headers={"X-Closure-Contract": "1.3.0", "Authorization": "Bearer " + token},
     )
 
 
@@ -81,7 +81,7 @@ def narrow(kernel, w):
 
 
 def test_t03_every_command_has_a_positive_and_negative_wire_case():
-    assert len(MATRIX) == 46
+    assert len(MATRIX) == 48
     assert set(MATRIX) == {name.split("/", 1)[1] for name in EXAMPLES if name.startswith("accept/")}
     assert set(MATRIX) == {name.split("/", 1)[1] for name in EXAMPLES if name.startswith("reject/")}
     assert set(MATRIX) - set(OWNER_M1) == {
@@ -103,6 +103,9 @@ def test_t03_every_command_has_a_positive_and_negative_wire_case():
         "connection.probe",
         "connection.revoke",
         "identity.route",
+        "account.configure",
+        "connection.configure",
+
     }
     assert set(RUN_M1) == {
         "agent.create",
@@ -432,13 +435,31 @@ def test_t03_authorized_run_and_lost_authority(kernel, name):
 @pytest.mark.parametrize(
     "name", [name for name, rule in MATRIX.items() if rule["version_rule"] == "upsert"]
 )
-def test_t03_versioned_upsert_requires_matching_current_resource(kernel, name):
+def test_t03_versioned_upsert_requires_matching_current_resource(kernel, name, tmp_path):
     body = sample(name)
-    assert bind_owner_example(kernel, name, body["payload"]) is None
+    if name in {"account.configure", "connection.configure"}:
+        from closure.model_access import Vault
+        from tests.test_m4_model_access import allowance, models, settings
+
+        if name == "account.configure":
+            kernel.settings.m4 = True
+            kernel.settings.models = Vault(tmp_path.resolve() / "keys")
+            body["payload"] = allowance(kernel)
+        else:
+            _, _, handles = models(kernel, tmp_path)
+            body["payload"] = settings(kernel, handles)
+    else:
+        assert bind_owner_example(kernel, name, body["payload"]) is None
     with owner(kernel) as user:
         receipt = preview_commit(kernel, user, body, None)
         ident = receipt["resource"]["id"]
-        if name == "capability.configure":
+        if name == "account.configure":
+            target = kernel.row("model_accounts", ident)
+            body["payload"].update(max_calls=24)
+        elif name == "connection.configure":
+            target = kernel.row("connections", ident)
+            body["payload"].update(connection_id=ident, alias="updated")
+        elif name == "capability.configure":
             target = kernel.row("capabilities", ident)
             body["payload"].update(capability_id=ident, enabled=False)
         elif name == "grant.configure":

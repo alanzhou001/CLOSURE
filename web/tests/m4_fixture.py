@@ -4,6 +4,7 @@ import asyncio
 import json
 import re
 import os
+import sys
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -11,6 +12,7 @@ import httpx
 import uvicorn
 
 from closure.api import create_app
+from closure.model_access import Vault
 from closure.local import lifecycle
 from closure.service import open_kernel
 from tests.test_m4_connections import data, frames, setup_gateway
@@ -32,7 +34,7 @@ async def respond(req):
         return httpx.Response(200, content=data(frames(answer)))
     if text.startswith("Turn 2."):
         await asyncio.sleep(1.0)
-    return httpx.Response(200, content=data(frames()))
+    return httpx.Response(200, content=data(frames(model=body["model"])))
 
 
 class SlowStream(httpx.AsyncByteStream):
@@ -47,7 +49,15 @@ def main():
     if os.environ.get("CLOSURE_E2E") != "1" or not os.environ["CLOSURE_SCHEMA"].startswith("e2e_"):
         raise RuntimeError("Requires the temporary browser database")
     kernel = open_kernel()
-    setup_gateway(kernel, Path(os.environ["CLOSURE_HOME"]), callback=respond, scope="owner-chat")
+    root = Path(os.environ["CLOSURE_HOME"])
+    if sys.argv[1:] == ["models"]:
+        kernel.settings.models = Vault(
+            root.resolve() / "model-keys",
+            transport=httpx.MockTransport(respond),
+            prompt=lambda p: "private-fixture-credential-" + p,
+        )
+    else:
+        setup_gateway(kernel, root, callback=respond, scope="owner-chat")
     app = create_app(kernel)
     app.router.lifespan_context = lifecycle(kernel, False)
     uvicorn.run(app, host="127.0.0.1", port=urlparse(kernel.settings.origin).port, access_log=False)

@@ -30,6 +30,7 @@ class Settings:
     transport: object = None
     m4: bool = False
     chat: object = None
+    models: object = None
     lease_seconds: int = 90
     global_slots: int = 4
     project_slots: int = 2
@@ -66,7 +67,9 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if group in ("conversation", "turn"):
+    if name in ("account.configure", "connection.configure"):
+        from . import model_access as module
+    elif group in ("conversation", "turn"):
         from . import conversations as module
     elif group == "connection" or name == "identity.route":
         from . import dialogue as module
@@ -160,6 +163,7 @@ def authorize(tx, name, p):
             in {
                 "system.pause",
                 "connection.revoke",
+                "account.configure",
                 "turn.cancel",
                 "participation.revoke",
                 "worker.revoke",

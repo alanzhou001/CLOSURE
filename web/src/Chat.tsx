@@ -5,7 +5,7 @@ import type {Command,ConversationAttachment as Attachment,ConversationHistory as
 import {explain,RequestError} from './api'
 import {date,label,short} from './model'
 import {ActionForm,Button,Entry,ErrorNotice,Field,Info,Section,number,useApp,type AppContext} from './ui'
-import {allowance, Receipt, useGateway} from './Connections'
+import {allowance, price, Receipt, useGateway} from './Connections'
 import './chat.css'
 
 type Thread=View<'conversations'>
@@ -41,8 +41,9 @@ function Lobby({person,spaceId}:{person:Person,spaceId:string|null}){
   const app=useApp()
   const threads=app.model.all('conversations').filter(t=>t.data.identity_id===person.id&&t.data.space_id===spaceId).reverse()
   const [calls,setCalls]=useState(5)
+  const perRequest=Math.max(...[person.data.primary_id,person.data.backup_id].map(key=>app.model.find('connections',key)?.data.ceiling_micro_usd??5000))
   return <ActionForm submit="新建对话" build={f=>({type:'conversation.open',expected_version:null,payload:{
-      identity_id:person.id,space_id:spaceId,max_calls:number(f,'calls'),max_micro_usd:number(f,'calls')*5000,
+      identity_id:person.id,space_id:spaceId,max_calls:number(f,'calls'),max_micro_usd:number(f,'calls')*perRequest,
     }})} onDone={res=>enter(app,person,res.resource.id)}>
     <div className="contact-intro"><span className={'portrait'+(person.data.coordinator?' chief':'')}>{Array.from(person.data.name)[0]}</span>
       <div><h3>{app.model.name('identities',person.id)} · {person.data.coordinator?'总协调者':'指定成员'}</h3>
@@ -53,7 +54,7 @@ function Lobby({person,spaceId}:{person:Person,spaceId:string|null}){
     <Field name="新对话次数上限" hint="仍受连接和账户剩余额度约束。可以先留一份本地草稿。">
       <input name="calls" type="number" required min={1} max={12} value={calls||''} onChange={e=>setCalls(Number(e.target.value))}/>
     </Field>
-    <p className="muted">最多占用 ${(calls*0.005).toFixed(3)}。只有点击「请求回复」才调用模型。新对话不带入其他私聊或项目材料。</p>
+    <p className="muted">最多占用 {price(calls*perRequest)}。只有点击「请求回复」才调用模型。新对话不带入其他私聊或项目材料。</p>
   </ActionForm>
 }
 
@@ -131,7 +132,7 @@ function Conversation({id,personId}:{id:string,personId:string}){
   const {workspace,session,model}=app
   const thread=model.find('conversations',id)
   const person=model.find('identities',personId)
-  const {gate,error:gateError,loading}=useGateway()
+  const {gate,directory,error:gateError,loading}=useGateway()
   const [history,setHistory]=useState<History>()
   const [text,setText]=useState('')
   const [file,setFile]=useState<Attachment|null>(null)
@@ -199,14 +200,17 @@ function Conversation({id,personId}:{id:string,personId:string}){
   const route=override||person.data.primary_id
   const connection=model.find('connections',route)
   const choices=[person.data.primary_id,person.data.backup_id].map(key=>model.find('connections',key))
-  const credit=connection&&allowance(model,connection,gate)
-  const used=turns.filter(t=>t.data.dispatched).length
-  const threadLeft=Math.max(0,Math.min(thread.data.max_calls,Math.floor(thread.data.max_micro_usd/5000))-used)
+  const credit=connection&&allowance(model,connection,gate,directory)
+  const ceiling=connection?.data.ceiling_micro_usd??5000
+  const sent=turns.filter(t=>t.data.dispatched)
+  const used=sent.length
+  const spent=sent.reduce((sum,t)=>sum+t.data.ceiling_micro_usd,0)
+  const threadLeft=Math.max(0,Math.min(thread.data.max_calls-used,Math.floor((thread.data.max_micro_usd-spent)/ceiling)))
   const remaining=Math.min(threadLeft,credit?.remaining??0)
   const isContact=!thread.data.space_id||model.find('spaces',thread.data.space_id)?.data.contact_id===person.id
   const canEdit=!!history&&!busy&&paired&&!readError&&history.version===version
   const canAct=canEdit&&!pending&&!model.control?.data.paused&&isContact
-  const ready=!!gate&&!!connection?.data.verified&&credit?.available&&remaining>0&&choices.some(c=>c?.id===route)
+  const ready=!!(gate||directory)&&!!connection?.data.verified&&credit?.available&&remaining>0&&choices.some(c=>c?.id===route)
 
   const choose=async(event:ChangeEvent<HTMLInputElement>)=>{
     const selected=event.target.files?.[0]
@@ -239,7 +243,7 @@ function Conversation({id,personId}:{id:string,personId:string}){
   const save=()=>history&&void commit({type:'conversation.draft',expected_version:history.version,payload:{...ids,text:text.trim(),attachment:file}})
   const request=()=>history&&connection&&void commit({type:'turn.request',expected_version:history.version,
     payload:{...ids,identity_version:person.version,connection_id:connection.id,connection_version:connection.version,
-      text:text.trim(),attachment:file,ceiling_micro_usd:5000}})
+      text:text.trim(),attachment:file,ceiling_micro_usd:ceiling}})
   return <div className="conversation">
     <div className="chat-bar">
       <span><span className="green">{thread.data.space_id?model.name('spaces',thread.data.space_id):'私聊'}</span> · {success.length} 轮有效上下文</span>
@@ -289,12 +293,12 @@ function Conversation({id,personId}:{id:string,personId:string}){
           </div>
         </div>
         <div className="split">
-          {loading?<small>正在核对额度…</small>:ready?<small>{connection?.data.provider} · {connection?.data.model} · 本轮最多 $0.005 · 剩余 {remaining} 次</small>
-            :<small>{!gate?'未获本机授权，可先存草稿。':!connection?.data.verified?'请在身份详情配置已验证的主备连接。':'额度不足或连接失效，请核对后继续。'}</small>}
+          {loading?<small>正在核对额度…</small>:ready?<small>{connection?.data.provider} · {connection?.data.model} · 本轮最多 {price(ceiling)} · 剩余 {remaining} 次</small>
+            :<small>{!gate&&!directory?'未获本机授权，可先存草稿。':!connection?.data.verified?'请在身份详情配置已验证的主备连接。':'额度不足或连接失效，请核对后继续。'}</small>}
           {source&&<Button tone="quiet" disabled={!canAct} onClick={()=>setIntent(history?.handoff?.intent??source.text)}><Plus/>转为委托</Button>}
         </div>
-        {gate&&<details><summary>{gate.scope==='public-test'?'仅限固定公开样例':'发送范围'} · 仅本会话成功历史和本次内容</summary>
-          <p className="muted">发送到 {gate.endpoint}。{gate.scope==='owner-chat'?'包含本身份职责和':'不包含身份和职责，包含'}本轮文字、所选文件名及全文和上方成功问答中的同类内容。无工具、项目和其他会话访问权。每份附件最多 2,048 字节。</p>
+        {(gate||directory&&connection)&&<details><summary>{gate?.scope==='public-test'||directory?.testing?'仅限固定公开样例':'发送范围'} · 仅本会话成功历史和本次内容</summary>
+          <p className="muted">发送到 {gate?.endpoint??connection?.data.endpoint}。{gate?.scope==='owner-chat'||directory?'包含本身份职责和':'不包含身份和职责，包含'}本轮文字、所选文件名及全文和上方成功问答中的同类内容。无工具、项目和其他会话访问权。每份附件最多 2,048 字节。</p>
         </details>}
       </>}
     </>}

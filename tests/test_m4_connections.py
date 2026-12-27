@@ -67,6 +67,7 @@ def setup_gateway(k, root, *, callback=None, **extra):
         return httpx.Response(200, content=data(frames()))
 
     k.settings.m4 = True
+    k.settings.models = None
     k.settings.chat = chat_gateway.Gateway(policy, key, transport=httpx.MockTransport(handler))
     actor = k.authenticate(k.pair(k.pairing()))
     return actor, observed

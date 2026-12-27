@@ -98,6 +98,37 @@ test('T25 • identity and space without pre-existing projects',async({page,base
   execFileSync(process.env.CLOSURE_PYTHON!,['tests/m3_fixture.py'])
   await page.setViewportSize({width:1280,height:900})
   await button(page,'刷新视图').click()
+  const map=page.getByRole('region',{name:'全局协作图'})
+  await expect(map.locator('.net-node.projects')).toHaveCount(2)
+  await expect(map.locator('.net-node.knowledge')).toHaveCount(2)
+  await expect(map.locator('.net-node.agents').first()).toBeVisible()
+  await expect(button(page,'播放关系动画')).toBeVisible()
+  await button(page,'展开画布').press('Enter')
+  await expect(button(page,'还原画布')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(button(page,'展开画布')).toBeVisible()
+  for(const width of [1440,1280,820,720,390]){
+    await page.setViewportSize({width,height:900})
+    await page.evaluate(()=>window.scrollTo(0,0))
+    expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy()
+    if(root)await page.screenshot({path:join(root,'m4-map-'+width+'.png'),animations:'disabled'})
+  }
+  await page.setViewportSize({width:1280,height:900})
+  await page.evaluate(()=>document.body.style.zoom='2')
+  if(root)await page.screenshot({path:join(root,'m4-map-zoom.png'),animations:'disabled'})
+  expect(await page.evaluate(()=>({
+    body:document.body.scrollWidth,stage:document.querySelector('.shell')!.clientWidth,
+    html:document.documentElement.scrollWidth,view:innerWidth
+  }))).toMatchObject({body:640,stage:640,html:1280,view:1280})
+  await page.evaluate(()=>document.body.style.zoom='1')
+  const project=map.getByRole('button',{name:'项目 · 复现实验'})
+  await project.press('Enter')
+  await expect(info).toContainText('复现实验')
+  await page.keyboard.press('Escape')
+  await expect(project).toBeFocused()
+  await map.locator('.net-node.knowledge').first().press('Enter')
+  await expect(info).toContainText('知识')
+  await page.keyboard.press('Escape')
   await nav(page,'Agents').click()
   await chief.click()
   for(let i=1;i<=2;i++){

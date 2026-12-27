@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { ArrowRight, BookOpen, Bot, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Command, FolderKanban, Gauge, LockKeyhole, MonitorCheck, Pause, Play, Radio, RefreshCw, Search, Settings2, SquareActivity, X } from 'lucide-react'
+import { ArrowRight, BookOpen, Bot, CheckCircle2, ChevronDown, ChevronRight, CircleAlert, Command, FolderKanban, Gauge, LockKeyhole, MonitorCheck, Pause, Play, Radio, RefreshCw, Search, Settings2, SquareActivity, Workflow, X } from 'lucide-react'
 import { createRoot } from 'react-dom/client'
 import { contractVersion, type Resource } from './contract.generated'
 import { Workspace, type SessionState } from './store'
@@ -144,7 +144,7 @@ function Desktop({session}:{session:SessionState}){
   },[modal])
   const PageView=screens[page]
   return <Context.Provider value={{workspace,session,model,page,project,mission,go,focus,inspect,open,close,notify}}>
-    <div className={system?.data.phase==='M3'?'shell m3':'shell'}>
+    <div className={system?.data.m4?'shell m3 m4':system?.data.phase==='M3'?'shell m3':'shell'}>
       <nav aria-label="工作台导航">
         <Brand/>
         <button className="quick-find" onClick={()=>open('查找资源',<Finder/>)}><Search/>查找资源<kbd><Command/> K</kbd></button>
@@ -157,13 +157,14 @@ function Desktop({session}:{session:SessionState}){
       </nav>
       <div className="desk">
         <header className="bar">
+          {system?.data.m4&&page==='首页'&&<h1 className="global-title"><Workflow/>全局协作</h1>}
           <div className="project-select"><FolderKanban/><select value={project?.id??''} disabled={!project} onChange={e=>focus(e.target.value)} aria-label="切换项目">
             {!projects.length&&<option value="">尚无项目</option>}
             {projects.map(p=><option key={p.id} value={p.id}>{p.data.name}</option>)}
           </select><ChevronDown/></div>
-          <ChevronRight className="crumb"/><span className="crumb">{page}</span>
+          {(!system?.data.m4||page!=='首页')&&<><ChevronRight className="crumb"/><span className="crumb">{page}</span></>}
           <div className="bar-right">
-            <span className="env"><Radio/>{system?.data.m4?'M4 · 对话工作台':system?.data.phase==='M3'?'M3 · 定时与恢复':system?.data.phase==='M2'?'M2 · 受控接入':system?.data.live_effects?'真实模式':'模拟模式'}</span>
+            <span className="env"><Radio/>{system?.data.m4?'M4 · 本地工作台':system?.data.phase==='M3'?'M3 · 定时与恢复':system?.data.phase==='M2'?'M2 · 受控接入':system?.data.live_effects?'真实模式':'模拟模式'}</span>
             <span className={`status ${stale?'down':''}`}>{stale?'数据陈旧':session.connected?'已同步':'同步中'}</span>
             <Button tone="icon" aria-label="刷新视图" onClick={()=>void workspace.refresh()}><RefreshCw/></Button>
             <Button className="control" disabled={!system || paused&&stale}
@@ -174,7 +175,7 @@ function Desktop({session}:{session:SessionState}){
         {paused&&<div role="status" className="notice warning"><Pause/>全局已暂停 · {system?.data.reason} · 控制 v{system?.version}</div>}
         {stale&&<div role="alert" className="notice error"><CircleAlert/>{session.error} 数据可能陈旧，已限制提交。</div>}
         <div className={`area ${item?'with-inspector':''}`}>
-          <main className="workspace" key={page+(project?.id??'')}><PageView/></main>
+          <main className="workspace" key={page+(system?.data.m4&&page==='首页'?'':project?.id??'')}><PageView/></main>
           {item&&<Inspector row={item} back={stack.length>1?()=>setStack(s=>s.slice(0,-1)):undefined}/>}
         </div>
       </div>

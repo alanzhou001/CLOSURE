@@ -61,6 +61,9 @@ def open_kernel():
             k.settings.chat = Gateway(policy, os.environ["CLOSURE_M4_DEEPSEEK_FILE"])
         except Exception:
             raise ValueError("Invalid M4 policy or credential reference") from None
+    if k.settings.m4 and not k.settings.chat:
+        from .model_access import Vault
+        k.settings.models = Vault(path / "model-keys")
     if policy := os.getenv("CLOSURE_M2_POLICY"):
         from . import gateway, providers
 
