@@ -53,7 +53,9 @@
             "template",
             "outbox",
             "identity",
-            "participation"
+            "participation",
+            "connection",
+            "turn"
           ]
         },
         "version": {
@@ -2811,6 +2813,116 @@
           ],
           "x-scope-by": "participation_id",
           "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "connection.register"
+            },
+            "expected_version": {
+              "type": "null"
+            },
+            "payload": {
+              "$ref": "#/$defs/ConnectionRegister"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "owner",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "connection.probe"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/ConnectionProbe"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "connection_id",
+          "x-live-guard": true
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "connection.revoke"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/ConnectionRevoke"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "connection_id",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "identity.route"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/IdentityRoute"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "identity_id",
+          "x-live-guard": false
         }
       ]
     },
@@ -5155,6 +5267,300 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "version",
+            "data"
+          ],
+          "properties": {
+            "kind": {
+              "const": "connections"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "alias",
+                "policy",
+                "max_calls",
+                "max_micro_usd",
+                "provider",
+                "credential_ref",
+                "account",
+                "usage_scope",
+                "endpoint",
+                "model",
+                "input_price",
+                "output_price",
+                "expires",
+                "enabled",
+                "verified",
+                "capabilities"
+              ],
+              "properties": {
+                "alias": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 40,
+                  "pattern": "\\S"
+                },
+                "policy": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "max_calls": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "max_micro_usd": {
+                  "type": "integer",
+                  "minimum": 5000,
+                  "maximum": 100000
+                },
+                "provider": {
+                  "const": "deepseek"
+                },
+                "credential_ref": {
+                  "const": "local.deepseek"
+                },
+                "account": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 31,
+                  "pattern": "\\S"
+                },
+                "usage_scope": {
+                  "enum": [
+                    "public-test",
+                    "owner-chat"
+                  ]
+                },
+                "endpoint": {
+                  "const": "https://api.deepseek.com/chat/completions"
+                },
+                "model": {
+                  "const": "deepseek-flash"
+                },
+                "input_price": {
+                  "const": 300000
+                },
+                "output_price": {
+                  "const": 1200000
+                },
+                "expires": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "enabled": {
+                  "type": "boolean"
+                },
+                "verified": {
+                  "type": "boolean"
+                },
+                "capabilities": {
+                  "const": [
+                    "text",
+                    "stream"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "version",
+            "data"
+          ],
+          "properties": {
+            "kind": {
+              "const": "turns"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "connection_id",
+                "connection_version",
+                "conversation_id",
+                "provider",
+                "model",
+                "account",
+                "purpose",
+                "state",
+                "reason",
+                "started_at",
+                "ended_at",
+                "request_digest",
+                "receipt",
+                "ceiling_micro_usd",
+                "actual_micro_usd",
+                "input_tokens",
+                "output_tokens",
+                "dispatched"
+              ],
+              "properties": {
+                "connection_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "connection_version": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "conversation_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "provider": {
+                  "const": "deepseek"
+                },
+                "model": {
+                  "const": "deepseek-flash"
+                },
+                "account": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 31,
+                  "pattern": "\\S"
+                },
+                "purpose": {
+                  "enum": [
+                    "probe",
+                    "dialogue"
+                  ]
+                },
+                "state": {
+                  "$ref": "#/$defs/TurnState"
+                },
+                "reason": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80,
+                      "pattern": "\\S"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "started_at": {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                "ended_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "request_digest": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                },
+                "receipt": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^[0-9a-f]{64}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "ceiling_micro_usd": {
+                  "const": 5000
+                },
+                "actual_micro_usd": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "input_tokens": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "output_tokens": {
+                  "anyOf": [
+                    {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "dispatched": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -5356,7 +5762,9 @@
             "snapshot.invalidated",
             "planning.completed",
             "identity.changed",
-            "participation.changed"
+            "participation.changed",
+            "connection.changed",
+            "turn.changed"
           ]
         },
         "ts": {
@@ -11088,6 +11496,224 @@
           }
         }
       }
+    },
+    "ConnectionRegister": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "alias",
+        "policy",
+        "max_calls",
+        "max_micro_usd"
+      ],
+      "properties": {
+        "alias": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "\\S"
+        },
+        "policy": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "max_calls": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 12
+        },
+        "max_micro_usd": {
+          "type": "integer",
+          "minimum": 5000,
+          "maximum": 100000
+        }
+      }
+    },
+    "ConnectionProbe": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "connection_id",
+        "ceiling_micro_usd"
+      ],
+      "properties": {
+        "connection_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "ceiling_micro_usd": {
+          "const": 5000
+        }
+      }
+    },
+    "ConnectionRevoke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "connection_id"
+      ],
+      "properties": {
+        "connection_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    "IdentityRoute": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "primary_id",
+        "backup_id"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "primary_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "backup_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "TurnState": {
+      "enum": [
+        "queued",
+        "running",
+        "completed",
+        "cancelled",
+        "failed",
+        "unknown"
+      ]
+    },
+    "DialogueGateway": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled"
+          ],
+          "properties": {
+            "enabled": {
+              "const": false
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "provider",
+            "credential_ref",
+            "account",
+            "scope",
+            "endpoint",
+            "model",
+            "input_price",
+            "output_price",
+            "expires",
+            "policy",
+            "max_calls",
+            "max_micro_usd",
+            "calls",
+            "committed_micro_usd",
+            "ceiling_micro_usd"
+          ],
+          "properties": {
+            "enabled": {
+              "const": true
+            },
+            "provider": {
+              "const": "deepseek"
+            },
+            "credential_ref": {
+              "const": "local.deepseek"
+            },
+            "account": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 31,
+              "pattern": "\\S"
+            },
+            "scope": {
+              "enum": [
+                "public-test",
+                "owner-chat"
+              ]
+            },
+            "endpoint": {
+              "const": "https://api.deepseek.com/chat/completions"
+            },
+            "model": {
+              "const": "deepseek-flash"
+            },
+            "input_price": {
+              "const": 300000
+            },
+            "output_price": {
+              "const": 1200000
+            },
+            "expires": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "policy": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "max_calls": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12
+            },
+            "max_micro_usd": {
+              "type": "integer",
+              "minimum": 5000,
+              "maximum": 100000
+            },
+            "calls": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "committed_micro_usd": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "ceiling_micro_usd": {
+              "const": 5000
+            }
+          }
+        }
+      ]
     }
   },
   "$ref": "#/$defs/Command",

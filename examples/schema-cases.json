@@ -6690,5 +6690,257 @@
       "versions": []
     },
     "valid": true
+  },
+  {
+    "name": "type/ConnectionRegister",
+    "definition": "ConnectionRegister",
+    "data": {
+      "alias": "Demo",
+      "policy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "max_calls": 5,
+      "max_micro_usd": 25000
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/connection.register",
+    "definition": "Command",
+    "data": {
+      "type": "connection.register",
+      "expected_version": null,
+      "payload": {
+        "alias": "Demo",
+        "policy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "max_calls": 5,
+        "max_micro_usd": 25000
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/connection.register",
+    "definition": "Command",
+    "data": {
+      "type": "connection.register",
+      "expected_version": "1",
+      "payload": {
+        "alias": "Demo",
+        "policy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "max_calls": 5,
+        "max_micro_usd": 25000
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/ConnectionProbe",
+    "definition": "ConnectionProbe",
+    "data": {
+      "connection_id": "10000000-0000-4000-8000-000000000001",
+      "ceiling_micro_usd": 5000
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/connection.probe",
+    "definition": "Command",
+    "data": {
+      "type": "connection.probe",
+      "expected_version": 1,
+      "payload": {
+        "connection_id": "10000000-0000-4000-8000-000000000001",
+        "ceiling_micro_usd": 5000
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/connection.probe",
+    "definition": "Command",
+    "data": {
+      "type": "connection.probe",
+      "expected_version": "1",
+      "payload": {
+        "connection_id": "10000000-0000-4000-8000-000000000001",
+        "ceiling_micro_usd": 5000
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/ConnectionRevoke",
+    "definition": "ConnectionRevoke",
+    "data": {
+      "connection_id": "10000000-0000-4000-8000-000000000001"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/connection.revoke",
+    "definition": "Command",
+    "data": {
+      "type": "connection.revoke",
+      "expected_version": 1,
+      "payload": {
+        "connection_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/connection.revoke",
+    "definition": "Command",
+    "data": {
+      "type": "connection.revoke",
+      "expected_version": "1",
+      "payload": {
+        "connection_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/IdentityRoute",
+    "definition": "IdentityRoute",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "primary_id": "10000000-0000-4000-8000-000000000001",
+      "backup_id": null
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/identity.route",
+    "definition": "Command",
+    "data": {
+      "type": "identity.route",
+      "expected_version": 1,
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "primary_id": "10000000-0000-4000-8000-000000000001",
+        "backup_id": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/identity.route",
+    "definition": "Command",
+    "data": {
+      "type": "identity.route",
+      "expected_version": "1",
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "primary_id": "10000000-0000-4000-8000-000000000001",
+        "backup_id": null
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "projection/connections",
+    "definition": "Resource",
+    "data": {
+      "kind": "connections",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "alias": "Demo",
+        "policy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "max_calls": 5,
+        "max_micro_usd": 25000,
+        "provider": "deepseek",
+        "credential_ref": "local.deepseek",
+        "account": "shared",
+        "usage_scope": "public-test",
+        "endpoint": "https://api.deepseek.com/chat/completions",
+        "model": "deepseek-flash",
+        "input_price": 300000,
+        "output_price": 1200000,
+        "expires": "2026-12-27T01:00:00Z",
+        "enabled": true,
+        "verified": false,
+        "capabilities": [
+          "text",
+          "stream"
+        ]
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "type/TurnState",
+    "definition": "TurnState",
+    "data": "completed",
+    "valid": true
+  },
+  {
+    "name": "projection/turns",
+    "definition": "Resource",
+    "data": {
+      "kind": "turns",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "connection_id": "10000000-0000-4000-8000-000000000001",
+        "connection_version": 1,
+        "conversation_id": null,
+        "provider": "deepseek",
+        "model": "deepseek-flash",
+        "account": "shared",
+        "purpose": "probe",
+        "state": "queued",
+        "reason": null,
+        "started_at": "2026-12-27T01:00:00Z",
+        "ended_at": null,
+        "request_digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "receipt": null,
+        "ceiling_micro_usd": 5000,
+        "actual_micro_usd": null,
+        "input_tokens": null,
+        "output_tokens": null,
+        "dispatched": false
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "type/DialogueGateway",
+    "definition": "DialogueGateway",
+    "data": {
+      "enabled": true,
+      "provider": "deepseek",
+      "credential_ref": "local.deepseek",
+      "account": "shared",
+      "scope": "public-test",
+      "endpoint": "https://api.deepseek.com/chat/completions",
+      "model": "deepseek-flash",
+      "input_price": 300000,
+      "output_price": 1200000,
+      "expires": "2026-12-27T01:00:00Z",
+      "policy": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "max_calls": 5,
+      "max_micro_usd": 25000,
+      "calls": 0,
+      "committed_micro_usd": 0,
+      "ceiling_micro_usd": 5000
+    },
+    "valid": true
   }
 ]

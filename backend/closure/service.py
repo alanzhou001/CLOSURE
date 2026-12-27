@@ -52,6 +52,15 @@ def open_kernel():
             time.sleep(delay)
     k = Kernel(engine, Settings(files=path / "files", receiver=path / "receiver", origin=origin()))
     k.settings.m4 = os.getenv("CLOSURE_M4") == "1"
+    if k.settings.m4 and os.getenv("CLOSURE_M2_POLICY"):
+        raise ValueError("Cannot mix M2 pilot credentials and the M4 workbench")
+    if k.settings.m4 and (policy := os.getenv("CLOSURE_M4_POLICY")):
+        from .chat_gateway import Gateway
+
+        try:
+            k.settings.chat = Gateway(policy, os.environ["CLOSURE_M4_DEEPSEEK_FILE"])
+        except Exception:
+            raise ValueError("Invalid M4 policy or credential reference") from None
     if policy := os.getenv("CLOSURE_M2_POLICY"):
         from . import gateway, providers
 

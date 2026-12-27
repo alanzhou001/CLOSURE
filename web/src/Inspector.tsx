@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { ConnectionDetail, Receipt } from './Connections'
 import { PersonDetail, MemberLink, SpaceContact } from './Directory'
 import { ArrowLeft, ExternalLink, Pause, Play, X } from 'lucide-react'
 import type { Resource } from './contract.generated'
@@ -15,6 +16,8 @@ function Details({row:r}:{row:Resource}) {
     return item?<button className="link" type="button" onClick={()=>inspect(item)}>{title(item)} <ExternalLink/></button>:short(id)
   }
   switch(r.kind) {
+    case 'connections':return <ConnectionDetail connection={r}/>
+    case 'turns':return <Receipt turn={r}/>
     case 'identities':return <PersonDetail person={r}/>
     case 'participations':return <Info rows={[['长期身份',link('identities',r.data.identity_id)],['执行身份',link('agents',r.data.agent_id)],['所属项目',link('projects',r.data.project_id)]]}/>
     case 'spaces':return <>

@@ -29,6 +29,7 @@ class Settings:
     permits: dict = field(default_factory=dict)
     transport: object = None
     m4: bool = False
+    chat: object = None
     lease_seconds: int = 90
     global_slots: int = 4
     project_slots: int = 2
@@ -65,7 +66,9 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if group in ("identity", "participation") or name == "space.contact":
+    if group == "connection" or name == "identity.route":
+        from . import dialogue as module
+    elif group in ("identity", "participation") or name == "space.contact":
         from . import identities as module
     elif group == "schedule":
         from . import schedule as module
@@ -154,6 +157,7 @@ def authorize(tx, name, p):
             name
             in {
                 "system.pause",
+                "connection.revoke",
                 "participation.revoke",
                 "worker.revoke",
                 "approval.revoke",

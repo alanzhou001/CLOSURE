@@ -25,7 +25,7 @@ const failure = (status: number, data: unknown) => {
 }
 
 export const refPath: Partial<Record<Change['subject']['kind'], Resource['kind']>> = {
-  identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
+  connection:'connections', turn:'turns', identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
   task:'tasks', run:'runs', decision:'decisions', review:'reviews', artifact:'artifacts',
   knowledge_item:'knowledge', knowledge_version:'knowledge_versions', message:'messages',
   approval:'approvals', effect:'effects', reconciliation:'reconciliations', budget:'budgets',
@@ -103,6 +103,11 @@ export class Api {
       throw problem
     }
     return response
+  }
+  async gateway() {
+    const result:unknown=await (await this.request(operations.getDialogueGateway.path)).json()
+    if(!guard.DialogueGateway(result)) throw new RequestError('无法核对本机模型连接策略。')
+    return result
   }
   async materials(identity:string, project:string) {
     const path=operations.getIdentityMaterials.path.replace('{identity_id}',identity).replace('{project_id}',project)

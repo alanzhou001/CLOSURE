@@ -156,6 +156,10 @@ def dispatch(kernel, request, op, q, body):
         )
 
     def invoke(tx):
+        if name == "getDialogueGateway":
+            from .dialogue import catalog
+
+            return catalog(tx)
         if name == "getIdentityMaterials":
             from .identities import materials
 
@@ -253,6 +257,21 @@ def route(kernel, op):
                 spec = op["requestBody"]["content"]["application/json"]["schema"]["$ref"].split("/")[-1]
                 validate(spec, body)
             result = await run_in_threadpool(dispatch, kernel, request, op, q, body)
+            if op["operationId"] == "submitCommand" and body["type"] == "connection.probe":
+                from .dialogue import execute
+
+                tasks = request.app.state.dialogue_tasks
+                task = asyncio.create_task(execute(kernel, result["resource"]["id"]))
+                tasks.add(task)
+
+                def finished(done):
+                    tasks.discard(done)
+                    if not done.cancelled() and done.exception() is not None:
+                        import logging
+
+                        logging.error("Dialogue interrupted. Check the reserved call at recovery.")
+
+                task.add_done_callback(finished)
             if isinstance(result, bytes):
                 result = Response(
                     result,
@@ -277,6 +296,7 @@ def route(kernel, op):
 
 def create_app(kernel):
     app = FastAPI(openapi_url=None, docs_url=None, redoc_url=None)
+    app.state.dialogue_tasks = set()
     for path, ops in API["paths"].items():
         for method, op in ops.items():
             app.add_api_route(

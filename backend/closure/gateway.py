@@ -152,22 +152,43 @@ def reserve(tx, provider, op, payload, key, *, cost=None):
     if cost is not None:
         require(type(cost) is int and cost >= ceiling, "BUDGET_EXCEEDED")
         ceiling = cost
+    return meter(
+        tx,
+        provider,
+        op,
+        payload,
+        key,
+        ceiling,
+        rule.account,
+        rule.purpose,
+        digest(rule.model_dump()),
+        rule.max_seconds,
+        lambda: capacity(tx, rule, ceiling, op=op),
+    )
+
+
+def meter(
+    tx, provider, op, payload, key, ceiling, account, purpose, policy_hash, timeout, admission, **scope
+):
+    """Commit the shared call ledger only after the caller's scoped admission checks."""
+    require(tx.actor["role"] == "K", "SCOPE_DENIED")
     ledger = [r["data"] for r in tx.all("_m2_calls")]
     require(key and not any(r["key"] == digest(key) for r in ledger), "IDEMPOTENCY_CONFLICT")
-    capacity(tx, rule, ceiling, op=op)
+    admission()
     return tx.add(
         "_m2_calls",
         dict(
             key=digest(key),
             provider=provider,
-            account=rule.account,
+            account=account,
             operation=op,
-            purpose=rule.purpose,
+            purpose=purpose,
             fields=sorted(payload),
             payload_digest=digest(payload),
-            policy=digest(rule.model_dump()),
+            policy=policy_hash,
             started=stamp(tx.now),
-            deadline_seconds=rule.max_seconds,
+            deadline_seconds=timeout,
+            **scope,
             state="reserved",
             ceiling_micro_usd=ceiling,
             actual_micro_usd=None,

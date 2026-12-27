@@ -153,6 +153,10 @@ def lifecycle(kernel, auto):
 
         with (home() / "instance.lock").open("a") as guard:
             fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            if kernel.settings.m4:
+                from .dialogue import recover
+
+                await asyncio.to_thread(kernel.atomic, recover)
             path = home() / "control.sock"
             if path.is_socket():
                 path.unlink()
@@ -166,6 +170,10 @@ def lifecycle(kernel, auto):
                     if work:
                         work.cancel()
                         await asyncio.gather(work, return_exceptions=True)
+                    pending = list(app.state.dialogue_tasks)
+                    for task in pending:
+                        task.cancel()
+                    await asyncio.gather(*pending, return_exceptions=True)
                     path.unlink(missing_ok=True)
                     kernel.engine.dispose()
 

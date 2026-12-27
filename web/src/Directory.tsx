@@ -4,6 +4,7 @@ import type { View } from './contract.generated'
 import { explain } from './api'
 import { ActionForm, Button, Entry, Field, Info, Pill, Section, str, useApp } from './ui'
 import { short } from './model'
+import { Routes } from './Connections'
 import './directory.css'
 
 type Person=View<'identities'>
@@ -100,6 +101,7 @@ export function PersonDetail({person}:{person:Person}){
     <div className="actions">
       <Button onClick={()=>open('编辑身份',<EditPerson person={person}/>)}><Pencil/>编辑身份</Button>
     </div>
+    <Routes person={person}/>
     <div className="split"><h3>项目参与</h3>
       <Button disabled={!free.length} onClick={()=>open('绑定项目执行身份',<ActionForm submit="确认绑定" build={f=>{
         const a=free.find(r=>r.id===str(f,'agent'))!

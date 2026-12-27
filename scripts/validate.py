@@ -124,7 +124,7 @@ def check_examples(schema, samples, commands, kinds):
 
 
 def check_state_edges(defs, edges):
-    names = {'AgentState','TaskState','RunState','ScopeState','ApprovalState','ReviewState','AttemptState'}
+    names = {'AgentState','TaskState','RunState','ScopeState','ApprovalState','ReviewState','AttemptState','TurnState'}
     require(edges.keys() == names, 'state machine coverage')
     for name, graph in edges.items():
         require(set(defs[name]['enum']) == graph.keys(), name)
@@ -135,7 +135,7 @@ def check_state_edges(defs, edges):
                       'TaskState':'failed succeeded cancelled', 'AgentState':'archived',
                       'ReviewState':'pass fail abstain superseded',
                       'ApprovalState':'denied consumed expired revoked',
-                      'AttemptState':'confirmed no_effect'}.items():
+                      'TurnState':'completed cancelled failed unknown', 'AttemptState':'confirmed no_effect'}.items():
         require(all(not edges[n][k] for k in finals.split()), f'{n}: terminal mutation')
     require([k for k,v in edges['TaskState'].items() if 'succeeded' in v] == ['verifying'],
             'Task success must come from verifying')
@@ -156,10 +156,11 @@ def read_tables(doc, pattern):
 
 M4_COMMANDS = {
     "identity.create": "T25", "identity.revise": "T25", "space.contact": "T25",
+    "connection.register": "T26", "connection.probe": "T26", "connection.revoke": "T26", "identity.route": "T26",
     "participation.bind": "T25", "participation.revoke": "T25",
 }
-M4_VIEWS = {"identities", "participations"}
-M4_READS = {"getIdentityMaterials"}
+M4_VIEWS = {"identities", "participations", "connections", "turns"}
+M4_READS = {"getIdentityMaterials", "getDialogueGateway"}
 
 
 def check_contracts(root, docs):

@@ -597,6 +597,66 @@
       ],
       "live_guard": false,
       "version_rule": "update"
+    },
+    "connection.register": {
+      "target": "模型连接",
+      "cas": "null，本机策略摘要",
+      "tests": [
+        "T26"
+      ],
+      "payload": "ConnectionRegister",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "connection.probe": {
+      "target": "连接探测",
+      "cas": "连接版本，逐次计量",
+      "tests": [
+        "T26"
+      ],
+      "payload": "ConnectionProbe",
+      "min_phase": "M4",
+      "scope_by": "connection_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "update"
+    },
+    "connection.revoke": {
+      "target": "撤销连接",
+      "cas": "连接版本，停止在途请求",
+      "tests": [
+        "T26"
+      ],
+      "payload": "ConnectionRevoke",
+      "min_phase": "M4",
+      "scope_by": "connection_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "identity.route": {
+      "target": "主备模型",
+      "cas": "身份版本，探测通过",
+      "tests": [
+        "T26"
+      ],
+      "payload": "IdentityRoute",
+      "min_phase": "M4",
+      "scope_by": "identity_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
     }
   }
 }

@@ -16,7 +16,7 @@ TABLES = [
     t for t in import_module("migrations.versions.0001_core").tables if t not in ("tokens", "views")
 ]
 APP = VERSION
-REVISION = "0004"
+REVISION = "0005"
 
 
 def sha(path):
@@ -72,6 +72,12 @@ def _pending(tx):
         ),
         "approvals": sorted(
             a["id"] for a in tx.all("approvals") if a["data"]["status"] in ("pending", "approved")
+        ),
+        "turns": sorted(
+            r["id"] for r in tx.all("turns") if r["data"]["state"] in ("queued", "running", "unknown")
+        ),
+        "model_costs": sorted(
+            a["id"] for a in tx.all("_m2_calls") if a["data"].get("actual_micro_usd") is None
         ),
         "charges": sorted(
             a["id"] for a in tx.all("_charges") if a["data"]["state"] in ("started", "unknown")

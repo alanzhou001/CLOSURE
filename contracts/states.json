@@ -121,6 +121,23 @@
       ],
       "confirmed": [],
       "no_effect": []
+    },
+    "TurnState": {
+      "queued": [
+        "running",
+        "cancelled",
+        "failed"
+      ],
+      "running": [
+        "completed",
+        "cancelled",
+        "failed",
+        "unknown"
+      ],
+      "completed": [],
+      "cancelled": [],
+      "failed": [],
+      "unknown": []
     }
   }
 }
