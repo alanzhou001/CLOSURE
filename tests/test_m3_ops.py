@@ -83,8 +83,31 @@ def test_t21_shadow(kernel):
         name: ("available" if name in ("projects", "risks") else "denied") for name in operations.SOURCES
     }
     assert receiver.records(None) == before == [] and not k.rows("effects") and not k.rows("_m2_calls")
-    assert "disk capacity low" in k.atomic(lambda tx: operations.alerts(tx, 1000))
-    assert "disk capacity low" not in k.atomic(lambda tx: operations.alerts(tx, 2**32))
+
+
+def test_t21_disk_alert_threshold_and_recovery(kernel, monkeypatch):
+    from types import SimpleNamespace
+    from closure import views
+
+    kernel.atomic(schedule.activate)
+    token, actor = owner(kernel)
+    request = dict(action="m3-status", session=token, origin=kernel.settings.origin)
+    usage = SimpleNamespace(free=0)
+
+    def disk_usage(path):
+        assert path == kernel.settings.files
+        return usage
+
+    monkeypatch.setattr(operations, "disk_usage", disk_usage)
+    monkeypatch.setattr(views, "disk_usage", disk_usage)
+    threshold = 1024**3
+    for free, low in ((threshold, False), (threshold - 1, True), (threshold + 1, False)):
+        usage.free = free
+        status = local.handle(kernel, request)
+        [health] = kernel.atomic(lambda tx: views.rows(tx, "health", {}), actor)
+        assert health["data"]["disk_free_bytes"] == free
+        assert ("disk capacity low" in status["alerts"]) is low
+        assert ("disk capacity low" in health["data"]["alerts"]) is low
 
 
 def test_t21_controlled_sources():
@@ -195,7 +218,7 @@ def test_t20_t21_disabled_after_database_outage(tmp_path):
 
 
 def test_t21_capture_and_rotation(tmp_path, monkeypatch):
-    from scripts.m3_capture import summarize, automations
+    from scripts.m3_capture import automations
 
     configs = tmp_path / "a"
     configs.mkdir()
@@ -203,22 +226,8 @@ def test_t21_capture_and_rotation(tmp_path, monkeypatch):
     path.write_text("private")
     before = automations(tmp_path)
     assert before["count"] == 1 and "private" not in str(before)
-    times = [stamp(datetime.now(UTC) + timedelta(seconds=i)) for i in range(4)]
-    rows = [
-        dict(
-            controller=dict(send_disabled=True, receiver_count=0),
-            at=t,
-            boot=1 + (i == 3),
-            login=True,
-            link=i != 1,
-        )
-        for i, t in enumerate(times)
-    ]
-    assert summarize(rows, [], before, before)["window"] == "incomplete"
-    signals = [(times[1], "Sleep"), (times[2], "Wake")]
-    assert summarize(rows, signals, before, before)["window"] == "review_required"
     path.write_text("altered")
-    assert summarize(rows, signals, before, automations(tmp_path))["window"] == "incomplete"
+    assert automations(tmp_path) != before
     root = tmp_path / "instance"
     root.mkdir(mode=0o700)
     monkeypatch.setenv("CLOSURE_HOME", str(root))

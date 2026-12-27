@@ -6,21 +6,17 @@ from shutil import disk_usage
 from psycopg.types.json import Jsonb
 
 from .stages import alerts as stage_alerts
-from .core import GLOBAL, SINGULAR, SYSTEM, digest, fail, parse, public, ref, require, stamp, uid
+from .core import GLOBAL, SINGULAR, SYSTEM, digest, fail, public, ref, require, stamp, uid
 
 
 def diagnostics(tx):
+    from .operations import alerts, ready_worker_count
+
     pending, failed, oldest, error = tx.c.exec_driver_sql("""
         SELECT count(*) FILTER(WHERE NOT failed), count(*) FILTER(WHERE failed),
            min((payload->>'ts')::timestamptz), max(last_error)
         FROM outbox JOIN events USING(event_id) WHERE NOT delivered""").one()
-    count = sum(
-        1
-        for w in tx.all("workers")
-        if w["data"]["enabled"] and w["meta"].get("bound") and parse(w["data"]["expires_at"]) > tx.now
-    )
-    from .operations import alerts
-
+    count = ready_worker_count(tx)
     free = disk_usage(tx.files).free
     lag = max(0, int((tx.now - oldest).total_seconds())) if oldest else 0
     for kind, d in [

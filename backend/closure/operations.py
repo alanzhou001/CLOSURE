@@ -165,6 +165,15 @@ def latest(tx):
     return rows[-1]["data"] if rows else None
 
 
+def ready_worker_count(tx):
+    """Count usable bindings independently of the global scheduling pause."""
+    return sum(
+        1
+        for w in tx.all("workers")
+        if w["data"]["enabled"] and w["meta"].get("bound") and parse(w["data"]["expires_at"]) > tx.now
+    )
+
+
 def alerts(tx, free):
     if tx.system["data"]["phase"] != "M3":
         return []
@@ -207,6 +216,7 @@ def admin(tx, p):
             drafts=len(tx.all("_briefs")),
             unknown=sum(r["data"]["status"]["state"] == "unknown" for r in tx.all("effects")),
             workers=len(tx.all("workers")),
+            ready_workers=ready_worker_count(tx),
         ),
         policy=tx.system["meta"].get("routing", "v1"),
         alerts=alerts(tx, disk_usage(tx.files).free),

@@ -447,6 +447,33 @@ def test_t15_gateway_crash_receipt_survives_separate_service_and_pg_restart(tmp_
             k.engine.dispose()
 
 
+def test_t21_registered_bound_and_expired_workers(kernel):
+    from datetime import timedelta
+    from closure import operations, presets, schedule, views
+
+    kernel.atomic(schedule.activate)
+    now = kernel.settings.clock()
+    ids = presets.provision(kernel.command, now)
+    worker_id = presets.register(kernel.command, ids["project"], ids["runtime"], now)
+
+    def check(expected):
+        actor = kernel.authenticate(kernel.pair(kernel.pairing()))
+        metrics = kernel.atomic(lambda tx: operations.admin(tx, {"action": "m3-status"}), actor)[
+            "metrics"
+        ]
+        health = kernel.atomic(
+            lambda tx: next(r for r in views.diagnostics(tx) if r["kind"] == "health"), actor
+        )
+        assert metrics["workers"] == 1
+        assert metrics["ready_workers"] == health["data"]["worker_count"] == expected
+
+    check(0)
+    kernel.bootstrap(worker_id)
+    check(1)
+    kernel.settings.clock = lambda: now + timedelta(days=14)
+    check(0)
+
+
 @pytest.mark.parametrize("m3", [False, True])
 def test_t15_t21_local_launcher_demo_and_paused_restart(m3):
     import sys
@@ -479,7 +506,9 @@ def test_t15_t21_local_launcher_demo_and_paused_restart(m3):
                     assert result["mission"]["data"]["complete"]
                     assert result["budget"]["data"]["settled"] == 2
                     if m3:
-                        assert json.loads(cli("m3-status"))["policy"] == "v1"
+                        status = json.loads(cli("m3-status"))
+                        assert status["policy"] == "v1"
+                        assert status["metrics"]["workers"] == status["metrics"]["ready_workers"] == 1
                         assert json.loads(cli("policy", "v2")) == "v2"
                         assert len(json.loads(cli("replay", "v2"))["rows"]) >= 2
                         assert json.loads(cli("policy", "v1")) == "v1"
@@ -488,6 +517,9 @@ def test_t15_t21_local_launcher_demo_and_paused_restart(m3):
                     state = json.loads(cli("status"))
                     assert state["data"]["paused"] and state["version"] == version
                     assert len(json.loads(cli("inspect", "runs"))) == 2
+                    if m3:
+                        metrics = json.loads(cli("m3-status"))["metrics"]
+                        assert metrics["paused"] and metrics["workers"] == metrics["ready_workers"] == 1
             if m3:
                 stages = [
                     json.loads(row)["stage"]
