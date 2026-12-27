@@ -1,4 +1,4 @@
-"""T25: durable owner contacts are distinct from local execution principals."""
+"""T24, T25 and T27. Durable owner contacts are distinct from local execution principals."""
 
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -26,6 +26,62 @@ def bind(k, person, w):
         dict(identity_id=person, project_id=w.project, agent_id=w.agent),
         agent["version"],
     )["resource"]["id"]
+
+
+@pytest.mark.parametrize("m4_first", [False, True])
+def test_t24_t25_t27_owner_pairing_survives_a_second_workbench(kernel, tmp_path, m4_first):
+    """Simulate a shared browser cookie jar on two loopback ports, in both pairing orders."""
+    from closure.db import migrate
+    from closure.kernel import Kernel, Settings
+    from tests.test_m4_upgrade import empty
+
+    with empty() as (engine, _):
+        migrate(engine)
+        kernel.settings.origin = "http://127.0.0.1:8643"
+        separate = Kernel(
+            engine,
+            Settings(
+                files=tmp_path / "m4",
+                receiver=tmp_path / "isolated",
+                origin="http://127.0.0.1:8644",
+                m4=True,
+            ),
+        )
+        first, second = (separate, kernel) if m4_first else (kernel, separate)
+        with pair(first) as a, pair(second) as b:
+            a.cookies.update(b.cookies)
+            b.cookies.update(a.cookies)
+            assert [c.get("snapshot").status_code for c in (a, b)] == [200, 200]
+            current, legacy = (a, b) if m4_first else (b, a)
+            assert set(current.cookies) == {"closure_m4_session", "closure_session"}
+            assert current.get("dialogue/gateway").json() == {"enabled": False}
+            assert legacy.get("resources/identities").status_code == 501
+            for c in (current, legacy):
+                c.headers["X-CSRF-Token"] = c.get("session/csrf").json()["csrf_token"]
+            assert (
+                write(
+                    current,
+                    "space.create",
+                    dict(name="Wrong instance"),
+                    headers={"X-CSRF-Token": legacy.headers["X-CSRF-Token"]},
+                ).status_code
+                == 403
+            )
+            assert (
+                write(
+                    current, "identity.create", dict(name="Review", role="Research", coordinator=False)
+                ).status_code
+                == 200
+            )
+            assert write(legacy, "space.create", dict(name="Local")).status_code == 200
+            assert not kernel.rows("identities") and not separate.rows("spaces")
+            # Neither the other cookie nor an untrusted Origin is a fallback.
+            assert current.get("snapshot", headers={"Origin": kernel.settings.origin}).status_code == 403
+            current.cookies.delete("closure_m4_session")
+            assert current.get("snapshot").status_code == 401
+            assert legacy.get("snapshot").status_code == 200
+            legacy.cookies.delete("closure_session")
+            assert legacy.get("snapshot").status_code == 401
 
 
 def test_t25_empty_owner_directory_one_coordinator_and_space_without_project(kernel):

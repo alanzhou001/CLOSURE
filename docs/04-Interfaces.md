@@ -8,6 +8,8 @@ O 为本地 owner 会话，W 为登记 Worker，R 为当前运行票，E 为限�
 
 W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调度过程按指派签发，仅授权本轮证据。V 通过内核内部命令提交，外部不得声称 V。运行票可调用的命令还须在 Grant.actions、父系委派、当前项目、owner 策略、spec 声明与运行票范围的交集中。R 的身份来自当前有效领取记录，不能自报 actor、parent_id、reviewer_id 或权限。可见引用在出示和实际使用时分别检查。Agent 授权的 principal_id 即 Agent UUID，Scope.id 采用所指实体 UUID，global 取 system.global_scope_id。
 
+同一浏览器可同时配对旧工作台和 M4。M4 使用 `closure_m4_session`，基础工作台及 M3 使用 `closure_session`。两个名称只代表同一类所有者主体。共享接口按当前实例选择对应的会话，缺失时拒绝，不从另一名称回退。[浏览器 Cookie 不按端口隔离](https://www.rfc-editor.org/rfc/rfc6265.html#section-8.5)。同一主机的两个服务可能都收到两种 Cookie，必须是相互信任的本机实例。Worker 凭据不得与任一种所有者 Cookie 并用。
+
 ## 2　完整命令表
 
 `Command = { type, expected_version, payload }`。总共 46 条。M4 命令仅在独立对话工作台开放，带星号的 M4 命令还要经过本地出域策略。星号表示 M1 只允许模拟账户、能力或动作，真实分支最早 M2。无星号的 M1 分支同样受系统阶段和资源模式限制，不能通过配置、授权、嵌套引用或模型覆盖间接调用 live。M3 之前不得创建或读写计划与触发实例。表内 T 编号列示相关回归场景，首次签收以 [05](05-Implementation-Plan.md) 为准。

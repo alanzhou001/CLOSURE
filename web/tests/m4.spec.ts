@@ -26,6 +26,13 @@ test('T25 • identity and space without pre-existing projects',async({page,base
   cli(['pair'],cli(['issue'])+'\n')
   await page.emulateMedia({reducedMotion:'reduce'})
   await pair(page)
+  // Another workbench on the same host writes its own cookie. The M4 session must survive.
+  const base=new URL(baseURL!)
+  await page.context().addCookies([{name:'closure_session',value:'other-local-workbench',
+    domain:base.hostname,path:'/api/v1',httpOnly:true,sameSite:'Strict'}])
+  await page.reload({waitUntil:'domcontentloaded'})
+  await expect(page.getByText('工作概览',{exact:true})).toBeVisible()
+  expect((await page.context().cookies()).map(c=>c.name).sort()).toEqual(['closure_m4_session','closure_session'])
   await nav(page,'运行').click()
   await expect(page.getByText('scripts/m4 brief',{exact:false})).toBeVisible()
   await expect(page.getByText('scripts/m3 policy',{exact:false})).toHaveCount(0)
@@ -130,5 +137,5 @@ test('T25 • identity and space without pre-existing projects',async({page,base
   expect(read('turns')).toHaveLength(0)
   expect(await page.evaluate(()=>document.body.scrollWidth<=innerWidth)).toBeTruthy()
   expect(errors).toEqual([])
-  if(root)writeFileSync(join(root,'t25-ui.json'),JSON.stringify({status:'passed',errors,profiles:people.length,initialProjects:0,activeAfterRevocation:1,revoked:1,disambiguated:duplicates.length}))
+  if(root)writeFileSync(join(root,'t25-ui.json'),JSON.stringify({status:'passed',errors,profiles:people.length,initialProjects:0,activeAfterRevocation:1,revoked:1,disambiguated:duplicates.length,isolatedSessions:true}))
 })

@@ -252,7 +252,8 @@ def check_handoffs(root,baseline=None):
         expect(not errors, f'{name}: {str(errors[:1])[:360]}')
     for path,role in [('/worker/targets/{target_kind}/{id}','runToken'),
                       ('/reviews/{review_id}/evidence/{id}','ownerSession')]:
-        expect(api[path]['get']['security']==[{role:[]}], 'reader-identity')
+        allowed = [{role:[]}] + ([{'m4OwnerSession':[]}] if role=='ownerSession' else [])
+        expect(api[path]['get']['security']==allowed, 'reader-identity')
     raw=(root/'examples/m1-reproduction/v1.csv').read_bytes()
     verify(f,raw,edges)
     # Every negative mutates an otherwise structurally valid record. The semantic check

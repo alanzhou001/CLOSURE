@@ -7,7 +7,7 @@ from datetime import UTC, datetime
 import httpx
 
 from . import presets
-from .contract import VERSION
+from .contract import M4_COOKIE, M4_SESSION_PREFIX, OWNER_COOKIE, VERSION
 from .core import uid
 
 
@@ -55,8 +55,9 @@ class Client:
         )
 
     def pair(self, material):
+        self.http.cookies.clear()
         self.post("session/pair", dict(pairing_token=material))
-        session = self.http.cookies["closure_session"]
+        session = self.http.cookies.get(M4_COOKIE) or self.http.cookies[OWNER_COOKIE]
         self.csrf()
         return session
 
@@ -64,7 +65,9 @@ class Client:
         self.http.headers["X-CSRF-Token"] = self.get("session/csrf")["csrf_token"]
 
     def restore(self, session):
-        self.http.cookies.set("closure_session", session)
+        cookie = M4_COOKIE if session.startswith(M4_SESSION_PREFIX) else OWNER_COOKIE
+        self.http.cookies.clear()
+        self.http.cookies.set(cookie, session, path="/api/v1")
         self.csrf()
 
     def resources(self, kind, **q):

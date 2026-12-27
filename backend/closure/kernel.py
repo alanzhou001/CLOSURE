@@ -8,7 +8,7 @@ from pathlib import Path
 from psycopg.types.json import Jsonb
 from pydantic import ValidationError
 
-from .contract import MATRIX, check, validator
+from .contract import M4_SESSION_PREFIX, MATRIX, check, validator
 from .core import GLOBAL, OWNER, SYSTEM, Tx, digest, fail, fingerprint, parse, ref, require, stamp, uid
 from .store import persist
 
@@ -263,6 +263,8 @@ class Kernel:
                 "SELECT actor,expires_at FROM tokens WHERE token_hash=%s AND NOT revoked", (token_hash,)
             ).first()
             require(row and row[1] > self.settings.clock(), "INVALID_CREDENTIAL")
+            if row[0]["role"] == "O":
+                require(token.startswith(M4_SESSION_PREFIX) == self.settings.m4, "INVALID_CREDENTIAL")
             return dict(row[0], _hash=token_hash)
 
     def pairing(self, worker_id=None, gateway=False):

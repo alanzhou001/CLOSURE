@@ -228,6 +228,7 @@ def check_m4(work):
         and directory["distinct_roles"]
         and not directory["grants_created_by_binding"]
         and not profiles["errors"]
+        and profiles["isolatedSessions"]
         and directory["old_lease_rejected"]
         and directory["second_worker_claimed"]
         and profiles["initialProjects"] == 0

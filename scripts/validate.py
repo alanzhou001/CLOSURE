@@ -221,6 +221,9 @@ def check_contracts(root, docs):
             'missing grant action')
     kinds = {b['properties']['kind']['const'] for b in defs['Resource']['oneOf']}
     require(len(kinds)==len(defs['Resource']['oneOf'])==32+len(M4_VIEWS) and M4_VIEWS<=kinds,'resource kinds')
+    for scheme, name in [('ownerSession','closure_session'),('m4OwnerSession','closure_m4_session')]:
+        entry = api['components']['securitySchemes'][scheme]
+        require(entry['in']=='cookie' and entry['name']==name and entry['type']=='apiKey',scheme)
     ops = set()
     table = []
     for path,methods in api['paths'].items():
@@ -228,7 +231,15 @@ def check_contracts(root, docs):
             key=op['operationId']
             require(key not in ops and op['x-phase']==('M4' if key in M4_READS else 'M1'), f'bad operation {key}')
             if key in M4_READS:
-                require(op["security"]==[{"ownerSession":[]}] and method=='get', key)
+                require(op["security"]==[{"m4OwnerSession":[]}] and method=='get', key)
+            else:
+                expected = []
+                for group in op["security"]:
+                    if 'm4OwnerSession' not in group:
+                        expected.append(group)
+                    if 'ownerSession' in group:
+                        expected.append({('m4OwnerSession' if k=='ownerSession' else k):v for k,v in group.items()})
+                require(op['security']==expected, 'owner session alternatives '+key)
             ops.add(key)
             params = {(v['in'],v['name']):v for v in op['parameters']}
             require({b for a,b in params if a=='path'}==set(re.findall(r'{([^}]+)}',path)),path)
@@ -238,12 +249,13 @@ def check_contracts(root, docs):
                 idem=key not in {'previewCommand','exchangeWorker','pairOwner','bootstrapWorker'}
                 require(idem == bool(params.get(('header','Idempotency-Key'),{}).get('required')),key)
                 for sec in op['security']:
-                    if 'ownerSession' in sec:
+                    if 'ownerSession' in sec or 'm4OwnerSession' in sec:
                         require('csrf' in sec and ('header','Origin') in params,key)
             if '{kind}' in path:
                 require(set(params['path','kind']['schema']['enum'])==kinds and
                         set(op['x-kind-phase'])==kinds and all(op['x-kind-phase'][v]=='M4' for v in M4_VIEWS) and op['x-kind-phase']['schedules']=='M3',key)
-            roles='/'.join(who[next(iter(q))] for q in op['security']) or '一次性材料'
+            roles='/'.join(dict.fromkeys('O' if 'm4OwnerSession' in q else who[next(iter(q))]
+                                          for q in op['security'])) or '一次性材料'
             req=op.get('requestBody',{}).get('content',{}).get('application/json',{}).get('schema',{}).get('$ref','—').split('/')[-1]
             out=op['responses'].get('200',{}).get('content',{}).get('application/json',{}).get('schema',{}).get('$ref','').split('/')[-1]
             if not out:out='204 + Cookie' if key=='pairOwner' else 'SSE Event' if key=='streamEvents' else 'bytes'
@@ -253,7 +265,7 @@ def check_contracts(root, docs):
     require(effect['x-mode-phase']=={'simulated':'M1','live':'M2'} and effect['security']==[{'runToken':[]}],
             'effect phase or identity')
     for k in ('/commands','/preview'):
-        require(api['paths'][k]['post']['security']==[{'ownerSession':[],'csrf':[]},{'runToken':[]}],k)
+        require(api['paths'][k]['post']['security']==[{'ownerSession':[],'csrf':[]},{'m4OwnerSession':[],'csrf':[]},{'runToken':[]}],k)
     require(set(defs['Error']['properties']['code']['enum'])==
             {n for codes in api['x-error-map'].values() for n in codes},'error codes')
     features=read_tables((root/'docs/01-PRD.md').read_text(encoding='utf8'),r'^\| F\d+ \|')

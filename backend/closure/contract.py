@@ -17,6 +17,10 @@ def load(name):
 SCHEMA = load("domain.schema")
 API = load("openapi")
 VERSION = API["info"]["version"]
+OWNER_COOKIE = API["components"]["securitySchemes"]["ownerSession"]["name"]
+M4_COOKIE = API["components"]["securitySchemes"]["m4OwnerSession"]["name"]
+# This marker is not a grant. It lets a CLI select the correct cookie on restore.
+M4_SESSION_PREFIX = "m4."
 MATRIX = load("commands")["commands"]
 STATES = load("states")["transitions"]
 ERRORS = {name: int(code) for code, names in API["x-error-map"].items() for name in names}

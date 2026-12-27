@@ -42,7 +42,7 @@
                 "schema": {
                   "type": "string"
                 },
-                "description": "closure_session=…; HttpOnly; SameSite=Strict; Path=/api/v1"
+                "description": "M4 uses closure_m4_session. Other instances use closure_session. Both are HttpOnly, SameSite=Strict and restricted to /api/v1."
               }
             }
           },
@@ -175,6 +175,9 @@
         "security": [
           {
             "ownerSession": []
+          },
+          {
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -317,6 +320,10 @@
         "security": [
           {
             "ownerSession": [],
+            "csrf": []
+          },
+          {
+            "m4OwnerSession": [],
             "csrf": []
           },
           {
@@ -496,6 +503,10 @@
             "csrf": []
           },
           {
+            "m4OwnerSession": [],
+            "csrf": []
+          },
+          {
             "runToken": []
           }
         ],
@@ -659,6 +670,9 @@
         "security": [
           {
             "ownerSession": []
+          },
+          {
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -959,6 +973,9 @@
         "security": [
           {
             "ownerSession": []
+          },
+          {
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -1196,6 +1213,9 @@
         "security": [
           {
             "ownerSession": []
+          },
+          {
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -1389,6 +1409,9 @@
         "security": [
           {
             "ownerSession": []
+          },
+          {
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -1553,6 +1576,10 @@
         "security": [
           {
             "ownerSession": [],
+            "csrf": []
+          },
+          {
+            "m4OwnerSession": [],
             "csrf": []
           }
         ],
@@ -1724,6 +1751,9 @@
         "security": [
           {
             "ownerSession": []
+          },
+          {
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -3782,6 +3812,9 @@
         "security": [
           {
             "ownerSession": []
+          },
+          {
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -4132,7 +4165,7 @@
         "operationId": "getIdentityMaterials",
         "security": [
           {
-            "ownerSession": []
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -4294,7 +4327,7 @@
         "operationId": "getDialogueGateway",
         "security": [
           {
-            "ownerSession": []
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -4436,7 +4469,7 @@
         "operationId": "getConversation",
         "security": [
           {
-            "ownerSession": []
+            "m4OwnerSession": []
           }
         ],
         "parameters": [
@@ -4599,7 +4632,8 @@
       "ownerSession": {
         "type": "apiKey",
         "name": "closure_session",
-        "in": "cookie"
+        "in": "cookie",
+        "description": "Local owner, M1 through M3."
       },
       "csrf": {
         "type": "apiKey",
@@ -4620,6 +4654,12 @@
         "type": "http",
         "scheme": "bearer",
         "description": "Assigned proof read only"
+      },
+      "m4OwnerSession": {
+        "type": "apiKey",
+        "name": "closure_m4_session",
+        "description": "Local owner, M4 workbench only.",
+        "in": "cookie"
       }
     }
   },

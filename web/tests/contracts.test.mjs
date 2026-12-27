@@ -82,7 +82,15 @@ test('46 command declarations agree on allowed callers, minimum phase and payloa
     assert.equal(branch.properties.payload.$ref, '#/$defs/' + rule.payload)
   }
   assert.equal(Object.keys(api.paths).length, 27)
-  assert.deepEqual(api.paths['/reviews/{review_id}/evidence/{id}'].get.security, [{ ownerSession: [] }])
+  assert.deepEqual(api.paths['/reviews/{review_id}/evidence/{id}'].get.security, [{ ownerSession: [] }, { m4OwnerSession: [] }])
+  assert.equal(api.components.securitySchemes.ownerSession.name, 'closure_session')
+  assert.equal(api.components.securitySchemes.m4OwnerSession.name, 'closure_m4_session')
+  for (const path of Object.values(api.paths)) for (const op of Object.values(path)) {
+    if (op['x-phase'] === 'M4') assert.deepEqual(op.security, [{ m4OwnerSession: [] }])
+    if (path.post) for (const option of op.security) {
+      if ('ownerSession' in option || 'm4OwnerSession' in option) assert.deepEqual(option.csrf, [])
+    }
+  }
   assert.deepEqual(api.paths['/worker/targets/{target_kind}/{id}'].get.security, [{ runToken: [] }])
 })
 

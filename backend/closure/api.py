@@ -12,13 +12,18 @@ from sqlalchemy.exc import OperationalError
 from starlette.concurrency import run_in_threadpool
 
 from . import effects, execution, knowledge, views
-from .contract import API, ROOT, check, fmt
+from .contract import API, M4_COOKIE, OWNER_COOKIE, ROOT, check, fmt
 from .core import DomainError, fail, fingerprint, require, uid
 from .kernel import validate
 
 PREFIX = "/api/v1"
-SESSION = "closure_session"
-TOKEN = {"ownerSession": "O", "workerToken": "W", "runToken": "R", "evidenceToken": "E"}
+TOKEN = {
+    "ownerSession": "O",
+    "m4OwnerSession": "O",
+    "workerToken": "W",
+    "runToken": "R",
+    "evidenceToken": "E",
+}
 
 
 def wire_text(value):
@@ -75,10 +80,11 @@ def identity(kernel, request, op):
     if not op.get("security"):
         return None
     bearer = request.headers.get("authorization")
-    cookie = request.cookies.get(SESSION)
+    # Loopback ports share the browser's cookie jar. Never fall back to the other instance.
+    cookie = request.cookies.get(M4_COOKIE if kernel.settings.m4 else OWNER_COOKIE)
     if bearer:
         require(
-            not cookie
+            not any(name in request.cookies for name in (OWNER_COOKIE, M4_COOKIE))
             and bearer.startswith("Bearer ")
             and len(request.headers.getlist("authorization")) == 1,
             "INVALID_CREDENTIAL",
@@ -140,7 +146,8 @@ def dispatch(kernel, request, op, q, body):
     if name == "pairOwner":
         token = kernel.pair(body["pairing_token"])
         reply = Response(status_code=204)
-        reply.set_cookie(SESSION, token, path=PREFIX, httponly=True, samesite="strict")
+        cookie = M4_COOKIE if kernel.settings.m4 else OWNER_COOKIE
+        reply.set_cookie(cookie, token, path=PREFIX, httponly=True, samesite="strict")
         return reply
     if name == "bootstrapWorker":
         return kernel.pair(body["bootstrap_token"], body["worker_id"])

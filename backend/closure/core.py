@@ -8,7 +8,7 @@ from uuid import uuid4
 import rfc8785
 from psycopg.types.json import Jsonb
 
-from .contract import ERRORS, SCHEMA
+from .contract import ERRORS, M4_SESSION_PREFIX, SCHEMA
 
 OWNER = "00000000-0000-4000-8000-000000000001"
 SYSTEM = "00000000-0000-4000-8000-000000000002"
@@ -268,6 +268,8 @@ class Tx:
 
     def issue(self, role, id, expires_at, **extra):
         token = secrets.token_urlsafe(36)
+        if role == "O" and self.settings.m4:
+            token = M4_SESSION_PREFIX + token
         actor = dict(role=role, id=id, **extra)
         actor["instance_epoch"] = self.system["meta"]["instance_epoch"]
         self.c.exec_driver_sql(

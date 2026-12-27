@@ -141,7 +141,13 @@ def test_t27_real_service_and_postgres_restart_preserves_offline_draft():
                 ).strip()
                 client = Client(origin)
                 try:
-                    client.pair(ticket)
+                    session = client.pair(ticket)
+                    restored = Client(origin)
+                    try:
+                        restored.restore(session)
+                        assert restored.status()["data"]["m4"]
+                    finally:
+                        restored.close()
                     assert client.get("dialogue/gateway") == {"enabled": False}
                     if not attempt:
                         identity = client.command(

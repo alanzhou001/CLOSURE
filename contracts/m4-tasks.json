@@ -6,7 +6,7 @@
       "name": "锁定升级基线",
       "after": [],
       "gate": "T24",
-      "offline": ["tests/test_m4_upgrade.py", "tests/test_m4_recovery.py"],
+      "offline": ["tests/test_m4_identity.py", "tests/test_m4_upgrade.py", "tests/test_m4_recovery.py"],
       "online": false
     },
     "M4-01": {
@@ -27,7 +27,7 @@
       "name": "空库多轮对话",
       "after": ["M4-01", "M4-02"],
       "gate": "T27",
-      "offline": ["tests/test_m4_dialogue.py", "tests/test_m4_recovery.py", "tests/test_m4_receipt.py", "web/tests/dialogue.spec.ts"],
+      "offline": ["tests/test_m4_dialogue.py", "tests/test_m4_identity.py", "tests/test_m4_recovery.py", "tests/test_m4_receipt.py", "web/tests/dialogue.spec.ts"],
       "online": true
     }
   },
