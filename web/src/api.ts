@@ -25,7 +25,7 @@ const failure = (status: number, data: unknown) => {
 }
 
 export const refPath: Partial<Record<Change['subject']['kind'], Resource['kind']>> = {
-  space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
+  identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
   task:'tasks', run:'runs', decision:'decisions', review:'reviews', artifact:'artifacts',
   knowledge_item:'knowledge', knowledge_version:'knowledge_versions', message:'messages',
   approval:'approvals', effect:'effects', reconciliation:'reconciliations', budget:'budgets',
@@ -103,6 +103,13 @@ export class Api {
       throw problem
     }
     return response
+  }
+  async materials(identity:string, project:string) {
+    const path=operations.getIdentityMaterials.path.replace('{identity_id}',identity).replace('{project_id}',project)
+    const result:unknown=await (await this.request(path)).json()
+    if(!guard.IdentityMaterials(result)||result.identity_id!==identity||result.project_id!==project)
+      throw new RequestError('项目参与信息已变化。')
+    return result
   }
   async pair(token: string) {
     await this.request(operations.pairOwner.path, { body: { pairing_token: token } })

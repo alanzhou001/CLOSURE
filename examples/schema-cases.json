@@ -6441,5 +6441,254 @@
       "pointer": "/checks",
       "keyword": "minItems"
     }
+  },
+  {
+    "name": "type/IdentityCreate",
+    "definition": "IdentityCreate",
+    "data": {
+      "name": "Analyst",
+      "role": "Research",
+      "coordinator": false
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/identity.create",
+    "definition": "Command",
+    "data": {
+      "type": "identity.create",
+      "expected_version": null,
+      "payload": {
+        "name": "Analyst",
+        "role": "Research",
+        "coordinator": false
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/identity.create",
+    "definition": "Command",
+    "data": {
+      "type": "identity.create",
+      "expected_version": "1",
+      "payload": {
+        "name": "Analyst",
+        "role": "Research",
+        "coordinator": false
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/IdentityRevise",
+    "definition": "IdentityRevise",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "name": "Analyst",
+      "role": "Research",
+      "coordinator": false
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/identity.revise",
+    "definition": "Command",
+    "data": {
+      "type": "identity.revise",
+      "expected_version": 1,
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "name": "Analyst",
+        "role": "Research",
+        "coordinator": false
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/identity.revise",
+    "definition": "Command",
+    "data": {
+      "type": "identity.revise",
+      "expected_version": "1",
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "name": "Analyst",
+        "role": "Research",
+        "coordinator": false
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/SpaceContact",
+    "definition": "SpaceContact",
+    "data": {
+      "space_id": "10000000-0000-4000-8000-000000000001",
+      "identity_id": "10000000-0000-4000-8000-000000000001"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/space.contact",
+    "definition": "Command",
+    "data": {
+      "type": "space.contact",
+      "expected_version": 1,
+      "payload": {
+        "space_id": "10000000-0000-4000-8000-000000000001",
+        "identity_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/space.contact",
+    "definition": "Command",
+    "data": {
+      "type": "space.contact",
+      "expected_version": "1",
+      "payload": {
+        "space_id": "10000000-0000-4000-8000-000000000001",
+        "identity_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/ParticipationBind",
+    "definition": "ParticipationBind",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "agent_id": "10000000-0000-4000-8000-000000000001",
+      "project_id": "10000000-0000-4000-8000-000000000001"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/participation.bind",
+    "definition": "Command",
+    "data": {
+      "type": "participation.bind",
+      "expected_version": 1,
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "agent_id": "10000000-0000-4000-8000-000000000001",
+        "project_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/participation.bind",
+    "definition": "Command",
+    "data": {
+      "type": "participation.bind",
+      "expected_version": "1",
+      "payload": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "agent_id": "10000000-0000-4000-8000-000000000001",
+        "project_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "type/ParticipationRevoke",
+    "definition": "ParticipationRevoke",
+    "data": {
+      "participation_id": "10000000-0000-4000-8000-000000000001"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/participation.revoke",
+    "definition": "Command",
+    "data": {
+      "type": "participation.revoke",
+      "expected_version": 1,
+      "payload": {
+        "participation_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/participation.revoke",
+    "definition": "Command",
+    "data": {
+      "type": "participation.revoke",
+      "expected_version": "1",
+      "payload": {
+        "participation_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/expected_version",
+      "keyword": "type"
+    }
+  },
+  {
+    "name": "projection/identities",
+    "definition": "Resource",
+    "data": {
+      "kind": "identities",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "name": "Analyst",
+        "role": "Research",
+        "coordinator": false,
+        "primary_id": null,
+        "backup_id": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "projection/participations",
+    "definition": "Resource",
+    "data": {
+      "kind": "participations",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "agent_id": "10000000-0000-4000-8000-000000000001",
+        "project_id": "10000000-0000-4000-8000-000000000001",
+        "state": "active",
+        "revoked_at": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "type/IdentityMaterials",
+    "definition": "IdentityMaterials",
+    "data": {
+      "identity_id": "10000000-0000-4000-8000-000000000001",
+      "agent_id": "10000000-0000-4000-8000-000000000001",
+      "project_id": "10000000-0000-4000-8000-000000000001",
+      "versions": []
+    },
+    "valid": true
   }
 ]

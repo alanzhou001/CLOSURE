@@ -154,6 +154,14 @@ def read_tables(doc, pattern):
     return result
 
 
+M4_COMMANDS = {
+    "identity.create": "T25", "identity.revise": "T25", "space.contact": "T25",
+    "participation.bind": "T25", "participation.revoke": "T25",
+}
+M4_VIEWS = {"identities", "participations"}
+M4_READS = {"getIdentityMaterials"}
+
+
 def check_contracts(root, docs):
     for extra in ('examples/handoffs.json','examples/v11-probes.json'):
         load(root/extra)
@@ -182,12 +190,16 @@ def check_contracts(root, docs):
         for label, field in [('x-phase','min_phase'),('x-allowed-principals','principals'),
                              ('x-scope-by','scope_by'),('x-live-guard','live_guard')]:
             require(branch[label]==row[field], f'{key}: {field} drift')
-        require(row['min_phase'] == ('M3' if key.startswith('schedule.') else 'M1'), key)
-        require(set(row['tests']) <= plan['test_gate'].keys() and row['tests'],key)
+        if key in M4_COMMANDS:
+            require(row["min_phase"] == "M4" and row["principals"] == ["ownerSession"]
+                    and row["tests"] == [M4_COMMANDS[key]], key)
+        else:
+            require(row['min_phase'] == ('M3' if key.startswith('schedule.') else 'M1'), key)
+            require(set(row['tests']) <= plan['test_gate'].keys() and row['tests'],key)
         roles = '/'.join(who[v] for v in row['principals'])
         check_rows.append([key,row['payload'],roles,row['min_phase']+(' *' if row['live_guard'] else ''),
                            row['target'],row['cas'],','.join(row['tests'])])
-    require(len(branches)==len(matrix)==32 and {r[0] for r in check_rows}==matrix.keys(), 'command coverage')
+    require(len(branches)==len(matrix)==32+len(M4_COMMANDS) and M4_COMMANDS.keys()<=matrix.keys() and {r[0] for r in check_rows}==matrix.keys(), 'command coverage')
     require(check_rows == read_tables(docs,r'^\| [a-z_]+\.[a-z_]+ \|'), '04 command table drift')
     run_allowed = {k for k,v in matrix.items() if 'runToken' in v['principals']}
     require(run_allowed=={'agent.create','graph.revise','team.create','team.member',
@@ -195,13 +207,15 @@ def check_contracts(root, docs):
     require(run_allowed<=set(defs['RunCredential']['properties']['allowed_actions']['items']['enum']),
             'missing grant action')
     kinds = {b['properties']['kind']['const'] for b in defs['Resource']['oneOf']}
-    require(len(kinds)==len(defs['Resource']['oneOf'])==32,'resource kinds')
+    require(len(kinds)==len(defs['Resource']['oneOf'])==32+len(M4_VIEWS) and M4_VIEWS<=kinds,'resource kinds')
     ops = set()
     table = []
     for path,methods in api['paths'].items():
         for method,op in methods.items():
             key=op['operationId']
-            require(key not in ops and op['x-phase']=='M1', f'bad operation {key}')
+            require(key not in ops and op['x-phase']==('M4' if key in M4_READS else 'M1'), f'bad operation {key}')
+            if key in M4_READS:
+                require(op["security"]==[{"ownerSession":[]}] and method=='get', key)
             ops.add(key)
             params = {(v['in'],v['name']):v for v in op['parameters']}
             require({b for a,b in params if a=='path'}==set(re.findall(r'{([^}]+)}',path)),path)
@@ -215,13 +229,13 @@ def check_contracts(root, docs):
                         require('csrf' in sec and ('header','Origin') in params,key)
             if '{kind}' in path:
                 require(set(params['path','kind']['schema']['enum'])==kinds and
-                        set(op['x-kind-phase'])==kinds and op['x-kind-phase']['schedules']=='M3',key)
+                        set(op['x-kind-phase'])==kinds and all(op['x-kind-phase'][v]=='M4' for v in M4_VIEWS) and op['x-kind-phase']['schedules']=='M3',key)
             roles='/'.join(who[next(iter(q))] for q in op['security']) or '一次性材料'
             req=op.get('requestBody',{}).get('content',{}).get('application/json',{}).get('schema',{}).get('$ref','—').split('/')[-1]
             out=op['responses'].get('200',{}).get('content',{}).get('application/json',{}).get('schema',{}).get('$ref','').split('/')[-1]
             if not out:out='204 + Cookie' if key=='pairOwner' else 'SSE Event' if key=='streamEvents' else 'bytes'
             table.append([method.upper(),path,key,roles,req,out])
-    require(len(ops)==24 and read_tables(docs,r'^\| (GET|POST) \|')==table, '04 HTTP table drift')
+    require(len(ops)==24+len(M4_READS) and M4_READS<=ops and read_tables(docs,r'^\| (GET|POST) \|')==table, '04 HTTP table drift')
     effect=api['paths']['/worker/effect']['post']
     require(effect['x-mode-phase']=={'simulated':'M1','live':'M2'} and effect['security']==[{'runToken':[]}],
             'effect phase or identity')

@@ -128,6 +128,11 @@ def test_t24_old_and_fresh_upgrade_interruption_and_recovery(tmp_path):
             migrate(db, down=True)
         assert state(db) == after
         kernel = Kernel(db, Settings(tmp_path / "old-files", tmp_path / "unused"))
+        mapped = kernel.rows("participations")
+        assert len(mapped) == len(kernel.rows("agents")) == len(kernel.rows("identities")) == 2
+        assert len({a["data"]["identity_id"] for a in mapped}) == 2
+        assert {a["data"]["name"] for a in kernel.rows("identities")} == {"Analyst"}
+        assert {p["data"]["agent_id"] for p in mapped} == {a["id"] for a in kernel.rows("agents")}
         assert kernel.row("runs", run)["data"]["state"] == "cancelled"
         [bill] = [r for r in kernel.rows("_charges") if r["data"]["run_id"] == run]
         assert bill["data"]["state"] == "unknown"

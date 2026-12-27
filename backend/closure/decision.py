@@ -93,7 +93,9 @@ def _authorized_agent(tx, agent):
     for ancestor in budget._agents(tx, agent):
         data = ancestor["data"]
         require(
-            data["state"] == "ready" and (not data["expires_at"] or parse(data["expires_at"]) > tx.now),
+            tx.participating(ancestor["id"])
+            and data["state"] == "ready"
+            and (not data["expires_at"] or parse(data["expires_at"]) > tx.now),
             "SCOPE_DENIED",
             "Inactive identity",
         )

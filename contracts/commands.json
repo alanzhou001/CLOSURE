@@ -522,6 +522,81 @@
       ],
       "live_guard": false,
       "version_rule": "update"
+    },
+    "identity.create": {
+      "target": "新长期身份",
+      "cas": "null，协调席唯一",
+      "tests": [
+        "T25"
+      ],
+      "payload": "IdentityCreate",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "identity.revise": {
+      "target": "长期身份",
+      "cas": "身份版本，协调席唯一",
+      "tests": [
+        "T25"
+      ],
+      "payload": "IdentityRevise",
+      "min_phase": "M4",
+      "scope_by": "identity_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "space.contact": {
+      "target": "空间接收人",
+      "cas": "空间版本，空值取消",
+      "tests": [
+        "T25"
+      ],
+      "payload": "SpaceContact",
+      "min_phase": "M4",
+      "scope_by": "space_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "participation.bind": {
+      "target": "项目参与关系",
+      "cas": "执行身份版本，项目一致",
+      "tests": [
+        "T25"
+      ],
+      "payload": "ParticipationBind",
+      "min_phase": "M4",
+      "scope_by": "agent_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "participation.revoke": {
+      "target": "项目参与关系",
+      "cas": "参与版本，永久撤销",
+      "tests": [
+        "T25"
+      ],
+      "payload": "ParticipationRevoke",
+      "min_phase": "M4",
+      "scope_by": "participation_id",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
     }
   }
 }

@@ -51,7 +51,9 @@
             "reconciliation",
             "spec",
             "template",
-            "outbox"
+            "outbox",
+            "identity",
+            "participation"
           ]
         },
         "version": {
@@ -2671,6 +2673,144 @@
           ],
           "x-scope-by": "schedule_id",
           "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "identity.create"
+            },
+            "expected_version": {
+              "type": "null"
+            },
+            "payload": {
+              "$ref": "#/$defs/IdentityCreate"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "owner",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "identity.revise"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/IdentityRevise"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "identity_id",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "space.contact"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/SpaceContact"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "space_id",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "participation.bind"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/ParticipationBind"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "agent_id",
+          "x-live-guard": false
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "type",
+            "expected_version",
+            "payload"
+          ],
+          "properties": {
+            "type": {
+              "const": "participation.revoke"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "payload": {
+              "$ref": "#/$defs/ParticipationRevoke"
+            }
+          },
+          "x-phase": "M4",
+          "x-allowed-principals": [
+            "ownerSession"
+          ],
+          "x-scope-by": "participation_id",
+          "x-live-guard": false
         }
       ]
     },
@@ -2885,6 +3025,18 @@
                   "$ref": "#/$defs/ScopeState"
                 },
                 "steward_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "contact_id": {
                   "anyOf": [
                     {
                       "type": "string",
@@ -4385,6 +4537,9 @@
                   "type": "string",
                   "format": "uuid",
                   "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "m4": {
+                  "type": "boolean"
                 }
               }
             }
@@ -4853,6 +5008,153 @@
               }
             }
           }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "version",
+            "data"
+          ],
+          "properties": {
+            "kind": {
+              "const": "identities"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "name",
+                "role",
+                "coordinator",
+                "primary_id",
+                "backup_id"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 240,
+                  "pattern": "\\S"
+                },
+                "role": {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 600,
+                  "pattern": "\\S"
+                },
+                "coordinator": {
+                  "type": "boolean"
+                },
+                "primary_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "backup_id": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "kind",
+            "id",
+            "version",
+            "data"
+          ],
+          "properties": {
+            "kind": {
+              "const": "participations"
+            },
+            "id": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "version": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "data": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "identity_id",
+                "agent_id",
+                "project_id",
+                "state",
+                "revoked_at"
+              ],
+              "properties": {
+                "identity_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "agent_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "project_id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+                },
+                "state": {
+                  "enum": [
+                    "active",
+                    "revoked"
+                  ]
+                },
+                "revoked_at": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          }
         }
       ]
     },
@@ -5052,7 +5354,9 @@
             "occurrence.changed",
             "approval.consumed",
             "snapshot.invalidated",
-            "planning.completed"
+            "planning.completed",
+            "identity.changed",
+            "participation.changed"
           ]
         },
         "ts": {
@@ -10626,6 +10930,164 @@
           }
         }
       ]
+    },
+    "IdentityCreate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "role",
+        "coordinator"
+      ],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "pattern": "\\S"
+        },
+        "coordinator": {
+          "type": "boolean"
+        }
+      }
+    },
+    "IdentityRevise": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "name",
+        "role",
+        "coordinator"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240,
+          "pattern": "\\S"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 600,
+          "pattern": "\\S"
+        },
+        "coordinator": {
+          "type": "boolean"
+        }
+      }
+    },
+    "SpaceContact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "space_id",
+        "identity_id"
+      ],
+      "properties": {
+        "space_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "identity_id": {
+          "anyOf": [
+            {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      }
+    },
+    "ParticipationBind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "agent_id",
+        "project_id"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "agent_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    "ParticipationRevoke": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "participation_id"
+      ],
+      "properties": {
+        "participation_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        }
+      }
+    },
+    "IdentityMaterials": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "identity_id",
+        "agent_id",
+        "project_id",
+        "versions"
+      ],
+      "properties": {
+        "identity_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "agent_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "project_id": {
+          "type": "string",
+          "format": "uuid",
+          "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+        },
+        "versions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Ref"
+          }
+        }
+      }
     }
   },
   "$ref": "#/$defs/Command",

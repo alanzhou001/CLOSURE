@@ -1,0 +1,17 @@
+.contacts .people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,248px),1fr));gap:10px;padding:16px 20px 20px}
+.contacts .person,.contact-start,.profile,.membership{display:flex;align-items:center;gap:12px;min-width:0}
+.contacts .person,.membership{border:1px solid var(--line);background:var(--base);padding:14px;border-radius:11px}
+.contact-start{padding:24px;background:radial-gradient(ellipse at top left,#24443e88,transparent 70%),radial-gradient(#333e4699 .8px,transparent 1px) 0 0/18px 18px}
+.contact-start h3{font-size:17px;margin-bottom:4px}
+.contact-start p{color:var(--muted);font-size:13px}
+.profile{flex:1;text-align:left}
+.profile span+span{flex:1;min-width:0}
+.profile small,.profile b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile:hover b,.chief-tag{color:var(--brand)}
+.profile .chief-tag{display:flex;gap:5px;align-items:center}
+.portrait{flex:none;display:grid;place-items:center;border-radius:50%;width:42px;height:42px;
+  font-weight:600;font-size:16px;color:#a1c6ff;background:#192b43;border:1px solid #6288bd}
+.portrait.chief{color:var(--brand);background:var(--tint);border-color:var(--brand)}
+.profile>svg{color:var(--muted)}
+.membership{align-items:stretch;flex-direction:column;gap:8px}
+@container workspace (max-width:615px){.contacts .people{padding:12px 12px 14px}.contacts .person{padding:12px}.contact-start{padding:18px}}

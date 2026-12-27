@@ -144,3 +144,16 @@ CREATE UNIQUE INDEX current_membership ON team_members(team_id,agent_id)
 另建 tasks(project_id,state,priority,created_at)、runs(state,lease_until)、events(scope_id,seq)、outbox(delivered_at,available_at)、messages(project_id,commit_seq,id)、snapshot_refs(snapshot_id)、approvals(status,expires_at)、effect_attempts(state,dispatch_at)。过期授权重新建立前先锁定并关闭未撤回旧行。唯一索引不能替代实时授权、费用守恒或跨任务容量检查。
 
 M0 对空库验证升级、支持的降级、迁移失败回滚与受限角色。用空工程、跨图边、错误双来源、重复活跃 Run、双消费批准和未分配审核人作失败样本。M1 在实际 PG 上验证屏障竞争。上线前将旧试验库复制至隔离目录，无法证明的历史发送只能列待核对，不能自动伪造 FK 或新 Run。备份、轮换与保留规则见 [08](08-Deployment.md)。
+
+## 1.2.0 · 立项前的身份
+
+迁移 0004 为每个既有执行身份各建一条 identities 和一条 participations，名字相同也保持独立。原 space.steward_id 指向项目执行者，contact_id 指向新目录的固定接收人。前者不再决定新会话路由。无接收人仍可手工建项。独立启动 `scripts/m4` 时，系统读视图的 m4 标记开启所有者目录，同时保留 M3 的调度能力。旧启动方式不启用对话。
+
+| 约束 | 实现 |
+|---|---|
+| 总协调者最多一位 | 事务检查与 one_coordinator 部分唯一索引。席位不衍生权限 |
+| 同一身份可以参与多个项目 | 每个项目占用不同的执行身份。one_membership 约束每对身份、项目至多一条有效关系。参与 ID 等于本地执行者 ID，不可换绑 |
+| 可引用的项目知识 | 所有者按身份和项目查看该执行者能用的当前项目版本引用。逐次检查成员关系、规格范围、项目状态、上下文与读取授权。不给出材料正文 |
+| 撤销关系 | active → revoked，旧票不可续用。父系受影响的工作停止，历史、未结项与其他参与关系保留。恢复工作需新执行身份及独立授权 |
+
+旧执行者状态与个人目录互相独立。新建的项目执行者可以单独工作，需由所有者显式绑定才能作为长期身份在项目中的参与者。绑定不会把目录中的模型、会话和材料传给项目。参见[升级步骤](M4-Upgrade.md)。

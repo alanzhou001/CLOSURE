@@ -158,7 +158,7 @@ function Desktop({session}:{session:SessionState}){
           </select><ChevronDown/></div>
           <ChevronRight className="crumb"/><span className="crumb">{page}</span>
           <div className="bar-right">
-            <span className="env"><Radio/>{system?.data.phase==='M3'?'M3 · 定时与恢复':system?.data.phase==='M2'?'M2 · 受控接入':system?.data.live_effects?'真实模式':'模拟模式'}</span>
+            <span className="env"><Radio/>{system?.data.m4?'M4 · 对话工作台':system?.data.phase==='M3'?'M3 · 定时与恢复':system?.data.phase==='M2'?'M2 · 受控接入':system?.data.live_effects?'真实模式':'模拟模式'}</span>
             <span className={`status ${stale?'down':''}`}>{stale?'数据陈旧':session.connected?'已同步':'同步中'}</span>
             <Button tone="icon" aria-label="刷新视图" onClick={()=>void workspace.refresh()}><RefreshCw/></Button>
             <Button className="control" disabled={!system || paused&&stale}

@@ -706,7 +706,9 @@
                 "schedules",
                 "occurrences",
                 "delegations",
-                "blackboard"
+                "blackboard",
+                "identities",
+                "participations"
               ]
             },
             "in": "path",
@@ -939,7 +941,9 @@
           "schedules": "M3",
           "occurrences": "M3",
           "delegations": "M1",
-          "blackboard": "M1"
+          "blackboard": "M1",
+          "identities": "M4",
+          "participations": "M4"
         }
       }
     },
@@ -996,7 +1000,9 @@
                 "schedules",
                 "occurrences",
                 "delegations",
-                "blackboard"
+                "blackboard",
+                "identities",
+                "participations"
               ]
             },
             "in": "path",
@@ -1166,7 +1172,9 @@
           "schedules": "M3",
           "occurrences": "M3",
           "delegations": "M1",
-          "blackboard": "M1"
+          "blackboard": "M1",
+          "identities": "M4",
+          "participations": "M4"
         }
       }
     },
@@ -4105,6 +4113,168 @@
         },
         "x-phase": "M1",
         "description": "Minimum version for team.member or knowledge.propose in the current Run. Requires the matching action and existing visibility of the referenced entity."
+      }
+    },
+    "/identities/{identity_id}/projects/{project_id}/materials": {
+      "get": {
+        "operationId": "getIdentityMaterials",
+        "security": [
+          {
+            "ownerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.2.0"
+            },
+            "in": "header",
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "identity_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "project_id",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/IdentityMaterials"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M4",
+        "description": "同源，Cache-Control: no-store。"
       }
     }
   },

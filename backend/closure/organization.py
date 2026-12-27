@@ -123,6 +123,7 @@ def grant(tx, p, v):
         r["data"]["revoked_at"] = stamp(tx.now)
         return tx.touch(r)
     a = tx.get("agents", p["principal_id"])
+    require(tx.participating(a["id"]), "SCOPE_DENIED")
     project = a["data"]["home_project_id"]
     scope = p["scope"]
     match = {

@@ -42,6 +42,10 @@ def run(args):
         env.pop("CLOSURE_PAIRING_TOKEN", None)
         env.pop("CLOSURE_M2_POLICY", None)
         env.pop("CLOSURE_M3", None)
+        env.pop("CLOSURE_M4", None)
+        env.pop("CLOSURE_M4_POLICY", None)
+        if any(Path(a).name == "m4.spec.ts" for a in args):
+            env.update(CLOSURE_M4="1", CLOSURE_M3="1")
         if any(Path(a).name == "m3.spec.ts" for a in args):
             env["CLOSURE_M3"] = "1"
         for key in (
@@ -117,8 +121,8 @@ if __name__ == "__main__":
     for spec in named or sorted(
         p.name for p in (Path(__file__).resolve().parents[1] / "tests").glob("*.spec.ts")
     ):
-        phase = {"m2.spec.ts": "T16", "m3.spec.ts": "T20"}.get(Path(spec).name, "T14")
-        if grep in {"T14", "T16", "T20"} and phase != grep:
+        phase = {"m2.spec.ts": "T16", "m3.spec.ts": "T20", "m4.spec.ts": "T25"}.get(Path(spec).name, "T14")
+        if grep in {"T14", "T16", "T20", "T25"} and phase != grep:
             continue
         targets.append([spec, *rest, *([] if grep is not None else ["--grep", phase])])
     if not targets:

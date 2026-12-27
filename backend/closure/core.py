@@ -18,6 +18,7 @@ SINGULAR = {
     for k in SCHEMA["$defs"]["Resource"]["oneOf"]
 }
 SINGULAR.update(
+    identities="identity",
     knowledge="knowledge_item",
     agent_specs="spec",
     capabilities="capability",
@@ -207,6 +208,11 @@ class Tx:
     def scope_active(self, project_id):
         return all(a["data"]["state"] == "active" for a in self.ancestors(project_id))
 
+    def participating(self, agent_id):
+        # M1 principals without a directory entry keep their original permissions.
+        relation = self.find("participations", agent_id)
+        return relation is None or relation["data"]["state"] == "active"
+
     def allowed(self, agent_id, project_id, action, capability_id=None, task_id=None):
         if not agent_id or not project_id or not self.scope_active(project_id):
             return False
@@ -223,6 +229,7 @@ class Tx:
             a = agent["data"]
             if (
                 aid in seen
+                or not self.participating(aid)
                 or a["state"] != "ready"
                 or a["home_project_id"] != project_id
                 or (a["expires_at"] and parse(a["expires_at"]) <= self.now)

@@ -5,6 +5,7 @@ import { Button, Empty, Entries, Entry, Info, Pill, Section, Stack, useApp } fro
 import { AgentForm, Budget, Capability, Grant, MessageForm, MissionForm, Named, Worker } from './forms'
 import { Diagram, GraphEditor, TeamDiagram, linksOf, detailedVertex } from './graph'
 import { ImportFile } from './evidence'
+import { Directory } from './Directory'
 import { Setup } from './setup'
 import { date, label, names, resourceState, short, title } from './model'
 import type { Resource, View } from './contract.generated'
@@ -128,7 +129,8 @@ export function Home(){
       {m2&&<Button onClick={()=>go('设置')}>接入与试点<ChevronRight/></Button>}
       {project&&<Button onClick={launch}><FlaskConical/>{m2?'本地模拟复现':'科研复现'}</Button>}<NewSpace/><NewMission/>
     </Heading>
-    {model.control?.data.phase==='M3'&&<Panorama/>}
+    {model.control?.data.m4&&<Directory home/>}
+    {model.control?.data.phase==='M3'&&(!model.control.data.m4||project)&&<Panorama/>}
     {!project?<div className="welcome">
       <div className="hero-emblem"><Workflow/></div>
       <div><span className="eyebrow">LOCAL WORKSPACE</span><h2>从一个可验证的目标开始</h2>
@@ -222,6 +224,7 @@ export function Agents(){
   return <>
     <Heading name="智能体" note="角色、模型与授权各自独立。配置变化保留历史版本。">
       <Button disabled={!project} tone="primary" onClick={()=>open('新建智能体',<AgentForm/>,true)}><Plus/>新建智能体</Button></Heading>
+    {model.control?.data.m4&&<Directory/>}
     {!agents.length&&<Empty>创建项目后，可为项目添加长期或临时身份。</Empty>}
     <div className="agent-grid">{agents.map(a=>{
       const spec=model.find('agent_specs',a.data.current_spec_id)?.data.spec

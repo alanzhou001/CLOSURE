@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react'
+import { PersonDetail, MemberLink, SpaceContact } from './Directory'
 import { ArrowLeft, ExternalLink, Pause, Play, X } from 'lucide-react'
 import type { Resource } from './contract.generated'
 import { Button, Entries, Entry, Info, Pill, useApp } from './ui'
@@ -13,8 +15,11 @@ function Details({row:r}:{row:Resource}) {
     return item?<button className="link" type="button" onClick={()=>inspect(item)}>{title(item)} <ExternalLink/></button>:short(id)
   }
   switch(r.kind) {
+    case 'identities':return <PersonDetail person={r}/>
+    case 'participations':return <Info rows={[['长期身份',link('identities',r.data.identity_id)],['执行身份',link('agents',r.data.agent_id)],['所属项目',link('projects',r.data.project_id)]]}/>
     case 'spaces':return <>
-      <Info rows={[['负责人',link('agents',r.data.steward_id)]]}/>
+      {m.control?.data.m4&&<SpaceContact space={r}/>}
+      <Info rows={[[m.control?.data.m4?'项目内负责人':'负责人',link('agents',r.data.steward_id)]]}/>
       <div className="actions">
         <Button disabled={r.data.state!=='active'} onClick={()=>open('新建目标',<MissionForm space={r.id}/>)}>新建目标</Button>
         <Button disabled={r.data.state!=='active'} onClick={()=>open('设置负责人',<Steward row={r}/>)}>设置负责人</Button>
@@ -57,6 +62,7 @@ function Details({row:r}:{row:Resource}) {
     case 'agents': {
       const spec=m.find('agent_specs',r.data.current_spec_id)
       return <>
+        {m.control?.data.m4&&<MemberLink agent={r}/>}
         <Info rows={[['所属项目',link('projects',r.data.home_project_id)],['父身份',link('agents',r.data.parent_id)],
           ['深度',r.data.depth],['到期',date(r.data.expires_at)],['当前规格',link('agent_specs',r.data.current_spec_id)],
           ['角色',spec?.data.spec.role],['占用',r.data.busy?'工作中':'空闲'],
@@ -242,9 +248,16 @@ function Details({row:r}:{row:Resource}) {
 
 import {ImportFile as KnowledgeImport} from './evidence'
 export function Inspector({row,back}:{row:Resource,back?:()=>void}) {
-  const {inspect,session}=useApp()
+  const {inspect,session,model}=useApp()
+  const panel=useRef<HTMLElement>(null)
+  useEffect(()=>{
+    if(!model.control?.data.m4)return
+    const source=document.activeElement
+    panel.current?.focus()
+    return ()=>{if(source instanceof HTMLElement&&source.isConnected)source.focus({preventScroll:true})}
+  },[model.control?.data.m4])
   const events=session.events.filter(e=>e.subject.id===row.id || e.payload.refs.some(r=>r.id===row.id))
-  return <aside className="inspector" aria-label="详情">
+  return <aside ref={panel} tabIndex={-1} className="inspector" aria-label="详情">
     <div className="split">
       {back&&<Button tone="icon" aria-label="返回上个详情" onClick={back}><ArrowLeft/></Button>}
       <div className="eyebrow">{names[row.kind]} / v{row.version}</div>

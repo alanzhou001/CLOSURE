@@ -46,8 +46,13 @@ def diagnostics(tx):
         yield dict(kind=kind, id=SYSTEM, version=max(1, tx.seq), data=d, created_at="", meta={})
 
 
+M4_KINDS = {"identities", "participations"}
+
+
 def projection(tx, row):
     view = public(row)
+    if row["kind"] == "system" and tx.settings.m4:
+        view["data"] = dict(view["data"], m4=True)
     if row["kind"] == "missions":
         from . import goals
 
@@ -63,6 +68,7 @@ def rows(tx, kind, q):
     require(
         tx.system["data"]["phase"] == "M3" or kind not in ("schedules", "occurrences"), "FEATURE_DISABLED"
     )
+    require(tx.settings.m4 or kind not in M4_KINDS, "FEATURE_DISABLED")
     pid, space = q.get("project_id"), q.get("space_id")
     mission = tx.get("projects", pid)["data"]["mission_id"] if pid else None
     if space:
@@ -74,6 +80,7 @@ def rows(tx, kind, q):
             k
             for k in SINGULAR
             if not k.startswith("_")
+            and (tx.settings.m4 or k not in M4_KINDS)
             and (tx.system["data"]["phase"] == "M3" or k not in ("schedules", "occurrences"))
         ]
     )
@@ -187,6 +194,7 @@ def get(tx, q):
     require(
         tx.system["data"]["phase"] == "M3" or k not in ("schedules", "occurrences"), "FEATURE_DISABLED"
     )
+    require(tx.settings.m4 or k not in M4_KINDS, "FEATURE_DISABLED")
     if k in ("health", "outbox"):
         for row in diagnostics(tx):
             if k == row["kind"] and i == row["id"]:

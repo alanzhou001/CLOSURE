@@ -51,6 +51,7 @@ def open_kernel():
             mark("database_backoff", delay)
             time.sleep(delay)
     k = Kernel(engine, Settings(files=path / "files", receiver=path / "receiver", origin=origin()))
+    k.settings.m4 = os.getenv("CLOSURE_M4") == "1"
     if policy := os.getenv("CLOSURE_M2_POLICY"):
         from . import gateway, providers
 

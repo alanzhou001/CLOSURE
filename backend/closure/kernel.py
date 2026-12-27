@@ -28,6 +28,7 @@ class Settings:
     hooks: dict = field(default_factory=dict)
     permits: dict = field(default_factory=dict)
     transport: object = None
+    m4: bool = False
     lease_seconds: int = 90
     global_slots: int = 4
     project_slots: int = 2
@@ -64,7 +65,9 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if group == "schedule":
+    if group in ("identity", "participation") or name == "space.contact":
+        from . import identities as module
+    elif group == "schedule":
         from . import schedule as module
     elif group in ("graph", "task"):
         from . import goals as module
@@ -121,7 +124,11 @@ def authorize(tx, name, p):
         "SCOPE_DENIED",
     )
     require(
-        rule["min_phase"] == "M1" or tx.system["data"]["phase"] == "M3" and rule["min_phase"] == "M3",
+        rule["min_phase"] == "M1"
+        or rule["min_phase"] == "M4"
+        and tx.settings.m4
+        or tx.system["data"]["phase"] == "M3"
+        and rule["min_phase"] == "M3",
         "FEATURE_DISABLED",
     )
     if p.get("mode") == "live":
@@ -145,7 +152,14 @@ def authorize(tx, name, p):
     if tx.system["data"]["paused"]:
         require(
             name
-            in {"system.pause", "worker.revoke", "approval.revoke", "run.reconcile", "budget.reconcile"}
+            in {
+                "system.pause",
+                "participation.revoke",
+                "worker.revoke",
+                "approval.revoke",
+                "run.reconcile",
+                "budget.reconcile",
+            }
             or name == "grant.configure"
             and p["action"] == "revoke",
             "PAUSED",

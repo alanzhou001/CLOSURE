@@ -156,6 +156,10 @@ def dispatch(kernel, request, op, q, body):
         )
 
     def invoke(tx):
+        if name == "getIdentityMaterials":
+            from .identities import materials
+
+            return materials(tx, **q)
         if name == "getCsrf":
             return dict(csrf_token=csrf(actor))
         if name in ("listResources", "getSnapshot"):
