@@ -64,7 +64,11 @@ def candidates(tx, draft):
         csv = False
     capabilities(tx)
     add("stats", csv, "本机计算 x 列样本数、整数和与均值。" if csv else "缺少表头 x 的单列整数 CSV。")
-    add("report", csv, "仅接受均值统计的已验收产物。" if csv else "未发现可追溯的统计输入。")
+    add(
+        "report",
+        csv,
+        "仅引用已验收的统计结果，列出样本数、总和与均值。" if csv else "未发现可追溯的统计输入。",
+    )
     add("text_stats", bool(file), "本地核验行数、字符数与文件摘要。" if file else "缺少文本材料。")
     add("checklist", True, "生成本地核对清单，须由人复核，不能证明目标已经达成。")
     add("model.execute", False, "此处模型只能澄清与拟案，未获执行或工具权限。")
@@ -121,6 +125,8 @@ def assumptions(tx, draft):
         rows.append("未指定执行人，将新建只负责本项目的本地执行身份。")
     if draft["material"] or draft["reference"]:
         rows.append("把已核对的固定输入保存为该项目的来源凭据。")
+    if any(t["method"] == "report" for t in draft["tasks"]):
+        rows.append("短报告必须列出已验收的样本数、总和与一位小数均值。")
     if any(t["method"] == "checklist" for t in draft["tasks"]):
         rows.append("清单只列出待办，需人工核对。")
     from .verification import CALCULATION, TRACEABILITY

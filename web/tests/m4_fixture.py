@@ -25,6 +25,7 @@ async def respond(req):
     text = messages[-1]["content"]
     from closure.planner_gateway import PROMPT
     if messages[0]["content"] == PROMPT:
+        assert "PRIVATE_OTHER" not in text
         from tests.test_m4_planning import plan_answer
 
         answer=json.dumps(plan_answer(json.loads(text)),ensure_ascii=False)
@@ -56,7 +57,8 @@ def main():
         raise RuntimeError("Requires the temporary browser database")
     kernel = open_kernel()
     root = Path(os.environ["CLOSURE_HOME"])
-    if sys.argv[1:] == ["models"]:
+    auto = sys.argv[1:] == ["models-auto"]
+    if auto or sys.argv[1:] == ["models"]:
         kernel.settings.models = Vault(
             root.resolve() / "model-keys",
             transport=httpx.MockTransport(respond),
@@ -65,7 +67,7 @@ def main():
     else:
         setup_gateway(kernel, root, callback=respond, scope="owner-chat")
     app = create_app(kernel)
-    app.router.lifespan_context = lifecycle(kernel, False)
+    app.router.lifespan_context = lifecycle(kernel, auto)
     uvicorn.run(app, host="127.0.0.1", port=urlparse(kernel.settings.origin).port, access_log=False)
 
 

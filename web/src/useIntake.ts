@@ -159,7 +159,7 @@ export function useIntake(initial:Initial){
     const {result:r,current}=await write(command,key)
     show(current)
     if(command.type==='intake.plan'){
-      setTurnId(r.resource.id)
+      setRoute('');setTurnId(r.resource.id)
       setNotice('已提交一次规划请求。关闭窗口后可从首页继续。')
     }else if(command.type==='proposal.return'){
       setNotice('已退回。可继续手工修订，或主动发起下一次拟案。')

@@ -151,7 +151,7 @@ function FirstContacts(){
         <span className="net-orb"><Portrait id={p.id}/></span><b>{model.name('identities',p.id)}</b><small>{p.data.coordinator?'总协调者':p.data.role}</small>
       </button>)}</div>:<span className="net-orb empty-orbit" style={tone(shades[0])}><Portrait id="closure"/></span>}
     <h2>{people.length?'准备接收第一份委托':'从一个目标开始'}</h2>
-    <p className="muted">{people.length?'点击身份卡发起对话，或直接手工拟案。立项后可在这里查看各项目的协作关系。':'可以先写手工方案，或创建长期身份与智能体对话。批准方案后，项目和团队会出现在这里。'}</p>
+    <p className="muted">{people.length?'点击身份卡对话，或选择新建委托。立项后可在这里查看跨项目协作。':'你可以手工拟案，或先创建智能体与它对话。批准方案后，这里会显示项目和团队。'}</p>
   </div>
 }
 

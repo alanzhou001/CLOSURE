@@ -64,7 +64,9 @@ def run():
         "web/package-lock.json",
         "docs/results/m4-trial.json",
         "scripts/m4_planning_live.py",
-        "web/tests/plan-flow.ts",
+        "web/scripts/e2e.py",
+        "web/tests/m4_fixture.py",
+        *sorted(Path("web/tests").glob("*.ts")),
         "web/live/planning.paid.ts",
         *sorted(Path("tests").glob("test_m4_*.py")),
         "migrations/versions/0001_core.py",
@@ -197,7 +199,9 @@ def run():
         "T27 offline",
         "T28",
         "T29 offline",
+        "T29 single-turn routing",
         "T30",
+        "T30 delegation",
     ]
     check_browser(work, data, root, tag, rev, save)
 
@@ -300,6 +304,8 @@ def check_m4(work):
         "plan-v1",
         "plan-v2",
         "plan-diff",
+        "backup-quote",
+        "managed-chat",
         "handoff",
         "plan-agent-question",
         "plan-agent-v1",
@@ -342,6 +348,29 @@ def check_commissions(work):
         history=True,
     ):
         raise RuntimeError("Incomplete T29 planning proof")
+    if read("t29-route") != dict(
+        status="passed",
+        primary="deepseek",
+        backup="openai",
+        attempts=1,
+        ceiling=7000,
+        automatic=0,
+        restored=True,
+    ):
+        raise RuntimeError("Incomplete T29 single-request routing proof")
+    if read("t30-delegation") != dict(
+        status="passed",
+        transport="mock",
+        chat="openai",
+        planning="deepseek",
+        calls=5,
+        ceiling=29000,
+        separate=True,
+        receipts=1,
+        verified=2,
+        effects=0,
+    ):
+        raise RuntimeError("Missing managed chat to local execution proof")
     if read("t30") != dict(
         status="passed",
         readRecovery=2,

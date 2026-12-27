@@ -13,7 +13,8 @@ from .core import OWNER, DomainError, Tx, digest, parse, require, stamp, uid
 
 VERIFIER = "00000000-0000-4000-8000-000000000004"
 CALCULATION = frozenset({"计算正确", "计算和证据一致", "输出 n、sum、mean 并提供输入引用", "calculation"})
-TRACEABILITY = frozenset({"报告可追溯", "正文均值对应 A 的版本", "traceability"})
+DETAILED_REPORT = "报告列出样本数、总和与均值"
+TRACEABILITY = frozenset({"报告可追溯", "正文均值对应 A 的版本", "traceability", DETAILED_REPORT})
 SOURCE_CHECKS = CALCULATION | TRACEABILITY
 CANDIDATE_FIELDS = (
     "task_id",
@@ -75,11 +76,13 @@ def check_calculation(source: bytes, computed: bytes) -> bool:
         return False
 
 
-def check_report(computed: bytes, report: bytes) -> bool:
+def check_report(computed: bytes, report: bytes, *, include_sum=False) -> bool:
+    """Derive the required format from the approved criteria, never the submitted bytes."""
     try:
         values = _stats(computed)
         mean = (Decimal(values["sum"]) / values["n"]).quantize(Decimal("0.1"))
-        return values["mean"] == mean and report == f"n={values['n']}, mean={mean:.1f}\n".encode()
+        total = f", sum={values['sum']}" if include_sum else ""
+        return values["mean"] == mean and report == f"n={values['n']}{total}, mean={mean:.1f}\n".encode()
     except (ValueError, InvalidOperation, RecursionError):
         return False
 
@@ -362,7 +365,9 @@ def _outcome(tx, request, run):
                 result = len(raw) == 1 and check_calculation(csv_sources[0], raw[0])
         elif text in TRACEABILITY and len(prior) == 1 and len(prior[0]) == 1:
             computed = knowledge.raw_bytes(tx, prior[0][0])
-            result = len(raw) == 1 and check_report(computed, raw[0])
+            result = len(raw) == 1 and check_report(
+                computed, raw[0], include_sum=DETAILED_REPORT in request["criteria"]
+            )
             if csv_sources:
                 result = result and len(csv_sources) == 1 and check_calculation(csv_sources[0], computed)
         checks[k] = result

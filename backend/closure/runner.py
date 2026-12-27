@@ -42,7 +42,7 @@ def author(lease, context, read, *, offset=0):
             next((s for s in inputs if s["kind"] == "knowledge_version"), None)
             or next(s for s in inputs if any(ref["id"] == s["id"] for ref in lease["required_inputs"]))
         )
-        records = csv.DictReader(StringIO(source.decode("utf-8")))
+        records = csv.DictReader(StringIO(source.decode("utf-8"), newline=""))
         if records.fieldnames != ["x"]:
             raise ValueError("Expected column x")
         xs = [int(row["x"]) for row in records]
@@ -50,9 +50,11 @@ def author(lease, context, read, *, offset=0):
             raise ValueError("Empty input")
         mean = (Decimal(sum(xs)) / len(xs) + Decimal(str(offset))).quantize(Decimal("0.1"))
         return "application/json", ('{"n":%d,"sum":%d,"mean":%s}' % (len(xs), sum(xs), mean)).encode()
-    if "报告可追溯" in lease["criteria"]:
+    detailed = verification.DETAILED_REPORT in lease["criteria"]
+    if detailed or "报告可追溯" in lease["criteria"]:
         obj = json.loads(verify(next(s for s in inputs if s["kind"] == "artifact")), parse_float=Decimal)
-        return "text/plain", f"n={obj['n']}, mean={obj['mean']:.1f}\n".encode()
+        total = f", sum={obj['sum']}" if detailed else ""
+        return "text/plain", f"n={obj['n']}{total}, mean={obj['mean']:.1f}\n".encode()
     if lease["criteria"] == ["artifact.nonempty"]:
         return "text/plain", ("simulated: " + lease["objective"] + "\n").encode()
     raise ValueError("Unknown local task")

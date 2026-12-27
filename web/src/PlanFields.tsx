@@ -128,7 +128,7 @@ export function Tasks({doc:d,patch}:Edit){
   const update=(i:number,change:Partial<Task>)=>patch({tasks:d.tasks.map((t,j)=>j===i?{...t,...change}:t)})
   const assign=(v:string)=>patch({tasks:d.tasks.map(t=>({...t,assignee_id:v||null}))})
   const preset=(both:boolean)=>patch(both?{
-    tasks:[single('A','stats','计算样本数、总和与均值',['C1']),single('B','report','引用 A 的结果生成报告',['C2'],['A'])],
+    tasks:[single('A','stats','计算样本数、总和与均值',['C1']),single('B','report','引用 A 的样本数、总和与均值生成报告',['C2'],['A'])],
     criteria:[{key:'C1',text:'计算正确'},{key:'C2',text:'报告可追溯'}],
   }:{tasks:[single('A','text_stats','统计行数和字符数并核对文件摘要',['C1'])],criteria:[{key:'C1',text:'文本计数正确'}]})
   return <div className="plan-pane">

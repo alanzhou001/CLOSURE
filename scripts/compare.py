@@ -57,7 +57,17 @@ def verify(revision, tag):
             require((main / image).stat().st_size > 0, image)
         browser[suite] = item
     check_m4(main)
-    for name in ("t25-ui", "t26-ui", "t26-settings-ui", "t27-ui", "t28-ui", "t29-ui", "t30-ui"):
+    for name in (
+        "t25-ui",
+        "t26-ui",
+        "t26-settings-ui",
+        "t27-ui",
+        "t28-ui",
+        "t29-ui",
+        "t29-route-ui",
+        "t30-ui",
+        "t30-delegation-ui",
+    ):
         browser[name] = read(main / (name + ".json"))
     # Database clocks and command IDs differ across independent instances.
     restart = read(main / "restart.json")
@@ -73,7 +83,7 @@ def verify(revision, tag):
         require(sum(row[k] for k in ("settled", "reserved", "available")) == 10, row["label"])
         require(0 <= row["unsettled"] <= row["reserved"], row["label"])
     print(
-        f"{tag}: {len(results)} tests, {run['assertions']} assertion passes, {len(browser)} browser suites"
+        f"{tag}: {len(results)} tests, {run['assertions']} assertion passes, {len(browser)} browser evidence records"
     )
     return {
         "inputs": run["inputs"],
@@ -84,7 +94,9 @@ def verify(revision, tag):
         "participation": read(main / "t25.json"),
         "m4_identities": browser["t25-ui"],
         "connection_guards": browser["t26-ui"],
-        "commissions": [browser[k] for k in ("t28-ui", "t29-ui", "t30-ui")],
+        "commissions": [
+            browser[k] for k in ("t28-ui", "t29-ui", "t29-route-ui", "t30-ui", "t30-delegation-ui")
+        ],
         "restart": restart,
         "browser": {k: v["status"] for k, v in browser.items()},
     }

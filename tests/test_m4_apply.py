@@ -335,7 +335,7 @@ def test_t30_manual_no_api_executes_via_local_worker_and_verifier(
     if operation == "stats":
         assert all(t["data"]["state"] == "succeeded" for t in tasks)
         assert json.loads(outputs[0]) == dict(n=3, sum=12, mean=4.0)
-        assert outputs[1] == b"n=3, mean=4.0\n"
+        assert outputs[1] == b"n=3, sum=12, mean=4.0\n"
     elif operation == "text_stats":
         assert json.loads(outputs[0]) == dict(lines=2, characters=8, sha256=d["material"]["sha256"])
     else:
@@ -456,3 +456,55 @@ def test_t30_approve_revised_model_plan_and_restore_chain(kernel, tmp_path, monk
         assert denied.value.code == "INVALID_CREDENTIAL"
         with new.connect() as db:
             assert db.exec_driver_sql("SELECT count(*) FROM tokens").scalar_one() == 0
+
+
+@pytest.mark.parametrize("report", [b"n=3, mean=4.0\n", b"n=3, sum=13, mean=4.0\n"])
+def test_t30_commission_report_missing_or_wrong_sum_fails_review(kernel, tmp_path, monkeypatch, report):
+    monkeypatch.setenv("CLOSURE_HOME", str(tmp_path / "home"))
+    a, q = build(kernel)
+    approve(kernel, a, q)
+    author = runner.author
+
+    def incomplete(*args, **kwargs):
+        mime, body = author(*args, **kwargs)
+        return (mime, report) if mime == "text/plain" else (mime, body)
+
+    monkeypatch.setattr(runner, "author", incomplete)
+    with loopback(kernel):
+        runner.tick(kernel, True)
+        runner.tick(kernel, True)
+    assert sorted(t["data"]["state"] for t in kernel.rows("tasks")) == ["failed", "succeeded"]
+    assert not kernel.rows("missions")[0]["data"]["complete"]
+    assert any(r["data"]["status"] == "fail" for r in kernel.rows("reviews"))
+    assert len(kernel.rows("runs")) == 2 and not kernel.rows("turns")
+
+
+@pytest.mark.parametrize("separator", ["\n", "\r\n", "\r"])
+def test_t30_approved_csv_line_endings_and_half_even_report(separator):
+    from hashlib import sha256
+
+    from closure import verification
+
+    source = file(separator.join(["x", "1", "1", "2", "5", ""]))
+    proof = dict(id="sample", kind="artifact", sha256=source["sha256"])
+    mime, calculation = runner.author(
+        {"criteria": ["计算正确"], "required_inputs": [proof]},
+        {"input_evidence": [proof]},
+        lambda _: source["text"].encode(),
+    )
+    assert mime == "application/json"
+    assert json.loads(calculation) == {"n": 4, "sum": 9, "mean": 2.2}
+    assert verification.check_calculation(source["text"].encode(), calculation)
+
+    result = dict(id="validated", kind="artifact", sha256=sha256(calculation).hexdigest())
+    for criterion, expected in (
+        ("报告可追溯", b"n=4, mean=2.2\n"),
+        (verification.DETAILED_REPORT, b"n=4, sum=9, mean=2.2\n"),
+    ):
+        detailed = criterion == verification.DETAILED_REPORT
+        mime, report = runner.author(
+            {"criteria": [criterion]}, {"input_evidence": [result]}, lambda _: calculation
+        )
+        assert mime == "text/plain" and report == expected
+        assert verification.check_report(calculation, report, include_sum=detailed)
+        assert not verification.check_report(calculation, report, include_sum=not detailed)

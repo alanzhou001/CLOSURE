@@ -23,7 +23,7 @@ npm run build
 [领域定义](../contracts/domain.schema.json)与 [OpenAPI](../contracts/openapi.json) 是结构和传输规则的来源。`npm run generate` 重建 `src/contract.generated.ts`，类型和摘要随契约一起提交。`npm run check:generated` 校验漂移。
 
 - TypeScript 负责结构、接口名称、命令和读模型的联合类型。测试在内存中逐字面量编译正例和交接记录。
-- Ajv 按 2020-12 草案及完整格式规则检查 268 个样例，负例比对 JSON Pointer 与失败规则。同时检查旧版探针、交接记录、状态轨迹及跨记录的证据关联。
+- Ajv 按 2020-12 草案及完整格式规则核验当前契约的全部正负样例，负例比对 JSON Pointer 与失败规则。同时检查旧版探针、交接记录、状态轨迹及跨记录的证据关联。
 - 类型、格式和样例通过不代表真实事务、权限、迁移或界面已通过验收。业务操作由服务端再次核验。
 
 ## 使用本地工作台
@@ -44,7 +44,11 @@ npm run build
 
 ```sh
 ../.venv/bin/python scripts/e2e.py --grep T14
+../.venv/bin/python scripts/e2e.py models.spec.ts dialogue.spec.ts intakes.spec.ts planning.spec.ts apply.spec.ts delegation.spec.ts
 ```
+
+- 模型设置与规划使用隔离的本地模拟传输。`models.spec.ts` 验证两家服务、三种模型、两层上限和身份分配。`planning.spec.ts` 核对三个拟案入口、退回、差异和本轮备用连接。`dialogue.spec.ts` 检查断线、私聊和委托衔接。
+- `intakes.spec.ts` 和 `apply.spec.ts` 验证无凭据编排、丢回执、建项和本地执行。`delegation.spec.ts` 从设置和私聊走到成果验证，核对私聊中未选的内容不进入拟案请求。真实提供商使用[单独授权的驱动器](../docs/M4-Planning.md)。
 
 - `workspace.spec.ts` 驱动真实工作台和 CLI，覆盖六区、键盘、任务图与团队图、拒环、权限拒绝、跨标签页冲突、两版知识和报告核对。此支线使用两次正确计算与两次报告，共四次模拟调用。含错误重做、五次结算的 T15 主线由根目录集成测试覆盖。
 - `transport.spec.ts` 读入 1001 项，验证分批读取期间的并发修改、撤权、离线和重建。故障注入仅在浏览器测试中构造跳号与重复事件，超前游标由实际服务返回 HTTP 410。

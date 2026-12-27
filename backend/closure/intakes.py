@@ -4,12 +4,13 @@ import re
 from copy import deepcopy
 
 from . import knowledge
+from .verification import DETAILED_REPORT
 from .contract import STATES
 from .core import DomainError, digest, fail, parse, require, stamp
 
 METHODS = {
     "stats": "计算正确",
-    "report": "报告可追溯",
+    "report": DETAILED_REPORT,
     "text_stats": "文本计数正确",
     "checklist": "人工核对清单",
 }

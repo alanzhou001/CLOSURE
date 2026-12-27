@@ -13,6 +13,7 @@ type Turn=View<'turns'>
 type Directory=Extract<ModelDirectory,{managed:true}>
 export const price=(value:number)=>'$'+(value/1_000_000).toFixed(6).replace(/0{1,3}$/,'')
 const purpose=(scope:Gate['scope'])=>scope==='public-test'?'仅限公开验收样例':'所有者私聊'
+const usageScope=(d:Link['data'])=>d.managed?'所有者私聊与拟案':purpose(d.usage_scope)
 export const activeTurn=(t:Turn)=>['queued','running'].includes(t.data.state)
 export function useGateway(){
   const {session,workspace,model}=useApp()
@@ -91,7 +92,7 @@ export function ConnectionCard({c,gate,directory}:{c:Link,gate?:Gate,directory?:
       <button className="link" onClick={()=>inspect(c)}>{d.alias}</button>
       <Pill state={state}>{state==='pending'?'待探测':state==='active'?'已验证':label(state)}</Pill>
     </div>
-    <small>{d.model} · {purpose(d.usage_scope)}</small>
+    <small>{d.model} · {usageScope(d)}</small>
     <div>{used} / {d.max_calls} 次 <span className="muted"> · 已占用 {price(reserved)} / {price(d.max_micro_usd)}</span></div>
     <div className="actions">
       {d.enabled&&<>
@@ -135,14 +136,14 @@ export function Connections(){
     </Section>}
     <Section title="调用回执" compact>
       {calls.length?calls.map(t=><Entry key={t.id} item={t} note={model.name('connections',t.data.connection_id)+' · '+t.data.model+' · '+(t.data.dispatched?'占用 '+price(t.data.ceiling_micro_usd):'尚未占用')}/>)
-        :<div className="panel-body muted">登记连接后，可用一次公开测试验证模型。对话和探测会在这里逐次记录。</div>}
+        :<div className="panel-body muted">登记连接后，可用一次公开测试验证模型。探测、对话和拟案会在这里逐次记录。</div>}
     </Section>
   </div>
 }
 export function ConnectionDetail({connection:c}:{connection:Link}){
   const d=c.data
   return <Info rows={[['提供商',d.provider],['模型别名',d.model],['策略声明版本',d.declared_version],['能力',d.capabilities.join(' · ')],['服务地址',d.endpoint],
-    ['调用账户',d.account],['凭据引用',d.credential_ref],['适用范围',purpose(d.usage_scope)],['有效期',date(d.expires)],
+    ['调用账户',d.account],['凭据引用',d.credential_ref],['适用范围',usageScope(d)],['有效期',date(d.expires)],
     ['次数上限',d.max_calls],['金额上限',price(d.max_micro_usd)],['策略摘要',d.policy]]}/>
 }
 export function Receipt({turn:t}:{turn:Turn}){
@@ -150,7 +151,7 @@ export function Receipt({turn:t}:{turn:Turn}){
   const d=t.data
   const connection=model.find('connections',d.connection_id)
   return <Info rows={[['连接',<button className="link" onClick={()=>inspect(connection)}>{connection?.data.alias} · v{d.connection_version}</button>],
-    ['账户',d.account],['模型',d.model],['结果',label(d.state)],['原因',d.reason],['开始',date(d.started_at)],['结束',date(d.ended_at)],
+    ['用途',d.purpose==='planning'?'委托拟案':d.purpose==='probe'?'连接探测':'私聊'],['账户',d.account],['模型',d.model],['结果',label(d.state)],['原因',d.reason],['开始',date(d.started_at)],['结束',date(d.ended_at)],
     ['输入 Token',d.input_tokens??'未知'],['输出 Token',d.output_tokens??'未知'],['额度占用',d.dispatched?price(d.ceiling_micro_usd):'尚未占用'],
     ['实际费用',d.actual_micro_usd===null?'未知，以提供商账单为准':price(d.actual_micro_usd)],['请求摘要',d.request_digest],['回执摘要',d.receipt]]}/>
 }
