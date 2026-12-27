@@ -73,11 +73,18 @@ export const refOf = (r: Resource): Ref => {
 export const artifactEvidence = (r: View<'artifacts'>): Evidence =>
   ({ kind:'artifact', id:r.id, version:r.version, sha256:r.data.sha256 })
 
+const normalizedName=(name:string)=>name.normalize('NFKC').trim().toLowerCase()
+
 export class Model {
+  private profileNames=new Map<string,number>()
   private records = new Map<string, Resource>()
   private kinds = new Map<string, Resource[]>()
   constructor(readonly data: Resource[]) {
     for (const r of data) {
+      if (r.kind === 'identities') {
+        const key=normalizedName(r.data.name)
+        this.profileNames.set(key,(this.profileNames.get(key)??0)+1)
+      }
       this.records.set(r.kind + r.id, r)
       if (!this.kinds.has(r.kind)) this.kinds.set(r.kind, [])
       this.kinds.get(r.kind)!.push(r)
@@ -99,6 +106,8 @@ export class Model {
   }
   name(kind: Resource['kind'], id?: string | null) {
     const found = this.find(kind, id)
+    if (found?.kind==='identities' && (this.profileNames.get(normalizedName(found.data.name))??0)>1)
+      return found.data.name+' · '+short(found.id)
     return found ? title(found) : short(id)
   }
   graph(project?: View<'projects'>) {

@@ -226,7 +226,7 @@ async def decode(response, key, on_text):
     answer = ""
     receipt = None
     usage = {}
-    ended = False
+    finish = None
     seen_done = False
     buffered = b""
     total = 0
@@ -254,7 +254,7 @@ async def decode(response, key, on_text):
             if not data["choices"]:
                 continue
             [choice] = data["choices"]
-            require(not ended and not choice.get("delta", {}).get("tool_calls"))
+            require(finish is None and not choice.get("delta", {}).get("tool_calls"))
             fragment = choice.get("delta", {}).get("content")
             if fragment:
                 require(isinstance(fragment, str) and chr(0) not in fragment)
@@ -264,10 +264,14 @@ async def decode(response, key, on_text):
                 if not any(answer.endswith(key[:i]) for i in range(1, min(len(answer), len(key)) + 1)):
                     await on_text(answer)
             if choice.get("finish_reason") is not None:
-                require(choice["finish_reason"] == "stop")
-                ended = True
-    require(seen_done and ended and receipt and answer.strip() and not buffered.strip())
+                finish = choice["finish_reason"]
+                require(finish in ("stop", "length", "content_filter"))
+    require(seen_done and finish and receipt and not buffered.strip())
     inp, out = usage.get("prompt_tokens"), usage.get("completion_tokens")
     for value, maximum in ((inp, MAX_BODY + 4096), (out, OUTPUT)):
         require(value is None or type(value) is int and 0 <= value <= maximum)
+    if finish != "stop":
+        reason = "OUTPUT_LIMIT" if finish == "length" else "CONTENT_FILTER"
+        return Reply({"error": reason, "model": MODELS["deepseek"]}, inp, out, receipt=receipt)
+    require(answer.strip())
     return Reply({"text": answer, "model": MODELS["deepseek"]}, inp, out, receipt=receipt)

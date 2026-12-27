@@ -62,6 +62,7 @@ def run():
     sources = [
         "uv.lock",
         "web/package-lock.json",
+        "docs/results/m4-trial.json",
         "migrations/versions/0001_core.py",
         "migrations/versions/0002_schedule.py",
         "migrations/versions/0003_contract.py",
@@ -129,6 +130,7 @@ def run():
                 "scripts/m2_live.py",
                 "scripts/m3_capture.py",
                 "scripts/m4_live.py",
+                "scripts/verify_m4.py",
                 "web/tests/m4_fixture.py",
                 "web/tests/m3_fixture.py",
             ]
@@ -193,6 +195,12 @@ def check_m4(work):
     profiles, probes, chat = (read(name + "-ui") for name in ("t25", "t26", "t27"))
     if not (
         upgrade["interrupted_rolled_back"]
+        and upgrade["identity_mapping"] == {"old_agents": 2, "unique_profiles": 2, "names": 1}
+        and upgrade["recovery_differences"] == ["budgets.frozen", "budgets.version"]
+        and all(
+            upgrade["recovery_comparison"][kind] > 0
+            for kind in ("_charges", "tasks", "artifacts", "identities", "budgets")
+        )
         and upgrade["denied"] > 0
         and upgrade["before"]["revision"] == "0002"
         and upgrade["after"]["revision"] == "0006"
@@ -211,7 +219,7 @@ def check_m4(work):
         and directory["old_lease_rejected"]
         and directory["second_worker_claimed"]
         and profiles["initialProjects"] == 0
-        and profiles["profiles"] == 2
+        and profiles["profiles"] == profiles["disambiguated"] == 2
         and profiles["revoked"] == profiles["activeAfterRevocation"] == 1
     ):
         raise RuntimeError("Incomplete T25 participation evidence")

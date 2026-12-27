@@ -22,5 +22,6 @@ test('T26 + T27 • explicit public DeepSeek acceptance, no automatic retries',a
   await routePerson(page,'观澜','备用')
   const proof=await threeTurns(page,root)
   expect(errors).toEqual([])
+  expect(page.video()).not.toBeNull()
   writeFileSync(join(root,'browser.json'),JSON.stringify({status:'passed',...proof},null,2)+'\n',{mode:0o600})
 })

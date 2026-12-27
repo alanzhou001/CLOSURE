@@ -7,6 +7,7 @@
 .profile{flex:1;text-align:left}
 .profile span+span{flex:1;min-width:0}
 .profile small,.profile b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.profile .identity-key{white-space:normal;overflow-wrap:anywhere;color:var(--brand)}
 .profile:hover b,.chief-tag{color:var(--brand)}
 .profile .chief-tag{display:flex;gap:5px;align-items:center}
 .portrait{flex:none;display:grid;place-items:center;border-radius:50%;width:42px;height:42px;

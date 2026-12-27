@@ -1,6 +1,6 @@
 """Opt-in T26/T27. Five requests, disposable database, persistent independent budget.
 
-Never imported by the service or invoked by offline acceptance. Run from a
+Offline tests import only the policy and receipt checks. The live runner is opt-in. Run from a
 clean checkout with PYTHONPATH=backend:. and a private credential file.
 """
 
@@ -208,7 +208,15 @@ def launch(url, home, attempt, policy_file, key_path, log):
     # Only the controller gets the credential path. Playwright knows the loopback origin.
     env = {
         k: os.environ[k]
-        for k in ("PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "CLOSURE_CHROME_CHANNEL")
+        for k in (
+            "PATH",
+            "HOME",
+            "TMPDIR",
+            "LANG",
+            "LC_ALL",
+            "CLOSURE_CHROME_CHANNEL",
+            "PLAYWRIGHT_BROWSERS_PATH",
+        )
         if k in os.environ
     }
     env.update(
@@ -312,6 +320,8 @@ def main():
                 code == 0,
                 "Browser assertions failed. Inspect the private local evidence before another attempt.",
             )
+            videos = list((attempt / "local-playwright").rglob("*.webm"))
+            check(len(videos) == 1 and videos[0].stat().st_size > 10000, "Missing continuous capture")
             entries = [json.loads(line) for line in gate.journal.read_text().splitlines()][before:]
             proof = read(attempt / "browser.json")
             verify(result, entries, proof)

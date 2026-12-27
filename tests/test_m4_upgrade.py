@@ -1,4 +1,4 @@
-"""T24. Migrate actual pinned legacy state, including an accepted file and an unknown charge."""
+"""T24 and T25. Migrate actual pinned legacy state, including an accepted file and an unknown charge."""
 
 from contextlib import contextmanager
 import io
@@ -86,7 +86,7 @@ def state(engine):
         )
 
 
-def test_t24_old_and_fresh_upgrade_interruption_and_recovery(tmp_path):
+def test_t24_t25_old_and_fresh_upgrade_interruption_and_recovery(tmp_path):
     with empty() as (db, name), empty() as (clone, copy), empty() as (new, _):
         tickets, run, cursor = legacy(tmp_path, name, copy)
         before = state(db)
@@ -159,6 +159,28 @@ def test_t24_old_and_fresh_upgrade_interruption_and_recovery(tmp_path):
         recovered = Kernel(new, Settings(tmp_path / "new-copy", tmp_path / "unused"))
         assert recovered.rows("system")[0]["data"]["paused"]
         assert recovered.rows("system")[0]["meta"]["recovery_id"]
+        # Check every business row, including versions and private metadata.
+        # This fixture only has settled/blocked tasks. Only the account freeze
+        # can change these records during recovery quarantine.
+        compared = {}
+        for kind in (
+            "tasks",
+            "runs",
+            "reviews",
+            "artifacts",
+            "_charges",
+            "reservations",
+            "participations",
+            "identities",
+            "budgets",
+        ):
+            expected = kernel.rows(kind)
+            if kind == "budgets":
+                for row in expected:
+                    row["data"]["frozen"] = True
+                    row["version"] += 1
+            assert expected == recovered.rows(kind), kind
+            compared[kind] = len(expected)
         for obj in kernel.rows("artifacts"):
             filename = obj["data"]["sha256"]
             assert (
@@ -177,6 +199,13 @@ def test_t24_old_and_fresh_upgrade_interruption_and_recovery(tmp_path):
                         legacy_locked=state(clone),
                         restored=restored,
                         denied=len(tickets),
+                        identity_mapping=dict(
+                            old_agents=len(mapped),
+                            unique_profiles=len({p["data"]["identity_id"] for p in mapped}),
+                            names=len({a["data"]["name"] for a in kernel.rows("identities")}),
+                        ),
+                        recovery_comparison=compared,
+                        recovery_differences=["budgets.frozen", "budgets.version"],
                     ),
                     indent=2,
                 )

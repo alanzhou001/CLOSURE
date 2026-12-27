@@ -1,4 +1,4 @@
-"""Start and stop a repository-private PostgreSQL for the offline M1 workbench."""
+"""Start and stop a repository-private PostgreSQL for a local workbench."""
 
 import os
 import shlex
@@ -23,6 +23,17 @@ def bindir():
         if all((p / k).is_file() for k in ("postgres", "pg_ctl", "initdb")):
             return p.resolve()
     raise SystemExit("Set CLOSURE_PG_BINDIR to the PostgreSQL 16 server bin directory.")
+
+
+def pairing_command(root):
+    """Direct the owner to the wrapper bound to this exact local instance."""
+    base = Path(__file__).resolve().parents[1] / ".local"
+    for name in ("m3", "m4"):
+        if root == base / name:
+            return f"scripts/{name} issue"
+    if root == base:
+        return "scripts/closure issue"
+    return "scripts/closure issue with the same CLOSURE_HOME and CLOSURE_ORIGIN"
 
 
 def main():
@@ -63,7 +74,7 @@ def main():
         os.environ["CLOSURE_URL"] = "postgresql+psycopg://closure@/postgres?" + urlencode(
             {"host": str(root), "port": 55630}
         )
-        print("Open", origin(), "and run scripts/closure issue in another terminal.", flush=True)
+        print("Open", origin(), f"and run {pairing_command(root)} in another terminal.", flush=True)
         serve(auto=True)
     finally:
         subprocess.run([*ctl, "-m", "fast", "stop"], check=True)

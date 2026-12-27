@@ -272,7 +272,7 @@ export function Inspector({row,back}:{row:Resource,back?:()=>void}) {
       <Button tone="icon" onClick={()=>inspect()} aria-label="关闭详情"><X/></Button>
     </div>
     <div className="stack" key={row.kind+row.id}>
-      <div><h2>{title(row)}</h2>{row.kind!=='approvals'&&<Pill state={resourceState(row)}/>}</div>
+      <div><h2>{row.kind==='identities'?model.name(row.kind,row.id):title(row)}</h2>{row.kind!=='approvals'&&<Pill state={resourceState(row)}/>}</div>
       <Details row={row}/>
       {events.length>0&&<details><summary>最近事件 · {events.length}</summary>
         {events.map(e=><p key={e.event_id}>#{e.seq} · {e.type} · {date(e.ts)}</p>)}</details>}

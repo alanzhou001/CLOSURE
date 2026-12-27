@@ -74,6 +74,7 @@ function Rule({rule}:{rule?:View<'schedules'>}){
 const sources:Record<string,string>={weather:'天气',health:'健康',mail:'邮件',mail_client:'邮件客户端',calendar:'日历',lms:'课程平台',projects:'项目',risks:'七日风险',papers:'论文',news:'新信息'}
 export function Operations(){
   const {model,project,open,inspect}=useApp()
+  const launcher=model.control?.data.m4?'scripts/m4':'scripts/m3'
   const rules=model.all('schedules').filter(r=>r.data.project_id===project?.id)
   const status=Object.fromEntries(model.health?.data.alerts.filter(x=>x.startsWith('M3|')).map(x=>x.split('|').slice(1))??[])
   return <>
@@ -95,7 +96,7 @@ export function Operations(){
     <Section title="影子简报" action={<Pill>{status.send==='disabled'?'发送已禁用':'发送状态未知'}</Pill>}>
       <p>每日 10:00 · Asia/Shanghai · {status.draft==='pending'?'等待首次生成':status.draft??'未同步'} {status.recovery==='hold'&&'· 恢复隔离中'}</p>
       <div className="actions">{Object.entries(sources).map(([key,name])=><Pill key={key}>{name} · {status[key]==='available'?'本地已采集':status[key]==='denied'?'未授权':'待采集'}</Pill>)}</div>
-      <small>当前选择策略 {status.policy??'未知'}。在已配对的本机终端执行 scripts/m3 brief 查看草稿，scripts/m3 replay v2 离线回放，scripts/m3 policy v1 回退。</small>
+      <small>当前选择策略 {status.policy??'未知'}。在已配对的本机终端执行 {launcher} brief 查看草稿，{launcher} replay v2 离线回放，{launcher} policy v1 回退。</small>
     </Section>
   </>
 }

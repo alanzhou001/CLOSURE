@@ -30,11 +30,34 @@ def _owner(tx):
     )
 
 
-def _paused(tx):
+def _paused(tx, *, preserve_dialogue=False):
     require(tx.system["data"]["paused"] and not tx.system["data"]["live_effects"], "PAUSED")
     require(not any(r["data"]["state"] in ("queued", "running") for r in tx.all("runs")), "CAPACITY_BUSY")
     require(not any(a["data"]["state"] == "dispatching" for a in tx.all("_attempts")), "EFFECT_UNKNOWN")
-    require(all(c["data"]["state"] == "confirmed" for c in tx.all("_m2_calls")), "EFFECT_UNKNOWN")
+    require(
+        not any(turn["data"]["state"] in ("queued", "running") for turn in tx.all("turns")),
+        "CAPACITY_BUSY",
+    )
+    for call in tx.all("_m2_calls"):
+        bill = call["data"]
+        if bill["state"] == "confirmed":
+            continue
+        # An interrupted M4 read may enter a frozen copy with its maximum
+        # charge intact. It never authorizes retirement, release or replay.
+        work = bill.get("work_id")
+        turn = tx.find("turns", work) if work else None
+        require(
+            preserve_dialogue
+            and turn
+            and bill["state"] == "unknown"
+            and turn["data"]["state"] in ("unknown", "cancelled")
+            and turn["meta"].get("call_id") == call["id"]
+            and turn["data"]["connection_id"] == bill["connection_id"]
+            and turn["data"]["request_digest"] == bill["payload_digest"]
+            and turn["data"]["ceiling_micro_usd"] == bill["ceiling_micro_usd"]
+            and turn["data"]["actual_micro_usd"] is bill["actual_micro_usd"] is None,
+            "EFFECT_UNKNOWN",
+        )
 
 
 def _journal(tx):
@@ -73,7 +96,7 @@ def calendar(tx):
 
 def checkpoint(tx):
     _owner(tx)
-    _paused(tx)
+    _paused(tx, preserve_dialogue=True)
     require(not tx.system["meta"].get("source_retired"), "FEATURE_DISABLED")
     records = _journal(tx)
     return {
@@ -219,7 +242,7 @@ def initialize(tx, info, pin):
     from . import effects, execution
 
     require(tx.actor["role"] == "K", "SCOPE_DENIED")
-    _paused(tx)
+    _paused(tx, preserve_dialogue=True)
     meta = tx.system["meta"]
     require(meta["instance_epoch"] == info["instance_epoch"] and not meta.get("source_retired"), MISMATCH)
     baseline = info["recovery"].get("calendar")

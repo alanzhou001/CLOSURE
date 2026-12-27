@@ -18,7 +18,7 @@ const stamp=(thread:Thread)=>date(thread.data.created_at)+' · '+thread.data.tur
 function enter(app:AppContext,person:Person,threadId:string){
   // The fragment contains opaque IDs only. No private body, file or receipt ever enters web storage.
   window.history.replaceState(null,'','#chat/'+person.id+'/'+threadId)
-  app.open('与'+person.data.name+'对话',<Conversation key={threadId} id={threadId} personId={person.id}/>,true)
+  app.open('与'+app.model.name('identities',person.id)+'对话',<Conversation key={threadId} id={threadId} personId={person.id}/>,true)
 }
 
 export function ResumeChat(){
@@ -45,7 +45,7 @@ function Lobby({person,spaceId}:{person:Person,spaceId:string|null}){
       identity_id:person.id,space_id:spaceId,max_calls:number(f,'calls'),max_micro_usd:number(f,'calls')*5000,
     }})} onDone={res=>enter(app,person,res.resource.id)}>
     <div className="contact-intro"><span className={'portrait'+(person.data.coordinator?' chief':'')}>{Array.from(person.data.name)[0]}</span>
-      <div><h3>{person.data.name} · {person.data.coordinator?'总协调者':'指定成员'}</h3>
+      <div><h3>{app.model.name('identities',person.id)} · {person.data.coordinator?'总协调者':'指定成员'}</h3>
         <small>{spaceId?app.model.name('spaces',spaceId)+' · ':''}{person.data.role}</small></div></div>
     {threads.length>0&&<div className="thread-list"><h3>继续对话</h3>
       {threads.map(t=><Entry key={t.id} item={t} heading={stamp(t)} note={short(t.id)}
@@ -58,8 +58,8 @@ function Lobby({person,spaceId}:{person:Person,spaceId:string|null}){
 }
 
 export function Talk({person,spaceId=null,compact=false,disabled=false}:{person?:Person,spaceId?:string|null,compact?:boolean,disabled?:boolean}){
-  const {open}=useApp()
-  const text=spaceId?'交给空间负责人':person?.data.coordinator?'与总协调者对话':'与'+person?.data.name+'对话'
+  const {open,model}=useApp()
+  const text=spaceId?'交给空间负责人':person?.data.coordinator?'与总协调者对话':'与'+model.name('identities',person?.id)+'对话'
   return <Button disabled={disabled||!person} aria-label={text} tone={person?.data.coordinator?'soft':''}
     className={compact?'talk-compact':''} onClick={()=>person&&open(text,<Lobby person={person} spaceId={spaceId}/>)}>
     <MessageCircle/>{compact&&!person?.data.coordinator?'对话':text}
@@ -80,7 +80,7 @@ export function RecentChats(){
     {rows.slice(0,6).map(t=>{
       const p=app.model.find('identities',t.data.identity_id)
       const scope=t.data.space_id?app.model.name('spaces',t.data.space_id):'私聊'
-      return <Entry key={t.id} item={t} heading={(p?.data.name??'未知身份')+' · '+scope}
+      return <Entry key={t.id} item={t} heading={(p?app.model.name('identities',p.id):'未知身份')+' · '+scope}
         note={stamp(t)+' · '+short(t.id)} onClick={()=>p&&enter(app,p,t.id)}/>
     })}
   </Section>
@@ -110,6 +110,8 @@ function Exchange({item,person}:{item:Item,person:Person}){
   const turn=model.find('turns',item.turn_id)
   const result=item.state==='unknown'?'未收到完整回执，已保留额度，不会重试。':
     item.state==='cancelled'?'已中止。部分回复不会进入后续上下文。':
+    turn?.data.reason==='OUTPUT_LIMIT'?'达到本轮输出上限，已保留用量。请缩小问题范围。':
+    turn?.data.reason==='CONTENT_FILTER'?'提供商未返回可用的完整回复。':
     item.state==='failed'?'调用失败，请核对本轮回执。':active(item)?'正在等待回复…':''
   return <article aria-label={'第 '+item.sequence+' 轮'} className="exchange">
     <div className="bubble mine"><small>我 · 第 {item.sequence} 轮</small>
@@ -117,7 +119,7 @@ function Exchange({item,person}:{item:Item,person:Person}){
       {item.attachment&&<FileCard file={item.attachment}/>}
     </div>
     <div className="bubble theirs">
-      <small>{person.data.name} · {model.name('connections',item.connection_id)} · {label(item.state)}</small>
+      <small>{model.name('identities',person.id)} · {model.name('connections',item.connection_id)} · {label(item.state)}</small>
       <div className="body-text" data-answer={item.state}>{item.answer??item.partial??result}</div>
       {turn&&<details><summary>本轮回执</summary><Receipt turn={turn}/></details>}
     </div>
@@ -247,7 +249,7 @@ function Conversation({id,personId}:{id:string,personId:string}){
       className="transcript" role="log" aria-label="会话记录" aria-live="polite" aria-relevant="additions">
       {!history?<p>正在读取…</p>:history.items.length===0?<div className="chat-intro">
         <span className="portrait chief">{Array.from(person.data.name)[0]}</span>
-        <h3>{person.data.name} · {person.data.role}</h3><p>可以先讨论目标，或引用一份本地文件。</p>
+        <h3>{app.model.name('identities',person.id)} · {person.data.role}</h3><p>可以先讨论目标，或引用一份本地文件。</p>
       </div>:history.items.map(item=><Exchange key={item.turn_id} item={item} person={person}/>)}
     </div>
     {model.control?.data.paused&&<p role="status" className="notice warning">全局已暂停。仍可读取历史和中止回复。</p>}

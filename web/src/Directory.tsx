@@ -35,9 +35,10 @@ export function Directory({home=false}:{home?:boolean}){
   return <Section title={home?'联系智能体':'长期身份'} action={add} className="contacts" compact>
     {people.length?<div className="people">
       {people.map(p=><div className="person" key={p.id}>
-        <button type="button" className="profile" aria-label={'查看'+p.data.name+'的身份'} onClick={()=>inspect(p)}>
+        <button type="button" className="profile" aria-label={'查看'+model.name('identities',p.id)+'的身份'} onClick={()=>inspect(p)}>
           <span className={'portrait'+(p.data.coordinator?' chief':'')}>{Array.from(p.data.name.trim())[0]}</span>
           <span><b>{p.data.name}</b>{p.data.coordinator&&<small className="chief-tag"><Compass/>总协调者</small>}
+            {model.name('identities',p.id)!==p.data.name&&<small className="mono identity-key" title={p.id}>{short(p.id)}</small>}
             <small>{p.data.role}</small></span><ArrowUpRight/>
         </button>
         <Talk person={p} compact/>
@@ -52,7 +53,7 @@ export function SpaceContact({space}:{space:View<'spaces'>}){
   const current=model.find('identities',space.data.contact_id)
   const active=space.data.state==='active'
   return <div className="stack">
-    <Info rows={[[ '空间接收人', current?<button className="link" onClick={()=>inspect(current)}>{current.data.name}</button>:'未指定' ]]}/>
+    <Info rows={[[ '空间接收人', current?<button className="link" onClick={()=>inspect(current)}>{model.name('identities',current.id)}</button>:'未指定' ]]}/>
     <div className="actions">
       <Button disabled={!active} onClick={()=>open('指定接收人',<ActionForm submit="保存接收人" build={f=>({
         type:'space.contact',expected_version:space.version,payload:{space_id:space.id,identity_id:str(f,'person')||null},
@@ -124,5 +125,5 @@ export function MemberLink({agent}:{agent:View<'agents'>}){
   const {model}=useApp()
   const link=model.find('participations',agent.id)
   const person=model.find('identities',link?.data.identity_id)
-  return person&&link?<Entry item={person} note="长期身份" extra={<Pill state={link.data.state}/>}/>:null
+  return person&&link?<Entry item={person} heading={model.name('identities',person.id)} note="长期身份" extra={<Pill state={link.data.state}/>}/>:null
 }

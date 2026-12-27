@@ -28,6 +28,7 @@ function Brand() {
 
 function Pair({session}:{session:SessionState}) {
   const busy=['checking','syncing'].includes(session.state)
+  const launcher=location.port==='8644'?'scripts/m4':location.port==='8643'?'scripts/m3':'scripts/closure'
   return <div className="pair-page">
     <header><Brand/><span className="env"><MonitorCheck/> LOCAL · {contractVersion}</span></header>
     <main className="pair-panel">
@@ -56,7 +57,7 @@ function Pair({session}:{session:SessionState}) {
             <input name="token" type="password" autoComplete="off" spellCheck={false} required minLength={32} maxLength={4096} placeholder="粘贴配对码"/>
           </label>
           <Button type="submit" tone="primary">连接工作台<ArrowRight/></Button>
-          <small>在本地服务所在环境运行 <code>python -m closure issue</code> 获取新码。请勿分享或保存配对码。</small>
+          <small>在启动当前实例的项目目录另开终端，运行 <code>{launcher} issue</code> 获取新码。自定义实例需使用相同的环境配置。请勿分享配对码。</small>
         </>}
         <ErrorNotice error={session.error}/>
         {session.state==='offline'&&<Button onClick={()=>void workspace.connect()}>重新连接</Button>}
@@ -71,7 +72,7 @@ function Finder(){
   const rows=model.data.filter(r=>(title(r)+r.id+names[r.kind]).toLowerCase().includes(q.toLowerCase())).slice(0,40)
   return <>
     <input autoFocus type="search" placeholder="搜索名称、类型或 ID" value={q} onChange={e=>set(e.target.value)} aria-label="搜索资源"/>
-    <div className="entries">{rows.map(r=><Entry key={r.kind+r.id} item={r} onClick={()=>{close();inspect(r)}}/>)}</div>
+    <div className="entries">{rows.map(r=><Entry key={r.kind+r.id} item={r} heading={r.kind==='identities'?model.name(r.kind,r.id):title(r)} onClick={()=>{close();inspect(r)}}/>)}</div>
     {!rows.length&&<p className="muted">未找到可见资源</p>}
   </>
 }
