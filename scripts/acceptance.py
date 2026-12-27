@@ -13,7 +13,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
-CASES = [f"T{i:02d}" for i in (*range(1, 23), *range(24, 28))]
+CASES = [f"T{i:02d}" for i in (*range(1, 23), *range(24, 31))]
 WIDTHS = (1440, 1280, 820, 390, 720)
 
 
@@ -63,17 +63,22 @@ def run():
         "uv.lock",
         "web/package-lock.json",
         "docs/results/m4-trial.json",
+        "scripts/m4_planning_live.py",
+        "web/tests/plan-flow.ts",
+        "web/live/planning.paid.ts",
+        *sorted(Path("tests").glob("test_m4_*.py")),
         "migrations/versions/0001_core.py",
         "migrations/versions/0002_schedule.py",
         "migrations/versions/0003_contract.py",
         "migrations/versions/0004_identities.py",
         "migrations/versions/0005_connections.py",
         "migrations/versions/0006_conversations.py",
+        "migrations/versions/0007_commissions.py",
         *sorted(Path("contracts").glob("*.json")),
         *Path("examples/m1-reproduction").glob("*.*"),
     ]
     data = dict(
-        coverage="T01-T22 and T24-T27 offline. T21 manual window, T23 and paid provider runs excluded.",
+        coverage="T01-T22 and T24-T30 offline. T21 manual window, T23 and paid provider runs excluded.",
         revision=rev,
         run=tag,
         started=stamp(),
@@ -130,6 +135,7 @@ def run():
                 "scripts/m2_live.py",
                 "scripts/m3_capture.py",
                 "scripts/m4_live.py",
+                "scripts/m4_planning_live.py",
                 "scripts/verify_m4.py",
                 "web/tests/m4_fixture.py",
                 "web/tests/m3_fixture.py",
@@ -182,7 +188,17 @@ def run():
     if json.loads((work / "t16-f09.json").read_text())["status"] != "passed":
         raise RuntimeError("Incomplete F09")
     check_m4(work)
-    data["browser"] = ["F09", "F10 offline", "T25", "T26 offline", "T26 settings", "T27 offline"]
+    data["browser"] = [
+        "F09",
+        "F10 offline",
+        "T25",
+        "T26 offline",
+        "T26 settings",
+        "T27 offline",
+        "T28",
+        "T29 offline",
+        "T30",
+    ]
     check_browser(work, data, root, tag, rev, save)
 
 
@@ -213,7 +229,7 @@ def check_m4(work):
         and all(upgrade[x]["tickets"] == 0 for x in ("after", "legacy_locked", "restored"))
         and upgrade["before"]["watermark"] == upgrade["after"]["watermark"]
         and upgrade["before"]["revision"] == "0002"
-        and upgrade["after"]["revision"] == "0006"
+        and upgrade["after"]["revision"] == "0007"
         and upgrade["before"]["records"]
         == upgrade["after"]["records"]
         == upgrade["legacy_locked"]["records"]
@@ -273,14 +289,157 @@ def check_m4(work):
         and all(len(chat["disconnect"][k]) == 64 for k in ("accepted_work_sha256", "receipt"))
     ):
         raise RuntimeError("Incomplete T27 correction, file or disconnect receipt")
+    check_commissions(work)
     for name in [
         "participation",
         "chat-zoom",
         "map-zoom",
+        "draft-first",
+        "manual-review",
+        "plan-question",
+        "plan-v1",
+        "plan-v2",
+        "plan-diff",
+        "handoff",
+        "plan-agent-question",
+        "plan-agent-v1",
+        "plan-space-question",
+        "plan-space-v1",
+        "approve",
+        "applied",
+        "local-verified",
+        *[f"editor-{w}" for w in WIDTHS],
         *[f"{kind}-{w}" for w in WIDTHS for kind in ("home", "models", "chat", "map", "settings")],
     ]:
         if (work / f"m4-{name}.png").stat().st_size < 1000:
             raise RuntimeError("Missing M4 screenshot " + name)
+
+
+def check_commissions(work):
+    def read(name):
+        return json.loads((work / (name + "-ui.json")).read_text())
+
+    if read("t28") != dict(
+        status="passed",
+        previews=["proposal.submit"] * 4,
+        writes=["intake.open", "proposal.submit"],
+        modelCalls=0,
+        projects=0,
+        executions=0,
+        revision=2,
+    ):
+        raise RuntimeError("Unexpected T28 writes or missing validation")
+    if read("t29") != dict(
+        status="passed",
+        transport="mock",
+        plans=4,
+        clarifications=3,
+        planningCalls=7,
+        probes=1,
+        executionCalls=0,
+        changedName=True,
+        commentRetained=True,
+        history=True,
+    ):
+        raise RuntimeError("Incomplete T29 planning proof")
+    if read("t30") != dict(
+        status="passed",
+        readRecovery=2,
+        requests=2,
+        keys=1,
+        receipts=1,
+        projects=1,
+        runs=2,
+        verified=2,
+        modelCalls=0,
+        effects=0,
+    ):
+        raise RuntimeError("Incomplete T30 commit or execution proof")
+
+    def proofs(gate):
+        path = work.parent.parent / gate / work.name / "assertions.json"
+        cases = json.loads(path.read_text())
+        if not cases or any(
+            not c["checks"]
+            or c["gate"] != gate
+            or c["actual"] != "passed"
+            or len(c["input_sha256"]) != 64
+            or not c["reproduce"]
+            for c in cases
+        ):
+            raise RuntimeError("Missing case proof for " + gate)
+        return [c["commission"] for c in cases if "commission" in c]
+
+    upgrades = [
+        item["upgrade"]
+        for item in json.loads((work.parent.parent / "T28" / work.name / "assertions.json").read_text())
+        if "upgrade" in item
+    ]
+    if (
+        len(upgrades) != 1
+        or upgrades[0]["before"]["revision"] != "0006"
+        or upgrades[0]["after"] != upgrades[0]["before"] | dict(revision="0007", views=0)
+        or upgrades[0]["old_client"] != 400
+    ):
+        raise RuntimeError("Missing T24/T28 dialogue cutover proof")
+    drafts = proofs("T28")
+    if (
+        len(drafts) != 1
+        or drafts[0]["before"] != drafts[0]["after"]
+        or "/goal" not in drafts[0]["history"][-1]["diff"]
+    ):
+        raise RuntimeError("T28 draft history mismatch")
+    plans = proofs("T29")
+    if {p["mode"] for p in plans} != {"agent", "space", "coordinator"} or any(
+        not p["v2"]["comment"]
+        or "/project_name" not in p["v2"]["diff"]
+        or len(p["calls"]) != 4
+        or p["after"] != p["before"] | {"turns": 4, "_m2_calls": 4}
+        for p in plans
+    ):
+        raise RuntimeError("T29 route, revision or pre-approval mismatch")
+    commits = proofs("T30")
+    faults = {p["point"]: p for p in commits if "point" in p}
+    changes = {p["change"]: p for p in commits if "change" in p}
+    races = {p["race"]: p for p in commits if "race" in p}
+    sequences = [p for p in commits if "events" in p]
+    if set(faults) != {
+        "before_first_project",
+        "before_commission_graph",
+        "after_commission_graph",
+        "commission_receipt",
+        "before_guard",
+        "publish",
+    } or any(
+        p["retried"]["counts"]["projects"] != 1 or p["retried"]["counts"]["runs"] for p in faults.values()
+    ):
+        raise RuntimeError("Incomplete T30 interrupted commit proof")
+    if set(changes) != {
+        "budget",
+        "permission",
+        "identity",
+        "space",
+        "pause",
+        "digest",
+        "expired",
+        "manual_expiry",
+    } or any(
+        p["before"] != p["after"] or p["after"]["counts"]["projects"]
+        for p in (*changes.values(), *faults.values())
+    ):
+        raise RuntimeError("A rejected T30 approval changed the runtime")
+    if set(races) != {"save", "double", "lost"} or any(
+        r["successes"] != (2 if name == "lost" else 1) or r["after"]["counts"]["projects"] != r["applied"]
+        for name, r in races.items()
+    ):
+        raise RuntimeError("T30 approval conflict or idempotency mismatch")
+    if (
+        len(sequences) != 1
+        or sequences[0]["events"][-1] != [sequences[0]["cursor"], "application.changed"]
+        or sequences[0]["proposal"]["digest"] != sequences[0]["receipt"]["digest"]
+        or {p["operation"] for p in commits if "operation" in p} != {"stats", "text_stats", "checklist"}
+    ):
+        raise RuntimeError("Missing T30 decision, receipt or worker proof")
 
 
 def validate_recovery(path):

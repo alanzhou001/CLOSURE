@@ -3,11 +3,13 @@ import type { ArtifactImport, Command, Error as Failure, Event as Change, Eviden
 import * as guard from 'virtual:closure-guards'
 
 export class RequestError extends Error {
+  readonly issues: Issue[]
   readonly status: number
   readonly trace?: string
   readonly code?: string
   constructor(message: string, status = 0, data?: Failure) {
     super(message)
+    this.issues=data?.issues??[]
     this.status = status
     this.trace = data?.trace_id
     this.code = data?.code
@@ -25,7 +27,7 @@ const failure = (status: number, data: unknown) => {
 }
 
 export const refPath: Partial<Record<Change['subject']['kind'], Resource['kind']>> = {
-  model_account:'model_accounts', conversation:'conversations', connection:'connections', turn:'turns', identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
+  intake:'intakes',proposal:'proposals',application:'applications',model_account:'model_accounts', conversation:'conversations', connection:'connections', turn:'turns', identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
   task:'tasks', run:'runs', decision:'decisions', review:'reviews', artifact:'artifacts',
   knowledge_item:'knowledge', knowledge_version:'knowledge_versions', message:'messages',
   approval:'approvals', effect:'effects', reconciliation:'reconciliations', budget:'budgets',
@@ -111,6 +113,20 @@ export class Api {
       throw new RequestError('此身份无法读取该会话。')
     return value
   }
+  async intake(id:string,proposal?:string,signal?:AbortSignal){
+    const path=operations.getIntake.path.replace('{intake_id}',id)+(proposal?'?proposal_id='+encodeURIComponent(proposal):'')
+    const value:unknown=await (await this.request(path,{signal})).json()
+    if(!guard.IntakeDetail(value)||value.intake_id!==id||(proposal&&value.review?.id!==proposal))
+      throw new RequestError('无法核对委托和方案版本。')
+    return value
+  }
+  async quote(id:string,connection:string){
+    const path=operations.getPlanningQuote.path.replace('{intake_id}',id).replace('{connection_id}',connection)
+    const value:unknown=await (await this.request(path)).json()
+    if(!guard.PlanningQuote(value)||value.intake_id!==id||value.connection_id!==connection)
+      throw new RequestError('无法核对拟案接收范围。')
+    return value
+  }
   async models() {
     const result:unknown=await (await this.request(operations.getModelDirectory.path)).json()
     if(!guard.ModelDirectory(result))throw new RequestError('无法核对模型目录。')
@@ -185,22 +201,23 @@ export class Api {
     connected()
     yield* decodeEvents(response.body)
   }
-  validate(command: Command) {
-    if (!guard.Command(command)) {
-      const item = guard.Command.errors?.[0]
+  private async validate(command: Command) {
+    const { Command: validate } = await import('virtual:closure-actions')
+    if (!validate(command)) {
+      const item = validate.errors?.[0]
       throw new RequestError(`字段不符合契约 · ${item?.instancePath} ${item?.message}`, 422)
     }
     if (!this.csrf) throw new RequestError('请重新配对。', 401)
   }
   async preview(command: Command) {
-    this.validate(command)
+    await this.validate(command)
     const data: unknown = await (await this.request(operations.previewCommand.path, { body: command, token: this.csrf })).json()
     if (!guard.Preview(data)) throw new RequestError('预览响应格式异常。')
     if (!data.valid) throw new RequestError(issues(data.issues) || '变更未通过校验。', 422)
     return data
   }
   async submit(command: Command, key = crypto.randomUUID()) {
-    this.validate(command)
+    await this.validate(command)
     const data: unknown = await (await this.request(operations.submitCommand.path, { body: command, token: this.csrf, key })).json()
     if (!guard.CommandResult(data)) throw new RequestError('回执不完整。请先刷新核对结果。')
     return data

@@ -208,3 +208,43 @@ def test_t26_money_bound_concurrent_claim_and_edit_without_reset(kernel, tmp_pat
     assert k.atomic(access.catalog, a)["committed_micro_usd"] == 5000
     assert k.row("connections", win)["data"]["verified"]
     assert len(k.rows("connections")) == 2
+
+
+def test_t26_invalid_local_input_preserves_session_and_creates_no_key(kernel, tmp_path):
+    k = kernel
+    k.settings.m4 = True
+    k.settings.models = access.Vault(tmp_path.resolve() / "keys", prompt=lambda p: "short")
+    with pair(k) as client:
+        client.headers["X-CSRF-Token"] = client.get("session/csrf").json()["csrf_token"]
+        result = client.post(
+            "models/native", json={"provider": "deepseek"}, headers={"Idempotency-Key": uid()}
+        )
+        assert result.status_code == 422 and "short" not in result.text
+        assert client.get("models").json()["keys"] == []
+        assert client.get("snapshot").status_code == 200
+    assert not list(k.settings.models.root.iterdir()) and not k.rows("turns")
+
+
+def test_t26_linked_key_prepared_without_consent_has_no_paid_access(kernel, tmp_path):
+    k = kernel
+    k.settings.m4 = True
+    vault = access.Vault(tmp_path.resolve() / "keys")
+    k.settings.models = vault
+    secret = tmp_path / "existing.env"
+    secret.write_text("DEEPSEEK_API_KEY=private-fixture-synthetic-preconfigured\n")
+    secret.chmod(0o600)
+    manifest = vault.root / "linked.json"
+    manifest.write_text(json.dumps({"deepseek.local": str(secret.resolve())}))
+    manifest.chmod(0o600)
+    a = k.authenticate(k.pair(k.pairing()))
+    catalog = k.atomic(access.catalog, a)
+    assert catalog["keys"] == [dict(credential_ref="deepseek.local", provider="deepseek")]
+    assert catalog["calls"] == catalog["committed_micro_usd"] == 0
+    assert str(secret) not in str(catalog) and "private-fixture" not in str(catalog)
+    with pytest.raises(DomainError) as denied:
+        k.atomic(access.account, a)
+    assert denied.value.code == "FEATURE_DISABLED"
+    assert not k.rows("connections") and not k.rows("model_accounts") and not k.rows("turns")
+    assert not vault.journal.exists()
+    manifest.chmod(0o644)
+    assert k.atomic(access.catalog, a)["keys"] == []

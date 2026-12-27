@@ -124,7 +124,7 @@ def check_examples(schema, samples, commands, kinds):
 
 
 def check_state_edges(defs, edges):
-    names = {'AgentState','TaskState','RunState','ScopeState','ApprovalState','ReviewState','AttemptState','TurnState'}
+    names = {'AgentState','TaskState','RunState','ScopeState','ApprovalState','ReviewState','AttemptState','TurnState','IntakeState','ProposalState'}
     require(edges.keys() == names, 'state machine coverage')
     for name, graph in edges.items():
         require(set(defs[name]['enum']) == graph.keys(), name)
@@ -157,6 +157,15 @@ def read_tables(doc, pattern):
 M4_COMMANDS = {
     "account.configure": "T26",
     "connection.configure": "T26",
+    "intake.open": "T28",
+    "proposal.create": "T28",
+    "intake.save": "T28",
+    "proposal.submit": "T28",
+    "intake.plan": "T29",
+    "intake.cancel": "T29",
+    "proposal.return": "T30",
+    "proposal.expire": "T30",
+    "proposal.approve_apply": "T30",
 
     "identity.create": "T25", "identity.revise": "T25", "space.contact": "T25",
     "conversation.open": "T27", "conversation.draft": "T27", "conversation.handoff": "T27",
@@ -164,8 +173,8 @@ M4_COMMANDS = {
     "connection.register": "T26", "connection.probe": "T26", "connection.revoke": "T26", "identity.route": "T26",
     "participation.bind": "T25", "participation.revoke": "T25",
 }
-M4_VIEWS = {'model_accounts', "identities", "participations", "connections", "turns", "conversations"}
-M4_READS = {'getModelDirectory', 'addNativeCredential', "getIdentityMaterials", "getDialogueGateway", "getConversation"}
+M4_VIEWS = {'model_accounts', 'intakes', 'proposals', 'applications', "identities", "participations", "connections", "turns", "conversations"}
+M4_READS = {'getModelDirectory', 'addNativeCredential', 'getIntake', 'getPlanningQuote', "getIdentityMaterials", "getDialogueGateway", "getConversation"}
 
 
 def check_contracts(root, docs):
@@ -175,10 +184,10 @@ def check_contracts(root, docs):
     m4 = load(root/'contracts/m4-tasks.json')
     require(m4['version']==api['info']['version'] and m4['baseline']=='de34251403f11db611ef531903ebae890d6f85cc',
             'M4 baseline')
-    require(list(m4['work'])==[f'M4-0{i}' for i in range(4)], 'M4 scope')
+    require(list(m4['work'])==[f'M4-0{i}' for i in range(7)], 'M4 scope')
     for i, row in enumerate(m4['work'].values()):
-        require(row['after']==[[],['M4-00'],['M4-00'],['M4-01','M4-02']][i] and
-                row['gate']==f'T{24+i}' and row['online']==(i>=2), 'M4 prerequisites or gate')
+        require(row['after']==[[],['M4-00'],['M4-00'],['M4-01','M4-02'],['M4-01'],['M4-03','M4-04'],['M4-05']][i] and
+                row['gate']==f'T{24+i}' and row['online']==(i in (2,3,5)), 'M4 prerequisites or gate')
         for p in row['offline']:
             require((root/p).is_file() and row['gate'] in (root/p).read_text(), 'missing gate '+p)
     require(all((root/p).is_file() for p in m4['live_evidence']), 'missing M4 live driver')
@@ -322,7 +331,7 @@ def main():
     check_contracts(ROOT,(ROOT/'docs/04-Interfaces.md').read_text(encoding='utf8'))
     from check_handoffs import check_handoffs
     print('PASS',check_handoffs(ROOT))
-    print('LIMIT Static checks only. T01-T27 application and provider tests are separate.')
+    print('LIMIT Static checks only. T01-T30 application and provider tests are separate.')
 
 
 if __name__=='__main__':

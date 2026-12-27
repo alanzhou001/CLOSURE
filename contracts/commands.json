@@ -762,6 +762,141 @@
       ],
       "live_guard": false,
       "version_rule": "upsert"
+    },
+    "intake.open": {
+      "target": "新委托",
+      "cas": "空",
+      "tests": [
+        "T28"
+      ],
+      "payload": "IntakeOpen",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "proposal.create": {
+      "target": "新委托与首版",
+      "cas": "空",
+      "tests": [
+        "T28"
+      ],
+      "payload": "ProposalCreate",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "intake.save": {
+      "target": "委托草稿",
+      "cas": "委托版本",
+      "tests": [
+        "T28"
+      ],
+      "payload": "IntakeSave",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "proposal.submit": {
+      "target": "送审版本",
+      "cas": "委托版本、上一版摘要",
+      "tests": [
+        "T28"
+      ],
+      "payload": "ProposalSubmit",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "intake.plan": {
+      "target": "规划请求",
+      "cas": "委托版本、发送范围摘要",
+      "tests": [
+        "T29"
+      ],
+      "payload": "IntakePlan",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": true,
+      "version_rule": "update"
+    },
+    "intake.cancel": {
+      "target": "规划请求",
+      "cas": "轮次版本",
+      "tests": [
+        "T29"
+      ],
+      "payload": "IntakeCancel",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "proposal.return": {
+      "target": "退回意见",
+      "cas": "方案、委托与摘要",
+      "tests": [
+        "T30"
+      ],
+      "payload": "ProposalReturn",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "proposal.expire": {
+      "target": "方案过期",
+      "cas": "方案、委托与摘要",
+      "tests": [
+        "T30"
+      ],
+      "payload": "ProposalExpire",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "proposal.approve_apply": {
+      "target": "建项回执",
+      "cas": "方案、委托与图基线",
+      "tests": [
+        "T30"
+      ],
+      "payload": "ProposalApprove",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
     }
   }
 }

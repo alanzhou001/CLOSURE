@@ -4,6 +4,7 @@ import type { View } from './contract.generated'
 import { explain } from './api'
 import { ActionForm, Button, Entry, Field, Info, Pill, Section, str, useApp } from './ui'
 import { short } from './model'
+import { Launch } from './Intakes'
 import { Talk } from './Chat'
 import { Routes } from './Connections'
 import './directory.css'
@@ -64,6 +65,7 @@ export function SpaceContact({space}:{space:View<'spaces'>}){
         </Field>
       </ActionForm>)}>指定接收人</Button>
       <Talk spaceId={space.id} person={current} disabled={!active}/>
+      {active&&<Launch text="在此空间拟案" initial={{space:space.id}}/>}
     </div>
     {!current&&<small>指定接收人后可直接交办，也可以手工创建目标。</small>}
   </div>
@@ -103,6 +105,7 @@ export function PersonDetail({person}:{person:Person}){
     <Info rows={[[ '身份类型',person.data.coordinator?'总协调者':'指定成员' ],['职责',person.data.role]]}/>
     <div className="actions">
       <Talk person={person}/>
+      <Launch text="交由此人拟案" initial={{person:person.id}}/>
       <Button onClick={()=>open('编辑身份',<EditPerson person={person}/>)}><Pencil/>编辑身份</Button>
     </div>
     <Routes person={person}/>

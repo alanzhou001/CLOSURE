@@ -25,9 +25,11 @@ function Portrait({id}:{id:string}){
   </svg>
 }
 
-function layout(model:Model,projects:Row[]){
+function layout(model:Model,projects:Row[],expanded:boolean){
   const people=model.all('identities'),chief=people.find(p=>p.data.coordinator)
   const spaces=model.all('spaces')
+  const delegated=new Set(model.all('intakes').filter(i=>i.data.state==='applied'&&i.data.identity_id===chief?.id)
+    .map(i=>i.data.project_id))
   const bySpace=new Map<string,Row[]>()
   for(const p of projects){
     const id=model.find('missions',p.data.mission_id)?.data.space_id??''
@@ -55,7 +57,7 @@ function layout(model:Model,projects:Row[]){
   const col=(name:string)=>cols.length===5?[76,248,481,708,905][cols.indexOf(name)]:1000*(cols.indexOf(name)+.5)/cols.length
   const spaceHeight=(g:typeof groups[number])=>g.rows.reduce((n,r)=>n+r.size,0)
   const sum=groups.reduce((n,g)=>n+spaceHeight(g),0)
-  const height=Math.max(388,sum)
+  const height=Math.max(expanded?620:388,sum)
   const scale=height/sum
   const nodes:{item:Resource,at:Point,project?:Row,caption:string,person?:Person}[]=[]
   const edges:{a:Point,b:Point,color:string,dash:boolean,project?:Row}[]=[]
@@ -70,7 +72,7 @@ function layout(model:Model,projects:Row[]){
       const person=model.find('identities',space.data.contact_id)
       const caption=space.data.name+(person?' · '+model.name('identities',person.id):'')
       nodes.push({item:space,at:anchor,caption,person})
-      if(chief&&chief.id===space.data.contact_id)edge(center,anchor,hue(space.id))
+      if(chief&&(chief.id===space.data.contact_id||group.rows.some(({p})=>delegated.has(p.id))))edge(center,anchor,hue(space.id))
     }
     for(const {p,agents,marks,size} of group.rows){
       const project={x:col('项目'),y:top+size*scale/2}
@@ -100,9 +102,9 @@ function layout(model:Model,projects:Row[]){
   return {height,cols,col,nodes,edges}
 }
 
-function Network({projects}:{projects:Row[]}){
+function Network({projects,expanded}:{projects:Row[],expanded:boolean}){
   const {model,focus,inspect}=useApp()
-  const {height,cols,col,nodes,edges}=layout(model,projects)
+  const {height,cols,col,nodes,edges}=layout(model,projects,expanded)
   const [active,setActive]=useState<string>()
   const pick=(item:Resource)=>{
     if(item.kind==='projects')focus(item.id)
@@ -197,8 +199,8 @@ export function Collaboration({actions}:{actions?:ReactNode}){
           <Button tone="icon" aria-label={expanded?'还原画布':'展开画布'} onClick={()=>setExpanded(!expanded)}>{expanded?<Minimize2/>:<Maximize2/>}</Button>
         </div>
       </header>
-      {projects.length?<Network projects={projects}/>:<FirstContacts/>}
-      {!!projects.length&&<div className="net-key"><small>实线 · 空间接收、项目归属与执行成员</small><small>虚线 · 知识归属或规格技能</small></div>}
+      {projects.length?<Network projects={projects} expanded={expanded}/>:<FirstContacts/>}
+      {!!projects.length&&<div className="net-key"><small>实线 · 接收委托、空间归属与执行成员</small><small>虚线 · 知识归属或规格技能</small></div>}
     </section>
     <Monitor projects={projects}/>
   </div>

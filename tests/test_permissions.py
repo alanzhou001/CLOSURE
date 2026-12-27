@@ -81,7 +81,7 @@ def narrow(kernel, w):
 
 
 def test_t03_every_command_has_a_positive_and_negative_wire_case():
-    assert len(MATRIX) == 48
+    assert len(MATRIX) == 57
     assert set(MATRIX) == {name.split("/", 1)[1] for name in EXAMPLES if name.startswith("accept/")}
     assert set(MATRIX) == {name.split("/", 1)[1] for name in EXAMPLES if name.startswith("reject/")}
     assert set(MATRIX) - set(OWNER_M1) == {
@@ -105,6 +105,15 @@ def test_t03_every_command_has_a_positive_and_negative_wire_case():
         "identity.route",
         "account.configure",
         "connection.configure",
+        "intake.open",
+        "proposal.create",
+        "intake.save",
+        "proposal.submit",
+        "intake.plan",
+        "intake.cancel",
+        "proposal.return",
+        "proposal.expire",
+        "proposal.approve_apply",
 
     }
     assert set(RUN_M1) == {

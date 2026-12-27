@@ -10,11 +10,12 @@ import { readFileSync } from 'node:fs'
 // in production. The schema is local and must never be supplied by a client.
 function checks(): Plugin {
   const name = 'virtual:closure-guards'
+  const actions = 'virtual:closure-actions'
   return {
     name,
-    resolveId: id => id === name ? '\0' + name : undefined,
+    resolveId: id => id === name || id === actions ? '\0' + id : undefined,
     async load(id) {
-      if (id !== '\0' + name) return
+      if (id !== '\0' + name && id !== '\0' + actions) return
       const file = new URL('../contracts/domain.schema.json', import.meta.url)
       const schema = JSON.parse(readFileSync(file, 'utf8'))
       const ajv = new Ajv2020({
@@ -22,11 +23,11 @@ function checks(): Plugin {
         inlineRefs: false, code: { source: true, esm: true },
       })
       addFormats(ajv, { mode: 'full' })
-      // Unique literal tags let us avoid running all 32 unselected branches.
+      // Select a single branch for tagged unions. Commands load only when writing or previewing.
       Object.assign(schema.$defs.Resource, { type: 'object', discriminator: { propertyName: 'kind' } })
       Object.assign(schema.$defs.Command, { type: 'object', discriminator: { propertyName: 'type' } })
       ajv.addSchema(schema)
-      const names = ['ModelDirectory', 'KeyHandle', 'Command', 'Resource', 'SnapshotView', 'Event', 'Csrf', 'IdentityMaterials', 'DialogueGateway', 'ConversationHistory', 'Preview', 'CommandResult', 'Error', 'ArtifactRef']
+      const names = id === '\0' + actions ? ['Command'] : ['ModelDirectory', 'KeyHandle', 'IntakeDetail', 'PlanningQuote', 'Resource', 'SnapshotView', 'Event', 'Csrf', 'IdentityMaterials', 'DialogueGateway', 'ConversationHistory', 'Preview', 'CommandResult', 'Error', 'ArtifactRef']
       const exported = Object.fromEntries(names.map(k => [k, schema.$id + '#/$defs/' + k]))
       const contents = standalone(ajv, exported)
       const result = await build({
@@ -48,6 +49,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('virtual:closure-guards')) return 'contract-guards'
+          if (id.includes('virtual:closure-actions')) return 'command-guards'
           if (id.includes('@xyflow')) return 'graph'
         },
       },

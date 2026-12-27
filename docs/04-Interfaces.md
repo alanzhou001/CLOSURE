@@ -12,7 +12,7 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 
 ## 2　完整命令表
 
-`Command = { type, expected_version, payload }`。总共 48 条。M4 命令仅在独立对话工作台开放，带星号的 M4 命令还要经过本地出域策略。星号表示 M1 只允许模拟账户、能力或动作，真实分支最早 M2。无星号的 M1 分支同样受系统阶段和资源模式限制，不能通过配置、授权、嵌套引用或模型覆盖间接调用 live。M3 之前不得创建或读写计划与触发实例。表内 T 编号列示相关回归场景，首次签收以 [05](05-Implementation-Plan.md) 为准。
+`Command = { type, expected_version, payload }`。总共 57 条。M4 命令仅在独立对话工作台开放，带星号的 M4 命令还要经过本地出域策略。星号表示 M1 只允许模拟账户、能力或动作，真实分支最早 M2。无星号的 M1 分支同样受系统阶段和资源模式限制，不能通过配置、授权、嵌套引用或模型覆盖间接调用 live。M3 之前不得创建或读写计划与触发实例。表内 T 编号列示相关回归场景，首次签收以 [05](05-Implementation-Plan.md) 为准。
 
 | 命令 | 载荷定义 | 主体 | 最早阶段 | 主资源 | 版本和附加检查 | 相关测试 |
 |---|---|---|---|---|---|---|
@@ -64,6 +64,15 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | conversation.handoff | ConversationHandoff | O | M4 | 转为委托草稿 | 会话版本和本会话已完成轮次 | T27 |
 | account.configure | ModelAllowance | O | M4 | 共享模型额度 | 首次为空，之后为账户版本 | T26 |
 | connection.configure | ConnectionConfigure | O | M4 | 管理模型连接 | 首次为空，之后为连接版本 | T26 |
+| intake.open | IntakeOpen | O | M4 | 新委托 | 空 | T28 |
+| proposal.create | ProposalCreate | O | M4 | 新委托与首版 | 空 | T28 |
+| intake.save | IntakeSave | O | M4 | 委托草稿 | 委托版本 | T28 |
+| proposal.submit | ProposalSubmit | O | M4 | 送审版本 | 委托版本、上一版摘要 | T28 |
+| intake.plan | IntakePlan | O | M4 * | 规划请求 | 委托版本、发送范围摘要 | T29 |
+| intake.cancel | IntakeCancel | O | M4 | 规划请求 | 轮次版本 | T29 |
+| proposal.return | ProposalReturn | O | M4 | 退回意见 | 方案、委托与摘要 | T30 |
+| proposal.expire | ProposalExpire | O | M4 | 方案过期 | 方案、委托与摘要 | T30 |
+| proposal.approve_apply | ProposalApprove | O | M4 | 建项回执 | 方案、委托与图基线 | T30 |
 
 - 创建主资源版本为 null，仍锁父级并重验。新建配置通过空 ID 区分，更新版本必填。仅紧急停止允许空版本，恢复必须带当前控制版本。额外验收条件由后端强制，Schema 扩展只描述规则。
 - `knowledge.propose` 首次为空版本、空 item_id、基线 0。更新检查条目 version 与 accepted_revision。审查的 version_id 指提议版本，外层版本指条目。批准、预算、派生和任务命令不能越过当前策略上限。
@@ -106,6 +115,8 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | GET | /identities/{identity_id}/conversations/{conversation_id} | getConversation | O | — | ConversationHistory |
 | GET | /models | getModelDirectory | O | — | ModelDirectory |
 | POST | /models/native | addNativeCredential | O | KeyPrompt | KeyHandle |
+| GET | /intakes/{intake_id} | getIntake | O | — | IntakeDetail |
+| GET | /intakes/{intake_id}/quote/{connection_id} | getPlanningQuote | O | — | PlanningQuote |
 
 M4 新增的只读视图仅接受所有者会话，其余表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.3.0 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
 

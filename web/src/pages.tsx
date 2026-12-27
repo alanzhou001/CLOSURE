@@ -7,6 +7,7 @@ import { Diagram, GraphEditor, TeamDiagram, linksOf, detailedVertex } from './gr
 import { ImportFile } from './evidence'
 import { RecentChats } from './Chat'
 import { Connections } from './Connections'
+import { Launch, IntakeBoard } from './Intakes'
 import { Collaboration } from './Collaboration'
 import { Directory } from './Directory'
 import { Setup } from './setup'
@@ -128,7 +129,7 @@ export function Home(){
   const m2=['M2','M3'].includes(model.control?.data.phase??'')
   const launch=()=>open(m2?'配置本地模拟复现':'配置科研复现',<Setup/>)
   return <>
-    {model.control?.data.m4&&<Collaboration actions={<Button onClick={()=>go('设置')}>模型连接<ChevronRight/></Button>}/>}
+    {model.control?.data.m4&&<><Collaboration actions={<><Launch primary/><Button onClick={()=>go('设置')}>模型连接<ChevronRight/></Button></>}/><IntakeBoard/></>}
     <Heading name="工作概览" note={project?.data.name??'你的本地工作区'}>
       {m2&&!model.control?.data.m4&&<Button onClick={()=>go('设置')}>接入与试点<ChevronRight/></Button>}
       {project&&<Button onClick={launch}><FlaskConical/>{m2?'本地模拟复现':'科研复现'}</Button>}<NewSpace/><NewMission/>
@@ -195,7 +196,7 @@ export function Spaces() {
     }
   }
   return <>
-    <Heading name="空间" note={project?.data.name}><NewSpace/><NewMission/>{project&&<EditGraph/>}</Heading>
+    <Heading name="空间" note={project?.data.name}>{model.control?.data.m4&&<Launch initial={{space:mission?.data.space_id}}/>}<NewSpace/><NewMission/>{project&&<EditGraph/>}</Heading>
     {project&&<Section title={team?'团队与协作':`任务依赖 · r${project.data.graph_revision}`}
       action={<Tabs tabs={['任务图','团队图']} active={tab} onChange={setTab}/>}>
       {team?<TeamDiagram/>:<Diagram items={current.map(t=>detailedVertex(t,model))} links={links} select={id=>inspect(model.find('tasks',id))}/>}

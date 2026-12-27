@@ -23,6 +23,12 @@ async def respond(req):
     assert "tools" not in body
     messages = body["messages"]
     text = messages[-1]["content"]
+    from closure.planner_gateway import PROMPT
+    if messages[0]["content"] == PROMPT:
+        from tests.test_m4_planning import plan_answer
+
+        answer=json.dumps(plan_answer(json.loads(text)),ensure_ascii=False)
+        return httpx.Response(200,content=data(frames(answer,model=body["model"])))
     if text == "Stream this slowly":
         return httpx.Response(200, stream=SlowStream())
     if text.startswith("Turn 3."):

@@ -46,8 +46,8 @@ def run(args):
         env.pop("CLOSURE_M4_POLICY", None)
         env.pop("CLOSURE_M4_DEEPSEEK_FILE", None)
         mock_chat = any(Path(a).name in {"connections.spec.ts", "dialogue.spec.ts"} for a in args)
-        managed = any(Path(a).name == "models.spec.ts" for a in args)
-        if managed or mock_chat or any(Path(a).name == "m4.spec.ts" for a in args):
+        managed = any(Path(a).name in {"models.spec.ts","planning.spec.ts"} for a in args)
+        if managed or mock_chat or any(Path(a).name in {"m4.spec.ts","intakes.spec.ts","apply.spec.ts"} for a in args):
             env.update(CLOSURE_M4="1", CLOSURE_M3="1")
         if any(Path(a).name == "m3.spec.ts" for a in args):
             env["CLOSURE_M3"] = "1"
@@ -134,8 +134,11 @@ if __name__ == "__main__":
             "connections.spec.ts": "T26",
             "models.spec.ts": "T26",
             "dialogue.spec.ts": "T27",
+            "intakes.spec.ts": "T28",
+            "planning.spec.ts": "T29",
+            "apply.spec.ts": "T30",
         }.get(Path(spec).name, "T14")
-        if grep in {"T14", "T16", "T20", "T25", "T26", "T27"} and phase != grep:
+        if grep in {"T14", "T16", "T20", "T25", "T26", "T27", "T28", "T29", "T30"} and phase != grep:
             continue
         targets.append([spec, *rest, *([] if grep is not None else ["--grep", phase])])
     if not targets:

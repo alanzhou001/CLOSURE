@@ -1,0 +1,44 @@
+
+.intake-editor,.planner-fields,.plan-pane,.intake-input,.plan-task,.plan-callout,.revision{display:grid;grid-template-columns:minmax(0,1fr);gap:15px;min-width:0}
+.intake-editor{container:editor / inline-size;gap:18px}
+.intake-editor .modal-actions>.notice{flex-basis:100%;max-height:120px;overflow:auto}
+.intake-editor :is(legend,fieldset){border:0;margin:0;padding:0}
+.intake-editor fieldset:disabled{opacity:.7}
+.plan-status,.plan-routes,.plan-options,.criterion-line,.candidate{display:flex;align-items:center;gap:8px}
+.plan-routes{padding:4px;border-radius:10px;gap:2px;background:var(--base);width:max-content;max-width:100%;flex-wrap:wrap}
+.plan-routes button{padding:7px 12px;font-size:13px;border-radius:7px;color:var(--muted)}
+.plan-routes button[aria-pressed=true]{color:var(--accent);background:var(--tint)}
+.plan-routes button:hover:enabled{color:var(--ink)}
+.plan-status,.plan-options{flex-wrap:wrap}
+.intake-input,.plan-task,.revision,.plan-callout{background:var(--base);border:1px solid #2d3340;border-radius:11px;padding:14px;gap:10px}
+.plan-callout{background:color-mix(in srgb,var(--accent) 6%,var(--panel));border-color:#30534b}
+.plan-callout b{color:var(--accent)}
+.plan-callout p,.plan-pane p{font-size:13px;line-height:1.7}
+.plan-task code,.criterion-line code,.plan-options code{padding:4px 8px;color:var(--brand);background:#19312e;border-radius:6px}
+.plan-options .check{min-height:29px;border:1px solid var(--line);border-radius:7px;padding-inline:7px}
+.criterion-line b{font-size:13px}
+.plan-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;background:var(--base);border-radius:10px;padding:16px}
+.plan-facts div{display:grid;gap:2px}
+.plan-details{border-top:1px solid var(--line);padding-top:10px}
+.plan-details .candidate,.plan-details .revision{margin-top:6px}
+.plan-task .btn.icon{color:var(--muted)}
+.plan-message{margin-top:6px;white-space:pre-wrap;max-height:190px;word-break:break-word}
+.intake-board .entry .pill.review,.intake-board .entry .pill.clarifying{color:#f0bc7e;background:#3d3020}
+.intake-board .entry .pill.applied{color:var(--accent);background:var(--tint)}
+.intake-board .entry-body{flex:1}
+.intake-editor .plan-pane h3{margin-top:3px}
+@container editor (max-width:560px){
+  .intake-editor .fields,.plan-facts{grid-template-columns:minmax(0,1fr)}
+  .intake-editor .modal-actions{padding:10px 14px;gap:7px;position:static}
+  .intake-editor .modal-actions .btn,.plan-routes button{font-size:12px;padding:7px 9px}
+  .candidate{flex-wrap:wrap}
+  .candidate small{flex-basis:100%}
+  .plan-task,.intake-input,.plan-callout,.plan-facts{padding:11px}
+}
+.criterion-line code{flex:0 0 auto;max-width:38%;overflow-wrap:anywhere}
+.plan-diff{display:grid;grid-template-columns:minmax(85px,1fr) repeat(2,minmax(0,1.65fr));gap:16px;padding:10px 0;align-items:start;border-bottom:1px solid var(--line);font-size:13px;overflow-wrap:anywhere}
+.plan-diff del{color:var(--muted);text-decoration-color:var(--muted)}
+.plan-diff ins{color:var(--accent);text-decoration:none}
+@container editor (max-width:560px){
+  .plan-diff{grid-template-columns:minmax(0,1fr);gap:4px}
+}

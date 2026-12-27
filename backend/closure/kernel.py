@@ -67,7 +67,9 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if name in ("account.configure", "connection.configure"):
+    if group in ("intake", "proposal"):
+        from . import intakes as module
+    elif name in ("account.configure", "connection.configure"):
         from . import model_access as module
     elif group in ("conversation", "turn"):
         from . import conversations as module
@@ -165,6 +167,8 @@ def authorize(tx, name, p):
                 "connection.revoke",
                 "account.configure",
                 "turn.cancel",
+                "intake.cancel",
+                "proposal.expire",
                 "participation.revoke",
                 "worker.revoke",
                 "approval.revoke",
@@ -179,6 +183,28 @@ def authorize(tx, name, p):
 
 class _Preview(Exception):
     pass
+
+
+def issue_worker(tx, w, *, gateway):
+    """Redeem a verified bootstrap or bind the controller's approved local worker."""
+    require(tx.actor["role"] == "K" and not (gateway and w["meta"].get("commission")), "SCOPE_DENIED")
+    worker_id = w["id"]
+    expires = parse(w["data"]["expires_at"])
+    require(
+        w["data"]["enabled"] and expires > tx.now and not w["meta"].get("bound"),
+        "INVALID_CREDENTIAL",
+    )
+    w["data"]["trust_class"] = "gateway" if gateway else "business"
+    w["meta"]["bound"] = True
+    tx.touch(w)
+    token = tx.issue(
+        "W",
+        worker_id,
+        expires,
+        worker_id=worker_id,
+        credential_epoch=w["meta"]["credential_epoch"],
+    )
+    return dict(worker_token=token, expires_at=stamp(expires))
 
 
 class Kernel:
@@ -312,24 +338,7 @@ class Kernel:
                     csrf_seed=secrets.token_urlsafe(28),
                 )
             w = tx.get("workers", worker_id)
-            expires = parse(w["data"]["expires_at"])
-            require(
-                w["data"]["enabled"] and expires > tx.now and not w["meta"].get("bound"),
-                "INVALID_CREDENTIAL",
-            )
-            w["data"]["trust_class"] = (
-                "gateway" if w["meta"].pop("pending_gateway", False) else "business"
-            )
-            w["meta"]["bound"] = True
-            tx.touch(w)
-            token = tx.issue(
-                "W",
-                worker_id,
-                expires,
-                worker_id=worker_id,
-                credential_epoch=w["meta"]["credential_epoch"],
-            )
-            return dict(worker_token=token, expires_at=stamp(expires))
+            return issue_worker(tx, w, gateway=w["meta"].pop("pending_gateway", False))
 
         return self.atomic(redeem)
 

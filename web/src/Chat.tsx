@@ -6,6 +6,7 @@ import {explain,RequestError} from './api'
 import {date,label,short} from './model'
 import {ActionForm,Button,Entry,ErrorNotice,Field,Info,Section,number,useApp,type AppContext} from './ui'
 import {allowance, price, Receipt, useGateway} from './Connections'
+import {Launch} from './Intakes'
 import './chat.css'
 
 type Thread=View<'conversations'>
@@ -95,7 +96,7 @@ function FileCard({file,remove}:{file:Attachment,remove?:()=>void}){
   </div>
 }
 
-async function attachment(file:File):Promise<Attachment>{
+export async function attachment(file:File):Promise<Attachment>{
   if(file.size>2048||file.size===0||!/[.](txt|md|csv)$/i.test(file.name)||file.name.length>100)
     throw Error('请选择 1 至 2,048 字节的 TXT、Markdown 或 CSV 文件。')
   const data=await file.arrayBuffer()
@@ -267,6 +268,8 @@ function Conversation({id,personId}:{id:string,personId:string}){
     </div>:<>
       {!!history?.handoff&&<details><summary>委托草稿 · 仅本地</summary>
         <Info rows={[[ '来源轮次',history.items.find(i=>i.turn_id===history.handoff?.source_turn_id)?.sequence],['意图',history.handoff.intent],['保存时间',date(history.handoff.prepared_at)]]}/>
+        <Launch text="继续编排委托" initial={{person:person.id,space:thread.data.space_id??undefined,goal:history.handoff.intent,
+          source:{conversation_id:id,source_turn_id:history.handoff.source_turn_id,identity_id:person.id,prepared_at:history.handoff.prepared_at}}}/>
       </details>}
       {intent!==undefined&&source?<div className="stack">
         <Field name="委托意图" hint={'关联第 '+source.sequence+' 轮。只保存草稿，既不发给模型，也不创建或执行项目。'}>

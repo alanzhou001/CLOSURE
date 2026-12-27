@@ -93,6 +93,7 @@ class Tx:
         self._touched = set()
         self._new = set()
         self._guards = []
+        self.pending_inputs = {}
         self._events = []
         self.id_map = {}
         self.trace_id = uid()

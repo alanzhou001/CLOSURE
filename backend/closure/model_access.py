@@ -150,7 +150,7 @@ class Vault:
                     value = outcome.stdout.decode("utf-8").strip()
                 require(
                     isinstance(value, str) and re.fullmatch(r"[A-Za-z0-9_-]{20,350}", value),
-                    "INVALID_CREDENTIAL",
+                    "INVALID_INPUT",
                     "密钥格式无效，未保存。",
                 )
                 recheck()

@@ -47,6 +47,9 @@ def pytest_runtest_logreport(report):
         result=report.outcome, seconds=round(report.duration, 5)
     )
     records[report.nodeid]["end"] = time.time()
+    for key, value in report.user_properties:
+        if key in ("commission", "upgrade"):
+            records[report.nodeid][key] = value
 
 
 @pytest.fixture(autouse=True)
@@ -120,6 +123,19 @@ def pytest_sessionfinish(session, exitstatus):
         if "test_t04_07" in name:
             keys.append("07")
         for k in set(keys or ["01"]):
+            if k in ("28", "29", "30"):
+                source = Path(name.split("::", 1)[0])
+                r.update(
+                    item=f"M4-{int(k) - 24:02d}",
+                    gate="T" + k,
+                    environment="run.json",
+                    scope="offline; synthetic fixtures; no provider",
+                    input_sha256=hashlib.sha256(source.read_bytes() + name.encode()).hexdigest(),
+                    reproduce=["python", "-m", "pytest", "-v", name],
+                    expected="all recorded assertions pass",
+                    evidence="assertions.json",
+                    actual=r["status"],
+                )
             index.setdefault("T" + k, []).append(r)
         for query, k in [
             ("old_run_write", "old_run_write"),

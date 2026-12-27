@@ -7397,5 +7397,816 @@
       "connections": []
     },
     "valid": true
+  },
+  {
+    "name": "type/IntakeState",
+    "definition": "IntakeState",
+    "data": "draft",
+    "valid": true
+  },
+  {
+    "name": "type/ProposalState",
+    "definition": "ProposalState",
+    "data": "pending",
+    "valid": true
+  },
+  {
+    "name": "type/IntakeDraft",
+    "definition": "IntakeDraft",
+    "data": {
+      "goal": "",
+      "project_name": "",
+      "space_id": null,
+      "space_name": "",
+      "receiver": "manual",
+      "identity_id": null,
+      "material": null,
+      "reference": null,
+      "valid_until": null,
+      "criteria": [],
+      "tasks": [],
+      "limit": 4,
+      "clarification": ""
+    },
+    "valid": true
+  },
+  {
+    "name": "projection/intakes",
+    "definition": "Resource",
+    "data": {
+      "kind": "intakes",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "display_name": "",
+        "state": "draft",
+        "updated_at": "2027-03-01T00:00:00Z",
+        "source": null,
+        "identity_id": null,
+        "space_id": null,
+        "draft_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": 1,
+        "proposal_id": null,
+        "project_id": null,
+        "receiver": "manual"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "projection/proposals",
+    "definition": "Resource",
+    "data": {
+      "kind": "proposals",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "state": "pending",
+        "number": 1,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "graph_revision": 0,
+        "origin": "manual",
+        "turn_id": null,
+        "created_at": "2027-03-01T00:00:00Z",
+        "expires_at": "2027-03-01T00:00:00Z",
+        "project_id": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "projection/applications",
+    "definition": "Resource",
+    "data": {
+      "kind": "applications",
+      "id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "proposal_id": "10000000-0000-4000-8000-000000000001",
+        "number": 1,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "space_id": "10000000-0000-4000-8000-000000000001",
+        "mission_id": "10000000-0000-4000-8000-000000000001",
+        "project_id": "10000000-0000-4000-8000-000000000001",
+        "identity_id": "10000000-0000-4000-8000-000000000001",
+        "agent_id": "10000000-0000-4000-8000-000000000001",
+        "worker_id": "10000000-0000-4000-8000-000000000001",
+        "graph_revision": 1,
+        "budget_id": "10000000-0000-4000-8000-000000000001",
+        "task_ids": [
+          "10000000-0000-4000-8000-000000000001"
+        ],
+        "trace_id": "10000000-0000-4000-8000-000000000001",
+        "applied_at": "2027-03-01T00:00:00Z"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "type/IntakeOpen",
+    "definition": "IntakeOpen",
+    "data": {
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "manual",
+        "identity_id": null,
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": ""
+      },
+      "source": null
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/intake.open",
+    "definition": "Command",
+    "data": {
+      "type": "intake.open",
+      "expected_version": null,
+      "payload": {
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "source": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/intake.open",
+    "definition": "Command",
+    "data": {
+      "type": "intake.open",
+      "expected_version": null,
+      "payload": {
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "source": null,
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/ProposalCreate",
+    "definition": "ProposalCreate",
+    "data": {
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "manual",
+        "identity_id": null,
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": ""
+      },
+      "source": null
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/proposal.create",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.create",
+      "expected_version": null,
+      "payload": {
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "source": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/proposal.create",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.create",
+      "expected_version": null,
+      "payload": {
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "source": null,
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/IntakeSave",
+    "definition": "IntakeSave",
+    "data": {
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "manual",
+        "identity_id": null,
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": ""
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/intake.save",
+    "definition": "Command",
+    "data": {
+      "type": "intake.save",
+      "expected_version": 1,
+      "payload": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        }
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/intake.save",
+    "definition": "Command",
+    "data": {
+      "type": "intake.save",
+      "expected_version": 1,
+      "payload": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/ProposalSubmit",
+    "definition": "ProposalSubmit",
+    "data": {
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "manual",
+        "identity_id": null,
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": ""
+      },
+      "prior_id": null,
+      "prior_digest": null
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/proposal.submit",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.submit",
+      "expected_version": 1,
+      "payload": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "prior_id": null,
+        "prior_digest": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/proposal.submit",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.submit",
+      "expected_version": 1,
+      "payload": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "prior_id": null,
+        "prior_digest": null,
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/IntakePlan",
+    "definition": "IntakePlan",
+    "data": {
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "connection_id": "10000000-0000-4000-8000-000000000001",
+      "scope_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ceiling_micro_usd": 5000
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/intake.plan",
+    "definition": "Command",
+    "data": {
+      "type": "intake.plan",
+      "expected_version": 1,
+      "payload": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "connection_id": "10000000-0000-4000-8000-000000000001",
+        "scope_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "ceiling_micro_usd": 5000
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/intake.plan",
+    "definition": "Command",
+    "data": {
+      "type": "intake.plan",
+      "expected_version": 1,
+      "payload": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "connection_id": "10000000-0000-4000-8000-000000000001",
+        "scope_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "ceiling_micro_usd": 5000,
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/IntakeCancel",
+    "definition": "IntakeCancel",
+    "data": {
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "turn_id": "10000000-0000-4000-8000-000000000001"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/intake.cancel",
+    "definition": "Command",
+    "data": {
+      "type": "intake.cancel",
+      "expected_version": 1,
+      "payload": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "10000000-0000-4000-8000-000000000001"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/intake.cancel",
+    "definition": "Command",
+    "data": {
+      "type": "intake.cancel",
+      "expected_version": 1,
+      "payload": {
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "turn_id": "10000000-0000-4000-8000-000000000001",
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/ProposalReturn",
+    "definition": "ProposalReturn",
+    "data": {
+      "proposal_id": "10000000-0000-4000-8000-000000000001",
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "intake_version": 1,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "graph_revision": 0,
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "manual",
+        "identity_id": null,
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": ""
+      },
+      "comment": "核对目标"
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/proposal.return",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.return",
+      "expected_version": 1,
+      "payload": {
+        "proposal_id": "10000000-0000-4000-8000-000000000001",
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "intake_version": 1,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "graph_revision": 0,
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "comment": "核对目标"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/proposal.return",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.return",
+      "expected_version": 1,
+      "payload": {
+        "proposal_id": "10000000-0000-4000-8000-000000000001",
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "intake_version": 1,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "graph_revision": 0,
+        "draft": {
+          "goal": "",
+          "project_name": "",
+          "space_id": null,
+          "space_name": "",
+          "receiver": "manual",
+          "identity_id": null,
+          "material": null,
+          "reference": null,
+          "valid_until": null,
+          "criteria": [],
+          "tasks": [],
+          "limit": 4,
+          "clarification": ""
+        },
+        "comment": "核对目标",
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/ProposalExpire",
+    "definition": "ProposalExpire",
+    "data": {
+      "proposal_id": "10000000-0000-4000-8000-000000000001",
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "intake_version": 1,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "graph_revision": 0
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/proposal.expire",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.expire",
+      "expected_version": 1,
+      "payload": {
+        "proposal_id": "10000000-0000-4000-8000-000000000001",
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "intake_version": 1,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "graph_revision": 0
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/proposal.expire",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.expire",
+      "expected_version": 1,
+      "payload": {
+        "proposal_id": "10000000-0000-4000-8000-000000000001",
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "intake_version": 1,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "graph_revision": 0,
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/ProposalApprove",
+    "definition": "ProposalApprove",
+    "data": {
+      "proposal_id": "10000000-0000-4000-8000-000000000001",
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "intake_version": 1,
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "graph_revision": 0
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/proposal.approve_apply",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.approve_apply",
+      "expected_version": 1,
+      "payload": {
+        "proposal_id": "10000000-0000-4000-8000-000000000001",
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "intake_version": 1,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "graph_revision": 0
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/proposal.approve_apply",
+    "definition": "Command",
+    "data": {
+      "type": "proposal.approve_apply",
+      "expected_version": 1,
+      "payload": {
+        "proposal_id": "10000000-0000-4000-8000-000000000001",
+        "intake_id": "10000000-0000-4000-8000-000000000001",
+        "intake_version": 1,
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "baseline": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "graph_revision": 0,
+        "unexpected_field": true
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "type/IntakeDetail",
+    "definition": "IntakeDetail",
+    "data": {
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "data": {
+        "display_name": "",
+        "state": "draft",
+        "updated_at": "2027-03-01T00:00:00Z",
+        "source": null,
+        "identity_id": null,
+        "space_id": null,
+        "draft_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "revision": 1,
+        "proposal_id": null,
+        "project_id": null,
+        "receiver": "manual"
+      },
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "manual",
+        "identity_id": null,
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": ""
+      },
+      "question": null,
+      "comment": null,
+      "review": null,
+      "history": [],
+      "initial": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "manual",
+        "identity_id": null,
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": ""
+      },
+      "last_error": null
+    },
+    "valid": true
+  },
+  {
+    "name": "type/PlanningQuote",
+    "definition": "PlanningQuote",
+    "data": {
+      "intake_id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "connection_id": "10000000-0000-4000-8000-000000000001",
+      "scope_digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "ceiling_micro_usd": 5000,
+      "messages": [
+        {
+          "role": "system",
+          "content": "plan"
+        },
+        {
+          "role": "user",
+          "content": "goal"
+        }
+      ],
+      "candidates": []
+    },
+    "valid": true
   }
 ]

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ContinueChat } from './Chat'
 import { ConnectionDetail, Receipt } from './Connections'
+import { Launch, IntakeBoard } from './Intakes'
 import { PersonDetail, MemberLink, SpaceContact } from './Directory'
 import { ArrowLeft, ExternalLink, Pause, Play, X } from 'lucide-react'
 import type { Resource } from './contract.generated'
@@ -22,11 +23,13 @@ function Details({row:r}:{row:Resource}) {
       <ContinueChat thread={r}/>
     </>
     case 'connections':return <ConnectionDetail connection={r}/>
-    case 'turns':return <Receipt turn={r}/>
+    case 'turns':return <><Receipt turn={r}/>{r.data.intake_id&&<Launch text="查看关联委托" initial={{id:r.data.intake_id}}/>}</>
+    case 'model_accounts':return <Button onClick={()=>go('设置')}>管理模型额度</Button>
+    case 'intakes':case 'proposals':case 'applications':return <Launch text="查看委托与方案" initial={{id:r.kind==='intakes'?r.id:r.data.intake_id}}/>
     case 'identities':return <PersonDetail person={r}/>
     case 'participations':return <Info rows={[['长期身份',link('identities',r.data.identity_id)],['执行身份',link('agents',r.data.agent_id)],['所属项目',link('projects',r.data.project_id)]]}/>
     case 'spaces':return <>
-      {m.control?.data.m4&&<SpaceContact space={r}/>}
+      {m.control?.data.m4&&<><SpaceContact space={r}/><IntakeBoard space={r.id}/></>}
       <Info rows={[[m.control?.data.m4?'项目内负责人':'负责人',link('agents',r.data.steward_id)]]}/>
       <div className="actions">
         <Button disabled={r.data.state!=='active'} onClick={()=>open('新建目标',<MissionForm space={r.id}/>)}>新建目标</Button>
@@ -49,6 +52,8 @@ function Details({row:r}:{row:Resource}) {
       {list(m.all('projects').filter(x=>x.data.mission_id===r.id),'责任项目')}
     </>
     case 'projects':return <>
+      {m.all('applications').filter(a=>a.data.project_id===r.id).map(a=>
+        <Launch key={a.id} text="查看建项回执" initial={{id:a.data.intake_id}}/>)}
       <Info rows={[['目标',link('missions',r.data.mission_id)],['任务图',r.data.graph_revision],['知识代次',r.data.knowledge_epoch],
         ['无进展轮数',r.data.no_progress_count],['停止原因',r.data.stop_reason]]}/>
       <div className="actions"><Button onClick={()=>{focus(r.id);go('空间')}}>进入项目</Button>

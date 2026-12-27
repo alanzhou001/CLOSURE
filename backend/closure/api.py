@@ -171,6 +171,14 @@ def dispatch(kernel, request, op, q, body):
         return recheck().add(body["provider"], key, recheck)
 
     def invoke(tx):
+        if name == "getIntake":
+            from .intakes import detail
+
+            return detail(tx, **q)
+        if name == "getPlanningQuote":
+            from .planner_gateway import quote
+
+            return quote(tx, **q)
         if name == "getModelDirectory":
             from .model_access import catalog
 
@@ -283,6 +291,7 @@ def route(kernel, op):
             if op["operationId"] == "submitCommand" and body["type"] in (
                 "connection.probe",
                 "turn.request",
+                "intake.plan",
             ):
                 from .dialogue import execute
 

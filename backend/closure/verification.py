@@ -333,7 +333,29 @@ def _outcome(tx, request, run):
         text = check["text"].strip()
         k = check["key"]
         result = None
-        if text == "artifact.nonempty":
+        if text == "文本计数正确":
+            if len(task["data"]["required_inputs"]) == 1 and len(raw) == 1:
+                from hashlib import sha256
+
+                reference = task["data"]["required_inputs"][0]
+                try:
+                    source = knowledge.raw_bytes(tx, reference)
+                    content = source.decode("utf-8")
+                    output = json.loads(raw[0], object_pairs_hook=_unique)
+                    result = (
+                        isinstance(output, dict)
+                        and type(output.get("lines")) is int
+                        and type(output.get("characters")) is int
+                        and output
+                        == dict(
+                            characters=sum(1 for _ in content),
+                            lines=len(content.splitlines()),
+                            sha256=sha256(source).hexdigest(),
+                        )
+                    )
+                except (ValueError, RecursionError):
+                    result = False
+        elif text == "artifact.nonempty":
             result = all(raw) and all(e["kind"] == "artifact" for e in outputs)
         elif text in CALCULATION:
             if len(csv_sources) == 1:

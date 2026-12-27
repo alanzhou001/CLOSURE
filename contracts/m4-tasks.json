@@ -8,6 +8,7 @@
       "gate": "T24",
       "offline": [
         "tests/test_m4_identity.py",
+        "tests/test_m4_contract_upgrade.py",
         "tests/test_m4_upgrade.py",
         "tests/test_m4_recovery.py"
       ],
@@ -58,10 +59,51 @@
         "web/tests/dialogue.spec.ts"
       ],
       "online": true
+    },
+    "M4-04": {
+      "name": "委托草稿与手工编辑",
+      "after": [
+        "M4-01"
+      ],
+      "gate": "T28",
+      "offline": [
+        "tests/test_m4_intakes.py",
+        "tests/test_m4_contract_upgrade.py",
+        "web/tests/intakes.spec.ts"
+      ],
+      "online": false
+    },
+    "M4-05": {
+      "name": "负责人澄清与拟案",
+      "after": [
+        "M4-03",
+        "M4-04"
+      ],
+      "gate": "T29",
+      "offline": [
+        "tests/test_m4_planning.py",
+        "tests/test_m4_planning_receipt.py",
+        "web/tests/planning.spec.ts"
+      ],
+      "online": true
+    },
+    "M4-06": {
+      "name": "审核并一次建项",
+      "after": [
+        "M4-05"
+      ],
+      "gate": "T30",
+      "offline": [
+        "tests/test_m4_apply.py",
+        "web/tests/apply.spec.ts"
+      ],
+      "online": false
     }
   },
   "live_evidence": [
     "scripts/m4_live.py",
-    "web/live/m4.paid.ts"
+    "web/live/m4.paid.ts",
+    "scripts/m4_planning_live.py",
+    "web/live/planning.paid.ts"
   ]
 }

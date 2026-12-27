@@ -3,6 +3,7 @@
 import base64
 import csv
 import json
+from decimal import Decimal
 from hashlib import sha256
 from io import StringIO
 
@@ -21,18 +22,36 @@ def author(lease, context, read, *, offset=0):
         return data
 
     inputs = context["input_evidence"]
+    if "文本计数正确" in lease["criteria"]:
+        source = verify(
+            next(s for s in inputs if any(ref["id"] == s["id"] for ref in lease["required_inputs"]))
+        )
+        content = source.decode("utf-8")
+        return "application/json", json.dumps(
+            dict(
+                lines=len(content.splitlines()),
+                characters=len(content),
+                sha256=sha256(source).hexdigest(),
+            ),
+            separators=(",", ":"),
+        ).encode()
+    if "人工核对清单" in lease["criteria"]:
+        return "text/plain", ("待人工核对，尚未完成\n☐ " + lease["objective"] + "\n").encode()
     if "计算正确" in lease["criteria"]:
-        source = verify(next(s for s in inputs if s["kind"] == "knowledge_version"))
+        source = verify(
+            next((s for s in inputs if s["kind"] == "knowledge_version"), None)
+            or next(s for s in inputs if any(ref["id"] == s["id"] for ref in lease["required_inputs"]))
+        )
         records = csv.DictReader(StringIO(source.decode("utf-8")))
         if records.fieldnames != ["x"]:
             raise ValueError("Expected column x")
         xs = [int(row["x"]) for row in records]
         if not xs:
             raise ValueError("Empty input")
-        data = dict(n=len(xs), sum=sum(xs), mean=round(sum(xs) / len(xs) + offset, 1))
-        return "application/json", json.dumps(data, separators=(",", ":")).encode()
+        mean = (Decimal(sum(xs)) / len(xs) + Decimal(str(offset))).quantize(Decimal("0.1"))
+        return "application/json", ('{"n":%d,"sum":%d,"mean":%s}' % (len(xs), sum(xs), mean)).encode()
     if "报告可追溯" in lease["criteria"]:
-        obj = json.loads(verify(next(s for s in inputs if s["kind"] == "artifact")))
+        obj = json.loads(verify(next(s for s in inputs if s["kind"] == "artifact")), parse_float=Decimal)
         return "text/plain", f"n={obj['n']}, mean={obj['mean']:.1f}\n".encode()
     if lease["criteria"] == ["artifact.nonempty"]:
         return "text/plain", ("simulated: " + lease["objective"] + "\n").encode()
@@ -144,11 +163,47 @@ def perform(kernel, worker, runtimes, *, offset=0, drop_finish=False):
         run.close()
 
 
+def bind_commission_workers(kernel):
+    """Only the trusted scheduler binds approved local workers, after the approval committed."""
+    from .service import home
+    from .core import parse
+
+    from .kernel import issue_worker
+
+    def bind(tx):
+        if tx.system["data"]["paused"] or tx.system["meta"].get("recovery_id"):
+            return
+        for w in tx.all("workers"):
+            proposal = w["meta"].get("commission")
+            if not proposal or not w["data"]["enabled"] or w["meta"].get("bound"):
+                continue
+            p = tx.get("proposals", proposal)
+            if (
+                p["data"]["state"] == "applied"
+                and w["data"]["project_ids"] == [p["data"]["project_id"]]
+                and w["data"]["trust_class"] == "business"
+                and parse(w["data"]["expires_at"]) > tx.now
+                and all(
+                    tx.get("capabilities", i)["data"]["mode"] == "simulated"
+                    for i in w["data"]["runtime_ids"]
+                )
+            ):
+                token = issue_worker(tx, w, gateway=False)["worker_token"]
+                path = home() / ("worker-" + w["id"])
+                # Publish before commit. A failed write rolls back issuance and the bound flag.
+                # If commit fails, the token has no backing row; the next tick overwrites it.
+                tx.guard(lambda path=path, token=token: private_write(path, token))
+
+    kernel.atomic(bind)
+
+
 def tick(kernel, until_idle=False, *, boot=False):
     from .healthlog import mark
     from .service import home
 
     performed = []
+    if kernel.settings.m4:
+        bind_commission_workers(kernel)
     for _ in range(100 if until_idle else 1):
 
         def cycle(tx):
@@ -157,6 +212,10 @@ def tick(kernel, until_idle=False, *, boot=False):
             execution.sweep(tx)
             if tx.system["data"]["paused"]:
                 return False
+            if tx.settings.m4:
+                from .proposals import expire_due
+
+                expire_due(tx)
             verification.autocheck(tx)
             from . import schedule, operations
 

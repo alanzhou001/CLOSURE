@@ -146,7 +146,9 @@ def raw_bytes(tx: Tx, material: dict, *, historical=False) -> bytes:
     if kind == "artifact":
         require(data["available"] and (historical or not data["stale"]), "EVIDENCE_MISMATCH")
         try:
-            raw = read_file(tx.files, data["sha256"])
+            raw = tx.pending_inputs.get(row["id"])
+            if raw is None:
+                raw = read_file(tx.files, data["sha256"])
         except ValueError:
             fail("EVIDENCE_MISMATCH", "文件缺失或散列不符")
         require(len(raw) == data["size"], "EVIDENCE_MISMATCH")
@@ -209,6 +211,11 @@ def binding(tx: Tx, project_id: str, material: dict, *, agent_id=None, checkpoin
     if kind == "artifact":
         require(data["project_id"] == project_id, "NOT_FOUND")
         require(data["available"] and not data["stale"], "SNAPSHOT_STALE")
+        if row["meta"].get("expires_at"):
+            expires = parse(row["meta"]["expires_at"])
+            require(tx.now < expires, "SNAPSHOT_STALE")
+            if guard:
+                tx.guard(lambda: require(tx.now < expires, "SNAPSHOT_STALE"))
         if data["run_id"] and not checkpoint:
             run = tx.get("runs", data["run_id"])
             source_task = tx.get("tasks", run["data"]["task_id"])

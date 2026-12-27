@@ -171,7 +171,7 @@ def command(tx, name, p, version):
     return enqueue(tx, conn, p["ceiling_micro_usd"], chat_gateway.PROBE)
 
 
-def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None):
+def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None, intake=None):
     require(tx.actor["role"] == "O" and tx.session_id and tx.actor.get("_hash"), "SCOPE_DENIED")
     require(ceiling == conn["data"].get("ceiling_micro_usd", REQUEST_CAP), "BUDGET_EXCEEDED")
     capacity(tx, conn)
@@ -186,7 +186,7 @@ def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None):
         provider=d["provider"],
         model=d["model"],
         account=d["account"],
-        purpose="dialogue" if thread else "probe",
+        purpose="planning" if intake else "dialogue" if thread else "probe",
         state="queued",
         reason=None,
         started_at=stamp(tx.now),
@@ -199,6 +199,8 @@ def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None):
         output_tokens=None,
         dispatched=False,
     )
+    if intake:
+        data["intake_id"] = intake["id"]
     private = dict(
         owner_id=tx.actor["id"],
         epoch=tx.system["data"]["execution_epoch"],
@@ -230,7 +232,11 @@ def _validate(tx, row):
         from .model_access import account
 
         tx.check_version(account(tx), m["account_version"])
-    allowed(tx, conn, verified=d["purpose"] == "dialogue")
+    allowed(tx, conn, verified=d["purpose"] in ("dialogue", "planning"))
+    if d["purpose"] == "planning":
+        from .planner_gateway import validate_scope
+
+        validate_scope(tx, row)
     if d["purpose"] == "dialogue":
         from .conversations import validate_scope
 
@@ -246,6 +252,10 @@ def _begin(tx, work):
     conn = _validate(tx, row)
     if d["purpose"] == "dialogue":
         from .conversations import reconstruct
+
+        messages = reconstruct(tx, row)
+    elif d["purpose"] == "planning":
+        from .planner_gateway import reconstruct
 
         messages = reconstruct(tx, row)
     else:
@@ -334,6 +344,15 @@ def _end(tx, work, reply, elapsed, error):
             _complete(tx, row, "failed", "UNEXPECTED_REPLY")
             return
         tx.touch(conn)["data"]["verified"] = True
+    elif d["purpose"] == "planning":
+        from .planner_gateway import accept, reject
+
+        try:
+            accept(tx, row, answer)
+        except DomainError as exc:
+            reject(tx, row, exc)
+            _complete(tx, row, "failed", exc.code)
+            return
     else:
         m["answer"] = answer
     _complete(tx, row, "completed")
@@ -398,4 +417,19 @@ async def execute(kernel, work):
         sender.cancel()
         await asyncio.gather(sender, return_exceptions=True)
         elapsed = time.monotonic() - start
-        await atomic(lambda tx: _end(tx, work, reply, elapsed, error))
+        try:
+            await atomic(lambda tx: _end(tx, work, reply, elapsed, error))
+        except DomainError as exc:
+            if exc.code not in {"SNAPSHOT_STALE", "INVALID_CREDENTIAL", "SCOPE_DENIED", "STALE_VERSION"}:
+                raise
+            # A commit guard may have expired after the last validation. The model has
+            # already run. Roll back the answer and record the receipt without resending.
+            reason = exc.code
+
+            def settle_only(tx):
+                row = tx.get("turns", work)
+                if row["data"]["state"] == "running":
+                    _complete(tx, row, "cancelled", reason)
+                _end(tx, work, reply, elapsed, reason)
+
+            await atomic(settle_only)

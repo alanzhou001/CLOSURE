@@ -138,6 +138,33 @@
       "cancelled": [],
       "failed": [],
       "unknown": []
+    },
+    "IntakeState": {
+      "draft": [
+        "clarifying",
+        "review"
+      ],
+      "clarifying": [
+        "draft",
+        "review"
+      ],
+      "review": [
+        "draft",
+        "applied"
+      ],
+      "applied": []
+    },
+    "ProposalState": {
+      "pending": [
+        "returned",
+        "expired",
+        "superseded",
+        "applied"
+      ],
+      "returned": [],
+      "expired": [],
+      "superseded": [],
+      "applied": []
     }
   }
 }

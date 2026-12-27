@@ -4,7 +4,7 @@ import { refPath } from './api'
 export const pages = ['首页', '空间', '运行', '智能体', '知识', '设置'] as const
 export type Page = typeof pages[number]
 export const names: Record<Resource['kind'], string> = {
-  model_accounts:'模型账户', conversations:'私聊', connections:'模型连接', turns:'调用回执', identities:'长期身份', participations:'项目参与', spaces:'空间', missions:'目标', projects:'项目', teams:'团队', agents:'智能体', agent_specs:'规格',
+  intakes:'委托', proposals:'方案', applications:'建项回执', model_accounts:'模型账户', conversations:'私聊', connections:'模型连接', turns:'调用回执', identities:'长期身份', participations:'项目参与', spaces:'空间', missions:'目标', projects:'项目', teams:'团队', agents:'智能体', agent_specs:'规格',
   templates:'模板', graphs:'任务图', tasks:'任务', runs:'执行', decisions:'决策', reviews:'评审', messages:'消息',
   knowledge:'知识', knowledge_versions:'知识版本', snapshots:'输入快照', artifacts:'产物', budgets:'预算',
   approvals:'审批', effects:'动作', reconciliations:'核对单', reservations:'预留', capabilities:'能力',
@@ -15,7 +15,7 @@ export const scopeLabels: Record<Scope['kind'], string> = {
   global:'全局', space:'空间', mission:'目标', project:'项目', task:'任务', agent:'智能体',
 }
 const stateLabels: Record<string, string> = {
-  completed:'已完成', active:'启用', paused:'已暂停', archived:'已归档', provisioning:'准备中', ready:'就绪', pending:'待处理',
+  draft:'草稿',clarifying:'待澄清',review:'待审核',applied:'已建项',returned:'已退回',completed:'已完成', active:'启用', paused:'已暂停', archived:'已归档', provisioning:'准备中', ready:'就绪', pending:'待处理',
   running:'执行中', verifying:'待验证', blocked:'阻塞', succeeded:'已通过', failed:'失败', cancelled:'已取消',
   queued:'排队中', unknown:'结果未知', yielded:'已交还', stale:'已失效', proposed:'待核验', approved:'已批准',
   accepted:'已接受', rejected:'已驳回', consumed:'已消费', confirmed:'已确认', waiting_approval:'待审批',
@@ -41,7 +41,10 @@ export const title = (r: Resource) => {
     case 'knowledge_versions': return r.data.body?.trim().slice(0, 70) || `知识版本 ${r.data.revision}`
     case 'connections': case 'capabilities': return r.data.alias
     case 'conversations': return '私聊 · '+date(r.data.created_at)+' · '+r.data.turn_count+' 轮'
-    case 'turns': return (r.data.purpose==='probe'?'连接探测':'对话')+' · '+date(r.data.started_at)
+    case 'intakes': return r.data.display_name||'委托 · '+short(r.id)
+    case 'proposals': return '方案 v'+r.data.number+' · '+label(r.data.state)
+    case 'applications': return '建项回执 · '+short(r.data.project_id)
+    case 'turns': return (r.data.purpose==='probe'?'连接探测':r.data.purpose==='planning'?'规划':'对话')+' · '+date(r.data.started_at)
     case 'messages': return r.data.body.slice(0, 72)
     case 'approvals': return r.data.summary
     case 'budgets': return `${scopeLabels[r.data.scope.kind]} · ${r.data.unit}`

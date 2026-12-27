@@ -24,7 +24,7 @@ def test_t01_mapping(tmp_path):
 
 def test_t01_types():
     samples = json.loads((ROOT / "examples/schema-cases.json").read_text())
-    assert len(samples) == 330
+    assert len(samples) == 365
     for s in samples:
         model = types[s["definition"]]
         if not s["valid"]:

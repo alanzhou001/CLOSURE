@@ -106,6 +106,10 @@ function Desktop({session}:{session:SessionState}){
       const end=Date.parse(row.data.object.expires_at)
       if(row.data.status==='pending'&&end>now)next=Math.min(next,end)
     }
+    for(const row of [...model.all('proposals'),...model.all('connections'),...model.all('model_accounts')]){
+      const end=Date.parse(row.kind==='proposals'?row.data.expires_at:row.data.expires)
+      if(end>now)next=Math.min(end,next)
+    }
     const update=()=>setClock(c=>c+1)
     const timer=Number.isFinite(next)?window.setTimeout(update,Math.min(2147483647,next-now)):undefined
     document.addEventListener('visibilitychange',update)
