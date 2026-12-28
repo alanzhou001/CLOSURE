@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "baseline": "de34251403f11db611ef531903ebae890d6f85cc",
   "work": {
     "M4-00": {
@@ -103,6 +103,139 @@
         "web/tests/conversation-projects.spec.ts"
       ],
       "online": false
+    },
+    "M4-07": {
+      "name": "从真实任务到产物",
+      "after": [
+        "M4-02",
+        "M4-04"
+      ],
+      "gate": "T31",
+      "offline": [
+        "tests/test_teamwork.py"
+      ],
+      "online": true
+    },
+    "M4-08": {
+      "name": "独立验收与交付",
+      "after": [
+        "M4-07"
+      ],
+      "gate": "T32",
+      "offline": [
+        "tests/test_teamwork.py",
+        "tests/test_reproduction.py"
+      ],
+      "online": false
+    },
+    "M4-09": {
+      "name": "四种入口合流验收",
+      "after": [
+        "M4-06",
+        "M4-08"
+      ],
+      "gate": "T33",
+      "offline": [
+        "tests/test_teamwork.py",
+        "web/tests/teamwork.spec.ts"
+      ],
+      "online": true
+    },
+    "M5-01": {
+      "name": "异构运行时与账户隔离",
+      "after": [
+        "M4-09"
+      ],
+      "gate": "T34",
+      "offline": [
+        "tests/test_teamwork.py",
+        "tests/test_engineering.py",
+        "tests/test_m5_guard.py"
+      ],
+      "online": true
+    },
+    "M5-02": {
+      "name": "发现、通信与可靠交接",
+      "after": [
+        "M5-01"
+      ],
+      "gate": "T35",
+      "offline": [
+        "tests/test_teamwork.py"
+      ],
+      "online": true
+    },
+    "M5-03": {
+      "name": "按需组队与有限委派",
+      "after": [
+        "M5-01"
+      ],
+      "gate": "T36",
+      "offline": [
+        "tests/test_teamwork.py"
+      ],
+      "online": true
+    },
+    "M5-04": {
+      "name": "执行图分支与合流",
+      "after": [
+        "M5-02",
+        "M5-03"
+      ],
+      "gate": "T37",
+      "offline": [
+        "tests/test_teamwork.py"
+      ],
+      "online": false
+    },
+    "M5-05": {
+      "name": "验证反馈与停止",
+      "after": [
+        "M5-04"
+      ],
+      "gate": "T38",
+      "offline": [
+        "tests/test_teamwork.py"
+      ],
+      "online": true
+    },
+    "M5-06": {
+      "name": "科研复现实战",
+      "after": [
+        "M5-03",
+        "M4-08"
+      ],
+      "gate": "T39",
+      "offline": [
+        "tests/test_reproduction.py"
+      ],
+      "online": true
+    },
+    "M5-07": {
+      "name": "工程开发实战",
+      "after": [
+        "M5-01",
+        "M4-08"
+      ],
+      "gate": "T40",
+      "offline": [
+        "tests/test_engineering.py"
+      ],
+      "online": true
+    },
+    "M5-08": {
+      "name": "跨模型协作联验",
+      "after": [
+        "M5-05",
+        "M5-06",
+        "M5-07"
+      ],
+      "gate": "T41",
+      "offline": [
+        "tests/test_engineering.py",
+        "tests/test_reproduction.py"
+      ],
+      "online": true
     }
   },
   "live_evidence": [
@@ -111,6 +244,24 @@
     "scripts/m4_planning_live.py",
     "web/live/planning.paid.ts",
     "scripts/m4_conversation_live.py",
-    "web/live/conversation.paid.ts"
+    "web/live/conversation.paid.ts",
+    "scripts/m5_live.py",
+    "scripts/m5_guard.py",
+    "scripts/m5_cases.py",
+    "scripts/verify_m5.py",
+    "web/live/team.paid.ts",
+    "web/live/team.config.ts"
+  ],
+  "team_baseline": "5b59c37cb210add0d434cbcd9b3526d0733e41ec",
+  "diagnostics": [
+    {
+      "gate": "T43",
+      "scope": "capacity and dispatch only",
+      "offline": [
+        "tests/test_optimizer.py",
+        "tests/test_teamwork.py",
+        "scripts/schedule_benchmark.py"
+      ]
+    }
   ]
 }

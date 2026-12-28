@@ -17,7 +17,11 @@ def submit(tx, name, body, expected=None):
 def source(tx, draft, project, file):
     """Read bytes in transaction during graph validation; publish only on a real commit."""
     raw = file["text"].encode()
-    mime = "text/csv" if any(t["method"] == "stats" for t in draft["tasks"]) else "text/plain"
+    mime = (
+        "text/csv"
+        if any(t["method"] in ("stats", "compare", "study") for t in draft["tasks"])
+        else "text/plain"
+    )
     artifact = tx.add(
         "artifacts",
         dict(
@@ -208,7 +212,15 @@ def apply(tx, row, proposal):
     sid = space["id"]
     pid = project["id"]
     require(project["data"]["graph_revision"] == proposal["data"]["graph_revision"], "APPROVAL_STALE")
-    identity, agent, runtime = execution_profile(tx, draft, pid, assigned)
+    roles = {}
+    if "orchestration" in draft:
+        from . import teamwork
+
+        roles = teamwork.prepare(tx, proposal, pid, submit)
+        first = roles[draft["tasks"][0]["key"]]
+        identity, agent, runtime = first["identity_id"], first["agent_id"], first["runtime"]
+    else:
+        identity, agent, runtime = execution_profile(tx, draft, pid, assigned)
     project_changes.increase(tx, proposal["meta"].get("budget_changes", []), submit)
     limit = draft["limit"]
     global_account = budget._find(tx, GLOBAL, "calls") or allowance(
@@ -220,16 +232,40 @@ def apply(tx, row, proposal):
     )
     tasks, edges, mappings = [], [], {}
     material, publish = source(tx, draft, pid, file) if file else (None, None)
+    if any(t["method"] == "study" for t in draft["tasks"]):
+        from .crew_tools import citation
+        from .core import fingerprint
+
+        text = citation(draft["orchestration"]["study"])
+        reference, publish_table = source(
+            tx,
+            dict(draft, reference=None, tasks=[]),
+            pid,
+            dict(name="citation.json", text=text, sha256=fingerprint(text)),
+        )
+        data = tx.get("artifacts", material["id"])
+        data["meta"]["citation"] = knowledge.evidence(tx, reference)
+        publish_data = publish
+
+        def publish():
+            publish_table()
+            publish_data()
+
     for t in draft["tasks"]:
         key = "task." + t["key"]
+        role = roles.get(t["key"])
+        fixed = material and t["method"] not in ("report", "synthesis", "inspect")
         tasks.append(
             presets.task(
                 key,
                 objective=t["objective"],
                 criteria=[intakes.METHODS[t["method"]]],
-                assigned_agent_id=agent,
-                required_inputs=[material] if material and t["method"] != "report" else [],
-                max_attempts=1,
+                assigned_agent_id=role["agent_id"] if role else agent,
+                model_override_id=role["model"] if role else None,
+                required_tool_ids=[role["tool"]] if role else [],
+                required_inputs=[material] if fixed else [],
+                max_attempts=1 + draft["orchestration"]["retries"] if role else 1,
+                deadline=draft["orchestration"]["until"] if role else None,
             )
         )
         edges.extend(("task." + dep, key) for dep in t["depends_on"])
@@ -258,7 +294,11 @@ def apply(tx, row, proposal):
         for task_id, item in zip(ids, draft["tasks"], strict=True):
             if item["method"] in ("stats", "report"):
                 tx.get("tasks", task_id)["meta"]["commission_source"] = material
-    worker = worker_for(tx, draft, pid, runtime, proposal, ids)
+    worker = (
+        tx.get("workers", first["worker_id"])
+        if roles
+        else worker_for(tx, draft, pid, runtime, proposal, ids)
+    )
     intakes.change(tx, proposal, "applied")
     intakes.change(tx, row, "applied")
     row["data"].update(project_id=pid, space_id=sid)
@@ -293,6 +333,8 @@ def apply(tx, row, proposal):
             applied_at=stamp(tx.now),
         ),
     )
+    if roles:
+        teamwork.install(tx, receipt, proposal, roles, ids, submit)
     if publish:
         require(tx.publish_input is None, "INVALID_TRANSITION")
         tx.publish_input = publish

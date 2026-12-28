@@ -69,7 +69,7 @@ export function Destination({doc:d,patch}:Props){
         </label>
       })}
     </details>}
-    <Field name="追加任务执行人" hint="只使用本项目的受限本地身份。不会沿用模型、工具或其他项目权限。">
+    {!d.orchestration&&<Field name="追加任务执行人" hint="只使用本项目的受限本地身份。不会沿用模型、工具或其他项目权限。">
       <select value={t.executor_id??''} onChange={e=>{
         const id=e.target.value||null
         patch({target:{...t,executor_id:id},tasks:d.tasks.map(task=>({...task,assignee_id:id}))})
@@ -80,7 +80,7 @@ export function Destination({doc:d,patch}:Props){
           {model.name('identities',row.data.identity_id)} · {short(row.data.agent_id)}
         </option>)}
       </select>
-    </Field>
+    </Field>}
   </section>
 }
 

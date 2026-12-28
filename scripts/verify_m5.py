@@ -1,0 +1,519 @@
+"""Read-only private evidence checks for the opt-in T31–T41 acceptance.
+
+Include unsuccessful attempts in the budget, never only the best sample.
+"""
+
+import argparse
+from collections import Counter
+import json
+
+from closure import crew_tools, code_case
+from closure.contract import ROOT, VERSION
+from closure.core import digest, fingerprint, parse
+from scripts.m4_live import check, read, git
+from scripts.m5_guard import LEDGER, SOURCES, PER_CALL, RETURN, journal, totals, card
+
+ROUTES = ("coordinator", "agent", "space", "manual")
+REQUIRED = (*ROUTES, "changed", "single", "fault", "delegation", "fallback", "research", "engineering")
+
+
+def price(row):
+    if row.get("input_tokens") is None or row.get("output_tokens") is None:
+        return None
+    _, _, i, o = SOURCES[row["model"]]
+    return (row["input_tokens"] * i + row["output_tokens"] * o + 999999) // 1000000
+
+
+def reconcile(path, entries, passed):
+    result = (
+        read(path / "usage.json")
+        if (path / "usage.json").is_file()
+        else {"calls": [], "ledger_entries": 0}
+    )
+    calls = result["calls"]
+    by_work = {c["work"]: c for c in calls}
+    if passed:
+        check(
+            len(entries) == len(calls) == len(by_work) == result["ledger_entries"]
+            and result["projects"] == 1,
+            "Incomplete usage evidence",
+        )
+        check(
+            len({c["receipt"] for c in calls}) == len(calls) and all(c["receipt"] for c in calls),
+            "Missing or duplicate receipts",
+        )
+    settled = unknown = cost = 0
+    for entry in entries:
+        c = by_work.get(entry["work"])
+        if c and c["matched"] and c["ledger"] == "confirmed" and price(c) is not None:
+            check(
+                all(
+                    c[k] == entry[k]
+                    for k in ("work", "request", "provider", "model", "ceiling_micro_usd", "connection")
+                ),
+                "Unmatched dispatch",
+            )
+            check(
+                c["reported_model"] == c["model"]
+                and c["state"] == "completed"
+                and c["provider"] == SOURCES[c["model"]][0],
+                "Unapproved response",
+            )
+            check(
+                all(type(c[k]) is int and c[k] >= 0 for k in ("input_tokens", "output_tokens"))
+                and 0 < price(c) <= PER_CALL,
+                "Unreconciled cost",
+            )
+            check(c["receipt"] and parse(c["ended_at"]) >= parse(c["started_at"]), "Time or receipt")
+            settled += 1
+            cost += price(c)
+        else:
+            unknown += 1
+    check(not passed or not unknown, "Unknown usage in successful chain")
+    return dict(
+        settled=settled,
+        unresolved=unknown,
+        estimated_micro=cost,
+        conservative_micro=cost + unknown * PER_CALL,
+    ), calls
+
+
+def final_pair(c, app, dispatched):
+    m = app["meta"]
+    tasks = {t["id"]: t for t in c["tasks"]}
+    runs = {r["id"]: r for r in c["runs"]}
+    artifacts = {x["id"]: x for x in c["artifacts"]}
+    for art in artifacts.values():
+        check(
+            fingerprint(art["body"]) == art["data"]["sha256"] and art["data"]["available"],
+            "Invalid artifact",
+        )
+    check(len(m["mapping"]) == len(m["work"]["assignments"]) == 2, "Unexpected graph")
+    outputs = []
+    sources = []
+    for role in m["work"]["assignments"]:
+        task = tasks[m["mapping"][role["key"]]]
+        run = runs[task["meta"]["accepted_run_id"]]
+        checks = [r for r in c["reviews"] if r["data"]["request"]["target_run_id"] == run["id"]]
+        check(
+            len(checks) == 1
+            and checks[0]["data"]["status"] == "pass"
+            and checks[0]["data"]["checks"]
+            and checks[0]["data"]["request"]["reviewer_id"]
+            not in (run["data"]["agent_id"], role["identity_id"], run["data"]["worker_id"]),
+            "Self-review",
+        )
+        check(
+            task["data"]["state"] == "succeeded"
+            and not task["data"]["stale"]
+            and run["data"]["task_id"] == task["id"]
+            and run["data"]["agent_id"] == task["data"]["assigned_agent_id"],
+            "Stale or unrelated task",
+        )
+        meta = run["meta"]
+        check(
+            meta["tool_digest"] and meta["tool_receipt"] and meta["method"] == role["method"],
+            "Wrong capability",
+        )
+        for tid in meta["turn_ids"]:
+            d = dispatched[tid]
+            check(
+                d["run_id"] == run["id"]
+                and d["application_id"] == app["id"]
+                and d["dispatched"]
+                and all(
+                    d[n] == role[n] for n in ("connection_id", "connection_version", "model", "provider")
+                ),
+                "Unapproved routing",
+            )
+        [ref] = run["data"]["result_refs"]
+        art = artifacts[ref["id"]]
+        result = crew_tools.unpack(art["body"])
+        check(
+            art["data"]["run_id"] == run["id"]
+            and any(
+                ev.get("sha256") == art["data"]["sha256"]
+                and all(ev[k] == ref[k] for k in ("id", "kind", "version"))
+                for ev in checks[0]["data"]["request"]["evidence"]
+            )
+            and result["receipt"] == meta["tool_receipt"]
+            and result["method"] == role["method"],
+            "Artifact not bound to this tool",
+        )
+        outputs.append(result)
+        sources.append(run)
+    check({t for r in runs.values() for t in r["meta"]["turn_ids"]} == set(dispatched), "Orphan request")
+    a_run, b_run = sources
+    event = next(x for x in m["inbox"] if x["run_id"] == b_run["id"])
+    timeline = [
+        parse(event[k]) for k in ("received_at", "read_at", "accepted_at", "replied_at", "verified_at")
+    ]
+    check(
+        timeline == sorted(timeline)
+        and event["source_run"] == a_run["id"]
+        and event["artifact"]["id"] == a_run["data"]["result_refs"][0]["id"]
+        and event["reply"]["id"] == b_run["data"]["result_refs"][0]["id"]
+        and event["channel"] == app["data"]["team_id"]
+        and parse(m["decisions"][-1]["at"]) >= timeline[-1],
+        "Missing or reordered handoff",
+    )
+    check(
+        len({r["meta"]["workspace"] for r in runs.values() if "workspace" in r["meta"]})
+        == sum(r["data"]["state"] == "succeeded" for r in runs.values()),
+        "Workspace reuse",
+    )
+    check(not tasks[b_run["data"]["task_id"]]["data"]["required_inputs"], "B read source directly")
+    return sources, outputs
+
+
+def verify_chain(path, scenario, entries, calls, offline):
+    c = read(path / "chain.json")
+    trial = read(path / "trial.json")
+    for k in ("intakes", "projects", "missions", "graphs", "applications", "teams"):
+        check(len(c[k]) == 1, "Expected one " + k)
+
+    def one(k):
+        return c[k][0]
+
+    app = one("applications")
+    a, m = app["data"], app["meta"]
+    check(
+        a["project_id"] == one("projects")["id"] == one("graphs")["data"]["project_id"]
+        and a["team_id"] == one("teams")["id"]
+        and a["mission_id"] == one("missions")["id"]
+        and a["intake_id"] == one("intakes")["id"],
+        "Incorrect business links",
+    )
+    check(
+        one("missions")["data"]["complete"]
+        and a["delivery_state"] == "accepted"
+        and m["decisions"][-1]["action"] == "accept",
+        "Missing user decision",
+    )
+    props = c["proposals"]
+    last = props[-1]
+    draft = last["meta"]["draft"]
+    work = m["work"]
+    check(
+        a["proposal_id"] == last["id"]
+        and last["data"]["state"] == "applied"
+        and last["meta"]["baseline"]["work"] == work,
+        "Substituted schedule",
+    )
+    queue = draft["orchestration"]
+    runs = c["runs"]
+    turns = {t["id"]: t for t in c["turns"]}
+    dispatched = {t["id"]: t["data"] for t in c["turns"] if t["data"]["purpose"] == "execution"}
+    check({digest(t) for t in turns} == {x["work"] for x in entries}, "Lost turn")
+    check(
+        work["calls"] <= queue["max_calls"]
+        and work["micro"] <= queue["max_micro_usd"]
+        and len(dispatched) * PER_CALL <= work["micro"]
+        and len(dispatched) <= work["calls"],
+        "Scope overflow",
+    )
+    failed = [
+        r["data"]["request"]["target_run_id"] for r in c["reviews"] if r["data"]["status"] == "fail"
+    ]
+    check(len(failed) == int(scenario == "fault"), "Unexpected check failure")
+    sources, outputs = final_pair(c, app, dispatched)
+    first, second = outputs
+    if "sample" in trial:
+        sample = trial["sample"]
+        rows = [
+            [v["group"], str(v["n"]), str(v["missing"]), v["delta"], v["unit"]]
+            for v in first["evidence"]["rows"]
+        ]
+        check(
+            rows == sample["reference"] and second["value"] == first["value"] == rows[0][3],
+            "Wrong grouped result",
+        )
+        check(
+            draft["material"]["text"] == sample["csv"]
+            and queue["columns"] == sample["columns"]
+            and sources[0]["meta"]["mcp"]["source"] == fingerprint(sample["csv"]),
+            "Input drift",
+        )
+    if scenario != "engineering":
+        check(
+            second["evidence"]["references"] == [crew_tools.projection(first)],
+            "Wrong authorized projection",
+        )
+        for run, output in zip(sources, outputs, strict=True):
+            response = turns[run["meta"]["turn_ids"][-1]]["meta"]["answer"]
+            check(
+                crew_tools.unpack(response) == {k: output[k] for k in ("receipt", "finding", "value")},
+                "Answer changed after dispatch",
+            )
+    execution = [x for x in calls if x["purpose"] == "execution"]
+    cost = sum(price(x) for x in execution)
+    waiting = sum(r["meta"].get("queue_ms", 0) for r in runs)
+    tools = sum(r["meta"].get("tool_us", 0) for r in runs)
+    elapsed = round(
+        1000 * (max(parse(r["meta"]["ended_at"]) for r in runs) - parse(a["applied_at"])).total_seconds()
+    )
+    providers = sorted({d["provider"] for d in dispatched.values()})
+    if scenario not in ("single", "fallback"):
+        check(
+            providers == ["deepseek", "openai"] and len({r["data"]["agent_id"] for r in sources}) == 2,
+            "Two providers must perform distinct work",
+        )
+    summary = dict(
+        execution_calls=len(execution),
+        execution_micro=cost,
+        providers=providers,
+        elapsed_ms=elapsed,
+        queue_ms=waiting,
+        tool_us=tools,
+        repeated=len(runs) - 2 - int(scenario == "delegation"),
+        checks=len(c["reviews"]),
+        attempts=len(calls),
+        handoffs=len(m["inbox"]),
+        source=draft["material"]["sha256"],
+        answer=digest(second),
+        business=digest([app["id"], a["project_id"], a["team_id"]]),
+    )
+    if scenario in (*ROUTES, "changed", "single"):
+        ui = read(path / "t33-ui.json")
+        route = trial["route"]
+        check(
+            ui["status"] == "passed"
+            and ui["route"] == draft["receiver"] == route
+            and ui["transport"] == ("team-offline" if offline else "team-guarded")
+            and len(props) == (3 if scenario == "manual" else 2)
+            and all(q["data"]["state"] == "returned" for q in props[:-1]),
+            "UI proposal reception",
+        )
+        check(
+            ui["project"] == a["project_id"]
+            and ui["application"] == app["id"]
+            and set(ui["runs"]) == {r["id"] for r in runs}
+            and set(ui["turns"]) == set(turns)
+            and set(ui["proposals"]) == {p["id"] for p in props},
+            "UI and server differ",
+        )
+        check(
+            props[0]["meta"]["draft"]["orchestration"]["until"] != queue["until"]
+            and ui["planned"]
+            == sum(x["purpose"] == "planning" for x in calls)
+            == (0 if route == "manual" else 2)
+            and ui["executed"] == len(execution) == (6 if scenario == "coordinator" else 4)
+            and work["calls"] == 8
+            and work["micro"] == 40000,
+            "UI authority or billed planning",
+        )
+        check((path / "continuous.webm").stat().st_size > 10000, "Continuous recording")
+        points = ui["checkpoint"]
+        check(
+            list(points.values()) == sorted(points.values())
+            and ui["reference"] == trial["sample"]["reference"],
+            "Incorrect UI result",
+        )
+        if scenario == "manual":
+            check(
+                points["revoked"] < points["prevented"] < points["reapproved"] < points["approved"],
+                "Revoke",
+            )
+        if scenario == "coordinator":
+            answers = [x["meta"]["answer"] for x in turns.values() if x["data"]["purpose"] == "dialogue"]
+            check(
+                len(answers) == 3
+                and queue["columns"][1] in answers[-1]
+                and m["decisions"][0]["action"] == "return"
+                and m["decisions"][0]["comment"] == RETURN
+                and "未补齐缺失项" in second["finding"],
+                "CEO correction or owner rework",
+            )
+        if scenario == "single":
+            check(
+                queue["mode"] == "solo"
+                and len({q["identity_id"] for q in work["assignments"]}) == 1
+                and len(providers) == 1,
+                "Baseline expected one actor",
+            )
+        summary.update(
+            ui_ms=points["accepted"],
+            user_edits=1 + int(scenario == "manual"),
+            scope=digest(
+                [
+                    queue["max_calls"],
+                    queue["max_micro_usd"],
+                    queue["retries"],
+                    sorted(v["text"] for v in draft["criteria"]),
+                    [q["tool"] for q in work["assignments"]],
+                ]
+            ),
+        )
+    else:
+        view = read(path / "delivery.json")
+        check(
+            view["trace"]
+            and view["timing"]
+            and view["summary"]
+            and view["estimated_micro"] == cost
+            and view["state"] == "submitted"
+            and read(path / "owner.json")["state"] == "accepted",
+            "Missing report",
+        )
+        if scenario == "fault":
+            wrong = read(path / "fault.json")
+            response = turns[runs[1]["meta"]["turn_ids"][-1]]["meta"]["answer"]
+            check(
+                digest(crew_tools.unpack(response)) == wrong["original"] != wrong["wrong"]
+                and failed == [runs[1]["id"]]
+                and len(m["history"]) == 1
+                and [r["meta"]["method"] for r in runs] == ["compare", "synthesis", "synthesis"]
+                and view["tasks"][1]["rounds"] == 2
+                and view["tasks"][1]["feedback"],
+                "Uncontrolled rework",
+            )
+        elif scenario == "delegation":
+            check(
+                [r["data"]["state"] for r in runs] == ["yielded", "succeeded", "succeeded"]
+                and not runs[0]["data"]["lease_until"]
+                and runs[2]["data"]["segment_kind"] == "resume"
+                and len(c["delegations"]) == 1
+                and one("delegations")["data"]["state"] == "released"
+                and view["timing"]["peak"] == 1,
+                "Delegation overlap",
+            )
+        elif scenario == "fallback":
+            check(
+                read(path / "denied.json")["code"] == "SCOPE_DENIED"
+                and sorted(Counter(t["connection"] for t in calls).values()) == [1, 7]
+                and providers == ["deepseek"]
+                and sum(t["meta"].get("step") == "reprobe" for t in turns.values()) == 2,
+                "Billing isolation",
+            )
+        elif scenario == "research":
+            check(
+                first["evidence"]["rows"] == trial["reference"]
+                and first["evidence"]["script"]
+                and first["evidence"]["comparison"]
+                and sources[0]["meta"]["mcp"]["source"] == fingerprint(trial["data"]),
+                "Research evidence",
+            )
+        elif scenario == "engineering":
+            check(
+                [v["evidence"]["host"]["host"] for v in outputs] == ["codex", "claude"]
+                and all(
+                    v["evidence"]["host"]["calls"] == 1
+                    and v["evidence"]["host"]["bridge"]["completed"]
+                    and v["evidence"]["host"]["status"] == "succeeded"
+                    for v in outputs
+                )
+                and first["evidence"]["diff"] == second["evidence"]["diff"]
+                and second["evidence"]["verdict"] == "approve"
+                and code_case.passed(second["evidence"]["tests"]),
+                "Engineering evidence",
+            )
+    return summary
+
+
+def report(root, offline, revision, *, partial=False):
+    card()
+    check((root / "attempts.jsonl").is_file(), "No ledger")
+    rows = journal(root)
+    scenarios = {}
+    failures = []
+    receipts = []
+    start = 0
+    estimates = 0
+    held = 0
+    paths = {}
+    for path in sorted(root.glob("attempt-*"), key=lambda p: int(p.name.rsplit("-", 1)[1])):
+        counts = read(path / "counts.json")
+        build = read(path / "build.json")
+        name = build["scenario"]
+        check(name in REQUIRED and build["offline"] == offline, "Scope mismatch")
+        end = counts["after"]["attempts"]
+        check(
+            start <= end <= len(rows)
+            and counts["before"] == totals(rows[:start])
+            and counts["after"] == totals(rows[:end])
+            and counts["prefix"] == digest(rows[:end]),
+            "Counter rollback",
+        )
+        entries = rows[start:end]
+        check(all(r["trial"] == path.name for r in entries), "Attempt boundaries")
+        start = end
+        paid, calls = reconcile(path, entries, counts["completed"])
+        receipts.extend(c["receipt"] for c in calls if c["receipt"])
+        estimates += paid["estimated_micro"]
+        held += paid["conservative_micro"]
+        if not counts["completed"] or build["revision"] != revision:
+            failures.append(
+                dict(
+                    scenario=name,
+                    revision=build["revision"],
+                    completed=counts["completed"],
+                    duration_ms=counts["duration_ms"],
+                    attempts=len(entries),
+                    **paid,
+                )
+            )
+            continue
+        check(build["version"] == VERSION, "Different contract")
+        try:
+            data = verify_chain(path, name, entries, calls, offline)
+        except Exception as exc:
+            raise RuntimeError("Check " + path.name) from exc
+        scenarios[name] = dict(**data, **paid, wall_ms=counts["duration_ms"])
+        paths[name] = path
+    check(
+        start == len(rows) and len(receipts) == len(set(receipts)),
+        "Unattributed calls or duplicate receipts",
+    )
+    if not partial:
+        check(set(scenarios) == set(REQUIRED), "Missing verified run")
+    if set(ROUTES) <= set(scenarios):
+        for field, size in [("business", 4), ("scope", 1), ("source", 1)]:
+            check(len({scenarios[k][field] for k in ROUTES}) == size, "Four-entry mismatch " + field)
+    if {"manual", "changed", "single", "delegation"} <= set(scenarios):
+        demo = scenarios["manual"]
+        seed = read(root / "samples.json")
+        check(
+            demo["source"] == scenarios["single"]["source"] != scenarios["changed"]["source"]
+            and demo["scope"] == scenarios["single"]["scope"] == scenarios["changed"]["scope"]
+            and demo["answer"] != scenarios["changed"]["answer"]
+            and seed["a"]["columns"] == seed["c"]["columns"] != seed["b"]["columns"]
+            and seed["a"]["reference"][0][3] != seed["c"]["reference"][0][3],
+            "Control drift",
+        )
+        goals = []
+        for key, sample in [("manual", "a"), ("changed", "c"), ("delegation", "b")]:
+            check(read(paths[key] / "trial.json")["sample"] == seed[sample], "Unsealed sample")
+            if key != "delegation":
+                goals.append(
+                    read(paths[key] / "chain.json")["proposals"][-1]["meta"]["draft"]["tasks"][1][
+                        "objective"
+                    ]
+                )
+        check(
+            goals[0] == goals[1] and seed["c"]["reference"][0][3] not in goals[1],
+            "B saw the answer early",
+        )
+    return dict(
+        revision=revision,
+        transport="simulated" if offline else "guarded",
+        cumulative=totals(rows),
+        cost_estimate_micro=estimates,
+        upper_including_unknown_micro=held,
+        scenarios=scenarios,
+        previous=failures,
+    )
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--offline", action="store_true")
+    parser.add_argument("--partial", action="store_true")
+    parser.add_argument("--revision", default=git("rev-parse", "HEAD"))
+    kwargs = parser.parse_args()
+    output = report(
+        ROOT / ".evidence/m5-rehearsal" if kwargs.offline else LEDGER,
+        kwargs.offline,
+        kwargs.revision,
+        partial=kwargs.partial,
+    )
+    print(json.dumps(output, ensure_ascii=False, indent=2))

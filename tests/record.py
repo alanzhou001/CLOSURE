@@ -123,10 +123,17 @@ def pytest_sessionfinish(session, exitstatus):
         if "test_t04_07" in name:
             keys.append("07")
         for k in set(keys or ["01"]):
-            if k in ("28", "29", "30"):
+            row = dict(r)
+            if 28 <= int(k) <= 41 or k == "43":
                 source = Path(name.split("::", 1)[0])
-                r.update(
-                    item=f"M4-{int(k) - 24:02d}",
+                row.update(
+                    item=(
+                        f"M4-{int(k) - 24:02d}"
+                        if int(k) <= 33
+                        else "M6-02 diagnostics"
+                        if k == "43"
+                        else f"M5-{int(k) - 33:02d}"
+                    ),
                     gate="T" + k,
                     environment="run.json",
                     scope="offline; synthetic fixtures; no provider",
@@ -136,7 +143,7 @@ def pytest_sessionfinish(session, exitstatus):
                     evidence="assertions.json",
                     actual=r["status"],
                 )
-            index.setdefault("T" + k, []).append(r)
+            index.setdefault("T" + k, []).append(row)
         for query, k in [
             ("old_run_write", "old_run_write"),
             ("actual_submission_order", "review_input_race"),

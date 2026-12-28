@@ -17,6 +17,7 @@ def _thread(tx, identity_id, conversation_id):
 
 def _contact(tx, person_id, space_id):
     person = tx.get("identities", person_id)
+    require(not person["meta"].get("temporary"), "SCOPE_DENIED")
     if space_id:
         space = tx.get("spaces", space_id)["data"]
         require(

@@ -4,20 +4,20 @@ A browser can name one of the published handles, never a file, secret, URL or pr
 The legacy, fixed-sample policy remains a separate, mutually exclusive mode.
 """
 
-from dataclasses import dataclass, asdict
 import fcntl
 import json
 import os
-from pathlib import Path
 import re
 import stat
 import subprocess
 import sys
 import tempfile
 import threading
+from dataclasses import asdict, dataclass
+from pathlib import Path
 
-from .core import DomainError, SYSTEM, digest, fail, fingerprint, parse, require
-from .chat_gateway import Gateway, MAX_BODY, request
+from .chat_gateway import MAX_BODY, Gateway, request
+from .core import SYSTEM, DomainError, digest, fail, fingerprint, parse, require
 from .providers import read_key
 
 
@@ -35,16 +35,32 @@ class Model:
 DEEPSEEK = "https://api.deepseek.com/chat/completions"
 OPENAI = "https://api.openai.com/v1/chat/completions"
 GPT = "gpt-4.1-mini-2025-04-14"
+NANO = "gpt-5.4-nano-2026-03-17"
 CATALOG = {
     item.model: item
     for item in (
         Model("deepseek", "deepseek-flash", "DeepSeek-V4.1-Flash-1214", DEEPSEEK, 300000, 1200000, 5000),
         Model("deepseek", "deepseek-v4-pro", "DeepSeek-V4-Pro-0813", DEEPSEEK, 1320000, 3960000, 21000),
         Model("openai", GPT, GPT, OPENAI, 400000, 1600000, 7000),
+        Model("openai", NANO, NANO, OPENAI, 200000, 1250000, 5000),
     )
 }
 OUTPUT = 1024
 RATE_CARD = digest([asdict(v) for v in CATALOG.values()])
+# Upgrade compatibility is restricted to the exact v1.4 price card and an
+# unchanged model, credential handle and key version. It never admits a new model.
+PREVIOUS_RATES = digest([asdict(v) for v in CATALOG.values() if v.model != NANO])
+
+
+def _approved(vault, model):
+    return not vault.guard or model in getattr(vault.guard, "allowed_models", ("deepseek-flash",))
+
+
+def _policy_ok(data, model):
+    revisions = [RATE_CARD] if model.model == NANO else [RATE_CARD, PREVIOUS_RATES]
+    return any(data["policy"] == digest([asdict(model), data["credential_ref"], r]) for r in revisions)
+
+
 PROVIDERS = {"deepseek": "DEEPSEEK_API_KEY", "openai": "OPENAI_API_KEY"}
 HANDLE = re.compile(r"(deepseek|openai)\.(local|[a-f0-9-]{36})")
 PROMPT = """on run argv
@@ -116,7 +132,7 @@ class Vault:
                     self.read(name, match[1])
                 except DomainError:
                     continue
-                handles.append(dict(provider=match[1], credential_ref=name))
+                handles.append({"provider": match[1], "credential_ref": name})
         return handles
 
     @property
@@ -160,7 +176,7 @@ class Vault:
                     os.fsync(staging.fileno())
                     os.link(staging.name, dest)
             self.read(handle, provider)
-            return dict(credential_ref=handle, provider=provider)
+            return {"credential_ref": handle, "provider": provider}
         except (OSError, subprocess.SubprocessError, UnicodeError):
             fail("DEPENDENCY_UNAVAILABLE", "无法完成本机安全输入。")
         finally:
@@ -240,34 +256,50 @@ def available(tx):
 
 
 def catalog(tx):
+    from .orchestration import allocations, held
+
     require(tx.actor["role"] == "O" and tx.session_id, "SCOPE_DENIED")
     if not tx.settings.models:
         return {"managed": False}
     vault = available(tx)
     items = spent(tx)
     calls, funds = usage(items)
+    holds = allocations(tx)
+    pending, amount = held(holds)
     links = []
     for conn in tx.all("connections"):
         if not conn["data"].get("managed"):
             continue
         n, amt = usage(items, digest(conn["id"]))
+        jobs, dollars = held(holds, conn["id"])
         try:
             resolve(tx, conn)
             valid = True
         except DomainError:
             valid = False
-        links.append(dict(connection_id=conn["id"], usable=valid, calls=n, committed_micro_usd=amt))
-    return dict(
-        managed=True,
-        native_input=vault.native,
-        models=[asdict(m) for m in CATALOG.values() if not vault.guard or m.model == "deepseek-flash"],
-        keys=vault.handles(),
-        rates=RATE_CARD,
-        calls=calls,
-        committed_micro_usd=funds,
-        connections=links,
-        testing=vault.guard is not None,
-    )
+        links.append(
+            {
+                "connection_id": conn["id"],
+                "usable": valid,
+                "calls": n,
+                "committed_micro_usd": amt,
+                "held_calls": jobs,
+                "held_micro_usd": dollars,
+            }
+        )
+    return {
+        "managed": True,
+        "native_input": vault.native,
+        "models": [asdict(m) for m in CATALOG.values() if _approved(vault, m.model)],
+        "keys": vault.handles(),
+        "rates": RATE_CARD,
+        "calls": calls,
+        "committed_micro_usd": funds,
+        "held_calls": pending,
+        "held_micro_usd": amount,
+        "connections": links,
+        "testing": vault.guard is not None,
+    }
 
 
 def account(tx):
@@ -284,7 +316,7 @@ def configuration(tx, p):
     vault = available(tx)
     model = CATALOG.get(p["model"])
     require(model and p["rates"] == RATE_CARD, "STALE_VERSION", "模型目录已变化，请重新确认。")
-    require(not vault.guard or model.model == "deepseek-flash", "SCOPE_DENIED")
+    require(_approved(vault, model.model), "SCOPE_DENIED")
     require(
         (MAX_BODY + 4096) * model.input_price + OUTPUT * model.output_price
         <= model.ceiling_micro_usd * 1000000,
@@ -348,7 +380,12 @@ def command(tx, name, p, version):
         "BUDGET_EXCEEDED",
     )
     policy = digest([asdict(model), p["credential_ref"], RATE_CARD])
-    unchanged = bool(conn and conn["data"]["policy"] == policy and conn["meta"]["key_version"] == secret)
+    unchanged = bool(
+        conn
+        and conn["data"]["credential_ref"] == p["credential_ref"]
+        and _policy_ok(conn["data"], model)
+        and conn["meta"]["key_version"] == secret
+    )
     if conn and not unchanged:
         require(
             not any(
@@ -374,7 +411,7 @@ def command(tx, name, p, version):
         tx.touch(conn)["data"].update(data)
         conn["meta"]["key_version"] = secret
         return conn
-    return tx.add("connections", data, dict(key_version=secret))
+    return tx.add("connections", data, {"key_version": secret})
 
 
 def resolve(tx, conn):
@@ -388,7 +425,7 @@ def resolve(tx, conn):
     model, secret = configuration(tx, dict(data, rates=RATE_CARD))
     require(
         all(data[k] == v for k, v in asdict(model).items())
-        and data["policy"] == digest([asdict(model), data["credential_ref"], RATE_CARD])
+        and _policy_ok(data, model)
         and conn["meta"]["key_version"] == secret,
         "SCOPE_DENIED",
         "凭据或价格已变化，请重新核对。",
@@ -396,11 +433,16 @@ def resolve(tx, conn):
     return Managed(tx.settings.models, owner, conn, model)
 
 
-def capacity(tx, conn):
+def capacity(tx, conn, *, reservation=None):
+    from .orchestration import uncommitted
+
     cost = conn["data"]["ceiling_micro_usd"]
     items = spent(tx)
     within(items, account(tx)["data"], cost)
     within(items, conn["data"], cost, digest(conn["id"]))
+    for current in (None, conn):
+        calls, room = uncommitted(tx, items, current, exclude=reservation)
+        require(calls >= 1 and room >= cost, "BUDGET_EXCEEDED", "可用额度已为获批任务预留。")
 
 
 class Managed(Gateway):

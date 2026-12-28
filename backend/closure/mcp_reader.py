@@ -104,7 +104,36 @@ def _reply(rid, result=None, error=None):
     sys.stdout.buffer.flush()
 
 
-def main():
+SNAPSHOT = {
+    "name": "read_snapshot",
+    "description": "Parse one authorized UTF-8 CSV snapshot supplied inline. No path or URL.",
+    "inputSchema": {
+        "type": "object",
+        "additionalProperties": False,
+        "required": ["text", "sha256"],
+        "properties": {
+            "text": {"type": "string", "maxLength": 2048},
+            "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        },
+    },
+    "annotations": {"readOnlyHint": True, "destructiveHint": False, "openWorldHint": False},
+}
+
+
+def snapshot(args):
+    if not isinstance(args, dict) or set(args) != {"text", "sha256"} or type(args["text"]) is not str:
+        raise ValueError
+    raw = args["text"].encode()
+    if not 0 < len(raw) <= 2048 or hashlib.sha256(raw).hexdigest() != args["sha256"]:
+        raise ValueError
+    rows = list(csv.reader(io.StringIO(args["text"].lstrip("\ufeff"), newline=""), strict=True))
+    if len(rows) < 2 or not rows[0] or any(len(r) != len(rows[0]) for r in rows):
+        raise ValueError
+    return {"sha256": args["sha256"], "records": rows}
+
+
+def main(inline=False):
+    tool = SNAPSHOT if inline else TOOL
     # No callbacks or parallel jobs. Cancellation for an already-completed call is a no-op.
     phase = "new"
     seen = set()
@@ -158,21 +187,26 @@ def main():
             if set(params) - {"_meta"}:
                 _reply(rid, error=-32602)
             else:
-                _reply(rid, {"tools": [TOOL]})
+                _reply(rid, {"tools": [tool]})
         elif method == "tools/call":
             args = params.get("arguments")
             if (
-                params.get("name") != TOOL["name"]
+                params.get("name") != tool["name"]
                 or set(params) - {"name", "arguments", "_meta"}
                 or not isinstance(args, dict)
-                or set(args) != {"edition"}
-                or not isinstance(args["edition"], str)
-                or args["edition"] not in FILES
+                or (
+                    not inline
+                    and (
+                        set(args) != {"edition"}
+                        or not isinstance(args["edition"], str)
+                        or args["edition"] not in FILES
+                    )
+                )
             ):
                 _reply(rid, error=-32602)
                 continue
             try:
-                result = _verified_csv(args["edition"])
+                result = snapshot(args) if inline else _verified_csv(args["edition"])
             except (ValueError, OSError, csv.Error):
                 _reply(
                     rid,
@@ -192,6 +226,6 @@ def main():
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 1:
+    if sys.argv[1:] not in ([], ["--snapshot"]):
         raise SystemExit(2)
-    main()
+    main(inline=len(sys.argv) > 1)

@@ -211,6 +211,19 @@ def binding(tx: Tx, project_id: str, material: dict, *, agent_id=None, checkpoin
     if kind == "artifact":
         require(data["project_id"] == project_id, "NOT_FOUND")
         require(data["available"] and not data["stale"], "SNAPSHOT_STALE")
+        if citation := row["meta"].get("citation"):
+            # Never send the reference answers with the calculation input.
+            # Recheck the local citation even after a signed delivery.
+            anchor = tx.get("artifacts", citation["id"])
+            require(
+                citation["kind"] == "artifact"
+                and anchor["data"]["project_id"] == project_id
+                and not anchor["meta"].get("citation"),
+                "SNAPSHOT_STALE",
+            )
+            raw_bytes(tx, citation)
+            if guard:
+                tx.guard(lambda: raw_bytes(tx, citation))
         if row["meta"].get("expires_at"):
             expires = parse(row["meta"]["expires_at"])
             require(tx.now < expires, "SNAPSHOT_STALE")
@@ -297,7 +310,11 @@ def required(tx, task):
     project_id = task["data"]["project_id"]
     materials = list(task["data"]["required_inputs"])
     for previous in goals.predecessors(tx, task):
+        if task["meta"].get("release_child"):
+            continue
         require(goals.current_proof(tx, previous), "SNAPSHOT_STALE")
+        if task["meta"].get("work_id") and previous["id"] not in task["meta"]["handoff_ids"]:
+            continue
         run = tx.get("runs", previous["meta"]["accepted_run_id"])
         materials.extend(run["data"]["result_refs"])
     # Source CSV is a required check input only inside its own project.
@@ -412,7 +429,15 @@ def fresh(tx: Tx, snapshot: dict, *, equivalent=False) -> bool:
         agent = tx.get("agents", meta["agent_id"])
         if agent["meta"].get("auth_epoch", 0) != meta["auth_epoch"]:
             return False
-        _access(tx, meta["task_id"], meta["agent_id"], project_id, data["refs"])
+        # A submitted author's temporary execution lease is not a retention
+        # policy. After owner sign-off still verify the immutable evidence,
+        # scope epoch and each input binding, including material expiry.
+        if not (
+            equivalent
+            and meta.get("owner_accepted")
+            and tx.get("applications", meta["owner_accepted"])["meta"]["status"] == "accepted"
+        ):
+            _access(tx, meta["task_id"], meta["agent_id"], project_id, data["refs"])
         for r, proof, bound in zip(data["refs"], data["input_evidence"], data["bindings"], strict=True):
             if (
                 key(proof) != key(r)
@@ -491,6 +516,9 @@ def content(tx: Tx, kind: str, id: str, version: int, review_id=None, run=None) 
                 "SCOPE_DENIED",
             )
         allowed = snap["data"]["input_evidence"]
+        if run["meta"].get("mode") == "managed":
+            direct = tx.get("tasks", run["data"]["task_id"])["data"]["required_inputs"]
+            allowed = [v for v in allowed if any(key(v) == key(r) for r in direct)]
         if kind == "receipt":
             allowed = [a["receipt"] for a in run["meta"].get("actions", []) if a.get("receipt")]
     else:

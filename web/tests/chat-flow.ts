@@ -1,7 +1,8 @@
 import {expect,type Page} from '@playwright/test'
 import {button,nav,pair,cli} from './desk'
 
-export async function prepare(page:Page, baseURL:string|undefined, bootstrap=true,managed=false){
+export async function prepare(page:Page, baseURL:string|undefined, bootstrap=true,managed=false,
+  roles:readonly [string,string]=['解答问题','解答问题']){
   const errors:string[]=[]
   page.on('pageerror',err=>errors.push(err.name))
   page.on('console',msg=>{if(msg.text().includes('private-fixture-'))errors.push('credential in logs')})
@@ -20,7 +21,7 @@ export async function prepare(page:Page, baseURL:string|undefined, bootstrap=tru
     await button(page,'新建长期身份').click()
     const dlg=page.getByRole('dialog')
     await dlg.getByLabel('显示名称').fill(name)
-    await dlg.getByLabel('职责').fill('解答问题')
+    await dlg.getByLabel('职责').fill(roles[chief?0:1])
     if(chief)await dlg.getByLabel('总协调者').check()
     await button(page,'保存身份').click()
     await expect(dlg).toHaveCount(0)

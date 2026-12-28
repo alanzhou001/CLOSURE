@@ -23,7 +23,30 @@ async def respond(req):
     assert "tools" not in body
     messages = body["messages"]
     text = messages[-1]["content"]
-    from closure.planner_gateway import PROMPT
+    from closure.planner_gateway import PROMPT, WORK_PROMPT
+    if messages[0]["content"] == WORK_PROMPT:
+        from closure.crew_tools import METHODS
+        goal=json.loads(text)
+        assert 'CHAT_ALONE' not in text
+        doc=dict(kind='proposal',project_name=goal['project_name'] or '分组变动',
+                 limit=goal['maximum'],note='分别计算和解释。',criteria=[],tasks=[])
+        for i,method in enumerate(('compare','synthesis')):
+            criterion='C'+str(1+i)
+            doc['criteria'].append(dict(key=criterion,text=METHODS[method]))
+            doc['tasks'].append(dict(key='AB'[i],objective=goal['goal'],method=method,executor='assigned',
+                                     depends_on=['A'] if i else [],covers=[criterion]))
+        return httpx.Response(200,content=data(frames(json.dumps(doc,ensure_ascii=False),model=body["model"])))
+    if text.startswith('{') and ('"allowed":' in text or '"receipt":' in text):
+        item=json.loads(text)
+        if "allowed" in item:
+            answer=item["allowed"]
+        else:
+            answer=dict(receipt=item['receipt'],value=item['value'],
+                        finding="首组变化为 "+item['value']+"，以已核对表格为准。"+item["feedback"])
+        return httpx.Response(200,content=data(frames(json.dumps(answer,ensure_ascii=False),model=body["model"])))
+    if text.startswith('只回复更正后的分组列'):
+        name=re.search(r'分组列改为 ([a-z0-9_]+)',str(messages))[1]
+        return httpx.Response(200,content=data(frames(name,model=body["model"])))
     if messages[0]["content"] == PROMPT:
         assert "PRIVATE_OTHER" not in text
         from tests.test_m4_planning import plan_answer

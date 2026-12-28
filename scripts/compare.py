@@ -4,7 +4,7 @@ import argparse
 import json
 import re
 
-from acceptance import CASES, ROOT, check_m4, digest, git
+from acceptance import CASES, ROOT, check_m4, check_m5, digest, git
 
 
 def read(path):
@@ -57,6 +57,7 @@ def verify(revision, tag):
             require((main / image).stat().st_size > 0, image)
         browser[suite] = item
     check_m4(main)
+    teams = check_m5(main)
     for name in (
         "t25-ui",
         "t26-ui",
@@ -89,6 +90,7 @@ def verify(revision, tag):
     )
     return {
         "inputs": run["inputs"],
+        "teams": teams,
         "tests": sorted(results),
         "journey": journey,
         "m4_checks": {k: v for k, v in results.items() if k.startswith("tests/test_m4_")},

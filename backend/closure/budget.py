@@ -304,7 +304,7 @@ def reserve(tx, task, agent, run, caps):
         agent,
         caps,
         high_risk=run["data"]["segment_kind"] == "dispatch",
-        mode=run["meta"].get("mode", "simulated"),
+        mode=run["meta"].get("budget_mode", run["meta"].get("mode", "simulated")),
     )
     for unit, amount in _units(caps).items():
         for account, edge in paths[unit]:
@@ -342,7 +342,12 @@ def validate_reservations(tx, run):
     agent = tx.get("agents", run["meta"]["principal_agent_id"])
     for unit in _units(run["meta"]["cost_caps"]):
         applicable = accounts(
-            tx, run["meta"]["project_id"], agent, unit, task, run["meta"].get("mode", "simulated")
+            tx,
+            run["meta"]["project_id"],
+            agent,
+            unit,
+            task,
+            run["meta"].get("budget_mode", run["meta"].get("mode", "simulated")),
         )
         held = reservations(tx, run["id"], unit)
         require(

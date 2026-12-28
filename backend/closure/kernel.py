@@ -34,6 +34,18 @@ class Settings:
     lease_seconds: int = 90
     global_slots: int = 4
     project_slots: int = 2
+    legacy_dispatch: bool = False
+    work_context_bytes: int = 4 * 8192
+    tool_slots: dict = field(
+        default_factory=lambda: {
+            "table.difference": 2,
+            "table.reproduce": 2,
+            "sandbox.patch": 1,
+            "sandbox.inspect": 1,
+        }
+    )
+    verification_slots: int = 1
+    engineering: object = None
     origin: str = "http://127.0.0.1:8640"
     view_seconds: int = 120
     token_seconds: int = 40
@@ -67,7 +79,9 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if group in ("intake", "proposal"):
+    if name == "delivery.decide":
+        from . import handback as module
+    elif group in ("intake", "proposal"):
         from . import intakes as module
     elif name in ("account.configure", "connection.configure"):
         from . import model_access as module
@@ -161,7 +175,8 @@ def authorize(tx, name, p):
             require(p["parent_task_id"] == run["data"]["task_id"], "SCOPE_DENIED")
     if tx.system["data"]["paused"]:
         require(
-            name
+            (name == "delivery.decide" and p["action"] == "stop")
+            or name
             in {
                 "system.pause",
                 "connection.revoke",

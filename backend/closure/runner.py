@@ -1,8 +1,11 @@
-"""One local deterministic Worker and a separate trusted meter, driven by bounded ticks."""
+"""Leased workers for local, pilot and owner-approved heterogeneous runtimes."""
 
 import base64
 import csv
 import json
+from concurrent.futures import ThreadPoolExecutor
+
+import httpx
 from decimal import Decimal
 from hashlib import sha256
 from io import StringIO
@@ -92,14 +95,19 @@ def perform(kernel, worker, runtimes, *, offset=0, drop_finish=False):
         def read(proof):
             return run.get("worker/evidence/" + proof["id"], kind=proof["kind"], version=proof["version"])
 
-        live_mode = kernel.row("capabilities", lease["runtime_id"])["data"]["mode"] == "live"
+        mode = kernel.row("capabilities", lease["runtime_id"])["data"]["mode"]
+        live_mode, managed = mode == "live", mode == "managed"
         charge = (
             None
             if live_mode
-            else kernel.atomic(lambda tx: budget.begin(tx, run_id, "deterministic-call"))
+            else kernel.atomic(
+                lambda tx: budget.begin(
+                    tx, run_id, "managed-segment" if managed else "deterministic-call"
+                )
+            )
         )
         args = dict(run_id=run_id, fence=lease["fence"])
-        if lease["segment_kind"] == "work" and lease["required_tool_ids"]:
+        if not managed and lease["segment_kind"] == "work" and lease["required_tool_ids"]:
             # This local registry only supports one deterministic proposal. An owner
             # must approve its exact bytes before a separate gateway can proceed.
             artifact = next((r for r in ctx["input_evidence"] if r["kind"] == "artifact"), None)
@@ -115,15 +123,30 @@ def perform(kernel, worker, runtimes, *, offset=0, drop_finish=False):
                 kernel.atomic(lambda tx: budget.settle(tx, charge, 1))
                 result = run.post("worker/effect", dict(args, slot="copy", action=action))
                 return dict(run_id=run_id, charge_id=charge, proposal=result["resource"])
+
+        def heartbeat():
+            # Worker identity is rechecked by exchange. Renewal never resets a round.
+            next_token = worker.post("worker/exchange", dict(claim_id=claim["claim_id"]))["run_token"]
+            run.http.headers["Authorization"] = "Bearer " + next_token
+            run.post("worker/heartbeat", args)
+
         refs = []
         try:
-            if lease["required_tool_ids"] and (
-                lease["segment_kind"] != "resume"
-                or not lease["actions"]
-                or not all(a["state"] == "confirmed" for a in lease["actions"])
+            if (
+                not managed
+                and lease["required_tool_ids"]
+                and (
+                    lease["segment_kind"] != "resume"
+                    or not lease["actions"]
+                    or not all(a["state"] == "confirmed" for a in lease["actions"])
+                )
             ):
                 raise ValueError("Missing tool result")
-            if live_mode:
+            if managed:
+                from .execution_runtime import ManagedRuntime
+
+                mime, data = ManagedRuntime(kernel, lease).run_task(heartbeat)
+            elif live_mode:
                 from .live import invoke
 
                 mime, data = invoke(kernel, lease, ctx, read)
@@ -138,6 +161,13 @@ def perform(kernel, worker, runtimes, *, offset=0, drop_finish=False):
         finally:
             if charge:
                 kernel.atomic(lambda tx: budget.settle(tx, charge, 1))
+        if managed:
+            heartbeat()
+        if managed and error is None and mime is None:
+            from .limited_delegation import release
+
+            ident = kernel.atomic(lambda tx: release(tx, tx.get("runs", run_id), data))
+            return dict(run_id=run_id, charge_id=charge, delegation_id=ident)
         if error is None:
             artifact = run.post(
                 "worker/artifact", dict(args, mime=mime, data_base64=base64.b64encode(data).decode())
@@ -186,7 +216,12 @@ def bind_commission_workers(kernel):
                 and w["data"]["trust_class"] == "business"
                 and parse(w["data"]["expires_at"]) > tx.now
                 and all(
-                    tx.get("capabilities", i)["data"]["mode"] == "simulated"
+                    tx.get("capabilities", i)["data"]["mode"]
+                    == ("managed" if w["meta"].get("managed") else "simulated")
+                    and (
+                        not w["meta"].get("managed")
+                        or tx.get("capabilities", i)["meta"].get("commission") == proposal
+                    )
                     for i in w["data"]["runtime_ids"]
                 )
             ):
@@ -218,34 +253,64 @@ def tick(kernel, until_idle=False, *, boot=False):
                 from .proposals import expire_due
 
                 expire_due(tx)
-            verification.autocheck(tx)
+            verified = verification.autocheck(tx)
             from . import schedule, operations
 
             schedule.fire(tx)
             operations.daily(tx)
             decision.schedule(tx)
             planning.poll(tx)
-            return any(r["data"]["state"] == "queued" for r in tx.all("runs"))
+            if any(r["data"]["state"] == "queued" for r in tx.all("runs")):
+                return True
+            if (
+                until_idle
+                and verified
+                and any(
+                    j["data"]["state"] == "assigned"
+                    and tx.get("tasks", j["data"]["request"]["task_id"])["meta"].get("work_id")
+                    for j in tx.all("_verification_jobs")
+                )
+            ):
+                return "drain"
+            return False
 
         queued = kernel.atomic(cycle)
         if boot:
             mark("scheduler_checked")
+        if queued == "drain":
+            continue
         if not queued:
             break
-        done = False
-        for w in kernel.rows("workers"):
+
+        def serve(w):
             path = home() / ("worker-" + w["id"])
             if not path.exists() or not w["data"]["enabled"]:
-                continue
+                return None
             client = Client(kernel.settings.origin, path.read_text())
             try:
                 mark("worker_claim")
-                result = perform(kernel, client, w["data"]["runtime_ids"])
+                return perform(kernel, client, w["data"]["runtime_ids"])
+            except httpx.HTTPStatusError as error:
+                if w["meta"].get("managed") and error.response.status_code in (401, 403, 404, 409):
+                    # Cancellations and superseded claims are fenced, never retried here.
+                    return None
+                raise
             finally:
                 client.close()
-            if result:
+
+        before = len(performed)
+        pool = []
+        ready = {r["data"]["runtime_id"] for r in kernel.rows("runs") if r["data"]["state"] == "queued"}
+        for w in kernel.rows("workers"):
+            if not ready.intersection(w["data"]["runtime_ids"]):
+                continue
+            if w["meta"].get("managed"):
+                pool.append(w)
+            elif result := serve(w):
                 performed.append(result)
-                done = True
-        if not done:
+        if pool:
+            with ThreadPoolExecutor(max_workers=min(len(pool), kernel.settings.global_slots)) as executor:
+                performed.extend(result for result in executor.map(serve, pool) if result)
+        if len(performed) == before:
             break
     return dict(segments=performed)

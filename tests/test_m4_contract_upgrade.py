@@ -79,7 +79,7 @@ def test_t24_t28_upgrade_dialogue_rolls_back_and_preserves_history(tmp_path, rec
         assert state(db) == before
         migrate(db)
         after = state(db)
-        assert after == before | dict(revision="0008", views=0)
+        assert after == before | dict(revision="0009", views=0)
         k = Kernel(db, Settings(tmp_path / "files", tmp_path / "receiver", m4=True))
         k.settings.models = model_access.Vault(tmp_path.resolve() / "model-keys")
         conversation = k.rows("conversations")[0]
@@ -144,7 +144,7 @@ def test_t24_t30_upgrade_13_receipts_reviews_and_append(tmp_path, record_propert
         assert state(db) == before
         migrate(db)
         after = state(db)
-        assert after == before | dict(revision="0008", views=0)
+        assert after == before | dict(revision="0009", views=0)
         k = Kernel(db, Settings(tmp_path / "files", tmp_path / "receiver", m4=True))
         a, thread = prepare(k)
         [old] = k.rows("applications")
@@ -167,8 +167,68 @@ def test_t24_t30_upgrade_13_receipts_reviews_and_append(tmp_path, record_propert
         assert len(k.rows("projects")) == 2 and len(k.rows("applications")) == 3
         with pytest.raises(RuntimeError, match="Preserve conversation"):
             migrate(db, down=True)
-        assert state(db)["revision"] == "0008" and not k.rows("turns")
+        assert state(db)["revision"] == "0009" and not k.rows("turns")
         record_property(
             "commission_upgrade",
             dict(prior=prior, before=before, after=after, legacy=True, pending=True, append=True),
         )
+
+
+def test_t24_t31_upgrade_14_no_silent_authority(tmp_path):
+    from tests.test_m4_intakes import managed, read as detail
+    from tests.test_m4_conversation_projects import approve
+    from closure.core import DomainError
+
+    prior = "5b59c37cb210add0d434cbcd9b3526d0733e41ec"
+    with empty() as (db, schema):
+        seed(tmp_path, schema, prior, "legacy_work.py")
+        before = state(db)
+        assert before["revision"] == "0008"
+
+        def interrupt(conn, cursor, query, params, ctx, many):
+            if query.startswith("UPDATE alembic_version"):
+                conn.exec_driver_sql("SELECT 1/0")
+
+        event.listen(db, "before_cursor_execute", interrupt)
+        with pytest.raises(DBAPIError):
+            migrate(db)
+        event.remove(db, "before_cursor_execute", interrupt)
+        assert state(db) == before
+        for kind, value in [
+            ("runs", "running"),
+            ("turns", "queued"),
+            ("_m2_calls", "reserved"),
+            ("_attempts", "dispatching"),
+        ]:
+            with db.begin() as conn:
+                conn.exec_driver_sql(
+                    "INSERT INTO resources VALUES (%s,'pending-migration',1,jsonb_build_object('state',%s::text),'{}','test')",
+                    (kind, value),
+                )
+            with pytest.raises(RuntimeError, match="Drain"):
+                migrate(db)
+            with db.begin() as conn:
+                conn.exec_driver_sql("DELETE FROM resources WHERE id='pending-migration'")
+            assert state(db) == before
+        migrate(db)
+        assert state(db) == before | dict(revision="0009", views=0)
+        k = Kernel(db, Settings(tmp_path / "files", tmp_path / "receiver", m4=True))
+        actor = managed(k)
+        [existing] = k.rows("applications")
+        assert "team_id" not in existing["data"] and "work" not in existing["meta"]
+        assert not k.rows("turns") and not k.rows("model_accounts")
+        [pending] = [p for p in k.rows("proposals") if p["data"]["state"] == "pending"]
+        current = detail(k, actor, pending["data"]["intake_id"])
+        assert "orchestration" not in current["draft"]
+        from tests.test_m4_conversation_projects import command
+
+        # A pending local plan must not gain any team or network authority
+        # during migration. Explicit local-only approval still works.
+        with pytest.raises(DomainError) as err:
+            approve(k, actor, current, body=dict(command(current), execution_digest="0" * 64))
+        assert err.value.code == "APPROVAL_STALE"
+        assert k.rows("applications") == [existing] and not k.rows("turns")
+        approve(k, actor, current)
+        assert len(k.rows("applications")) == 2 and not k.rows("turns")
+        assert all("work" not in p["meta"] and "team_id" not in p["data"] for p in k.rows("applications"))
+        assert not any(c["data"]["mode"] == "managed" for c in k.rows("capabilities"))

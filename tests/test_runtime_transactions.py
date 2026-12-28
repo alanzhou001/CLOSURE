@@ -108,7 +108,7 @@ def test_t09_rotate_expire_and_recover_without_reclaiming_same_run(kernel):
     assert kernel.row("tasks", first["data"]["task_id"])["data"]["execution_rounds"] == 2
 
 
-def test_t08_budget_contention_unknown_and_late_metering(kernel):
+def test_t08_t43_budget_contention_unknown_and_late_metering(kernel):
     from closure import budget, execution
     from closure.core import DomainError
 

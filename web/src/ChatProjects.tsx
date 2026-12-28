@@ -12,6 +12,8 @@ type Panel={kind:'choose'|'start'|'existing',initial:Initial,fromInput?:boolean}
 type Props={thread?:View<'conversations'>,person?:View<'identities'>,history?:ConversationHistory,
   canStart:boolean,text:string,file:ConversationAttachment|null,consume:()=>void}
 
+import {stateNames} from "./WorkReceipt"
+
 export function useChatProjects({thread,person,history,canStart,text,file,consume}:Props){
   const {model}=useApp()
   const chief=person?.data.coordinator&&thread&&thread.data.identity_id===person.id&&!thread.data.space_id
@@ -127,7 +129,7 @@ export function useChatProjects({thread,person,history,canStart,text,file,consum
       }).length
       return <button key={r.id} type="button" className="chat-project" onClick={()=>resume(r.id)}>
         <ClipboardList/><span><b>{r.data.target_id?'追加任务':'新建项目'} · {r.data.display_name||'待命名'}</b>
-        <small>{batch?'已批准 · 本批验收 '+passed+' / '+batch.data.task_ids.length:
+        <small>{batch?.data.delivery_state?stateNames[batch.data.delivery_state]:batch?'已批准 · 本批验收 '+passed+' / '+batch.data.task_ids.length:
           label(r.data.state)+' · 修订 '+r.data.revision} · {short(r.id)}</small></span>
       </button>
     })}

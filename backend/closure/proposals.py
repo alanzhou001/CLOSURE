@@ -46,6 +46,10 @@ def capabilities(tx):
 
 
 def candidates(tx, draft):
+    if "orchestration" in draft:
+        from .orchestration import candidates as managed_candidates
+
+        return managed_candidates(draft)
     rows = []
 
     def add(name, eligible, reason):
@@ -79,7 +83,9 @@ def baseline(tx, draft, connection_id=None, *, direct=False):
     space, contact, executor, _ = intakes.references(tx, draft, complete=True)
     caps = capabilities(tx)
     accounts = limits(tx, draft)
-    amendments = project_changes.allowances(tx, draft, accounts, can_extend=direct)
+    amendments = project_changes.allowances(
+        tx, draft, accounts, can_extend=direct or "orchestration" in draft
+    )
     route = []
     if connection_id:
         from . import model_access
@@ -105,8 +111,12 @@ def baseline(tx, draft, connection_id=None, *, direct=False):
         graph_revision=0,
         contract=1,
     )
-    if direct:
+    if direct or "orchestration" in draft:
         bound["budget_changes"] = amendments
+    if "orchestration" in draft:
+        from .orchestration import quote
+
+        bound["work"] = quote(tx, draft)
     if target := draft.get("target"):
         bound.update(
             target=project_changes.project_baseline(tx, draft), graph_revision=target["graph_revision"]
@@ -115,6 +125,13 @@ def baseline(tx, draft, connection_id=None, *, direct=False):
 
 
 def assumptions(tx, draft):
+    if "orchestration" in draft:
+        return [
+            "批准后锁定成员、模型、工具与费用。由调度器自动执行，最终由你验收。",
+            "向所列模型发送任务目标、选定工具的结果和明确授权的交接摘要。私聊历史、密钥与其他项目不随任务传递。",
+            "费用按每次请求上界预留。中断、失败和备用探测计入额度。模型无权改预算或扩大访问范围。",
+            "可复算部分由独立检查器核对。其余标准转交人工，模型说明仍需你判断。",
+        ]
     rows = [
         "建立一个项目和一个受限执行身份。运行与独立验收分开记录。",
         f"本地任务最多调用 {draft['limit']} 次。执行阶段最多 0 次模型调用，费用上限 $0。",
@@ -295,6 +312,14 @@ def decide(tx, row, name, p, version):
         "APPROVAL_STALE",
         "请逐项核对并确认本次本地执行额度的调整。",
     )
+    if "work" in current:
+        require(
+            p.get("execution_digest") == digest(current["work"]),
+            "APPROVAL_STALE",
+            "请单独核对并批准此版本的模型、工具、出域范围与最高费用。",
+        )
+    else:
+        require("execution_digest" not in p, "APPROVAL_STALE")
     from .commission import apply
 
     return apply(tx, row, proposal)

@@ -5,6 +5,7 @@ import type {IntakeDraft as Draft,IntakeOpen} from './contract.generated'
 import {Button,Field,Fields,Options,useApp,ErrorNotice} from './ui'
 import {date,localDate,short} from './model'
 import {attachment} from './Chat'
+import {WorkPolicy,ManagedTemplates,tools,header} from "./WorkPolicy"
 import {Destination,MissionLinks,TargetSummary} from './ProjectTarget'
 
 export type Initial={id?:string,person?:string,space?:string,goal?:string,source?:IntakeOpen['source'],
@@ -32,7 +33,11 @@ function Material({doc:d,patch}:Edit){
     e.target.value=''
     if(!file)return
     setError('')
-    try{patch({material:await attachment(file),reference:null})}
+    try{
+      const material=await attachment(file)
+      const names=header(material.text)
+      patch({material,reference:null,...(d.orchestration?{orchestration:{...d.orchestration,columns:names.length>=5?names.slice(0,5):[]}}:{})})
+    }
     catch(e){setError(e instanceof Error?e.message:'文件读取失败')}
   }
   return <div className="intake-input">
@@ -65,7 +70,7 @@ function Material({doc:d,patch}:Edit){
 
 export function Brief({doc:d,patch,question,feedback,direct}:{question?:string|null,feedback?:string|null,direct?:boolean}&Edit){
   const {model}=useApp()
-  const people=model.all('identities')
+  const people=model.directory
   const chief=people.find(p=>p.data.coordinator)
   const active=model.all('spaces').filter(s=>s.data.state==='active')
   const space=model.find('spaces',d.space_id)
@@ -95,7 +100,7 @@ export function Brief({doc:d,patch,question,feedback,direct}:{question?:string|n
         <div className="route-note"><small>空间负责人</small><b>{space?.data.contact_id?name(space.data.contact_id):'未指定'}</b></div>}
       <Field name="项目名称"><input value={d.project_name} maxLength={240} placeholder="可由负责人建议" onChange={e=>patch({project_name:e.target.value})}/></Field>
       </>}
-      <Field name="本地执行次数上限" hint="每项本地任务占用一次，执行不调用模型。">
+      <Field name="本地执行次数上限" hint={d.orchestration?"各项执行、委派、恢复和返工分别计数。":"每项本地任务占用一次，执行不调用模型。"}>
         <input type="number" min={1} max={64} value={d.limit||''} onChange={e=>patch({limit:Number(e.target.value)})}/>
       </Field>
     </Fields>
@@ -112,6 +117,7 @@ export function Brief({doc:d,patch,question,feedback,direct}:{question?:string|n
       {d.clarification&&!question&&<small>补充口径 · {d.clarification}</small>}
     </div>:<small>手工填写标准与任务，无需模型凭据。拟案方式不可用时，请先创建身份或指定空间负责人。</small>}
     <Material doc={d} patch={patch}/>
+    <WorkPolicy doc={d} patch={patch}/>
   </div>
 }
 
@@ -129,7 +135,7 @@ const single=(key:string,method:string,objective:string,covers:string[]=[],depen
 
 export function Tasks({doc:d,patch}:Edit){
   const {model}=useApp()
-  const people=model.all('identities')
+  const people=model.directory
   const update=(i:number,change:Partial<Task>)=>patch({tasks:d.tasks.map((t,j)=>j===i?{...t,...change}:t)})
   const assign=(v:string)=>patch({tasks:d.tasks.map(t=>({...t,assignee_id:v||null}))})
   const local=(...args:Parameters<typeof single>):Task=>({...single(...args),assignee_id:d.target?.executor_id??null})
@@ -138,7 +144,8 @@ export function Tasks({doc:d,patch}:Edit){
     criteria:[{key:'C1',text:'计算正确'},{key:'C2',text:'报告可追溯'}],
   }:{tasks:[local('A','text_stats','统计行数和字符数并核对文件摘要',['C1'])],criteria:[{key:'C1',text:'文本计数正确'}]})
   return <div className="plan-pane">
-    {!d.tasks.length&&!d.criteria.length&&<div className="plan-callout">
+    {d.orchestration&&!d.tasks.length&&!d.criteria.length&&<ManagedTemplates doc={d} patch={patch}/>}
+    {!d.orchestration&&!d.tasks.length&&!d.criteria.length&&<div className="plan-callout">
       <h3>从空白编排，或选用本地模板</h3>
       <small>均值统计读取表头 x 的单列整数 CSV，按四舍六入五成双保留一位小数。文本计数读取固定文本。</small>
       <div className="actions"><Button onClick={()=>preset(true)}>均值与报告</Button><Button onClick={()=>preset(false)}>文本计数</Button></div>
@@ -151,10 +158,10 @@ export function Tasks({doc:d,patch}:Edit){
       <Button tone="icon" aria-label={'删除标准 '+key} onClick={()=>patch({criteria:d.criteria.filter((_,j)=>i!==j),
         tasks:d.tasks.map(t=>({...t,covers:t.covers.filter(c=>c!==key)}))})}><Trash2/></Button></div>)}
     <div className="split"><h3>任务与依赖 · {d.tasks.length}</h3>
-      <Button disabled={d.tasks.length>=16} onClick={()=>patch({tasks:[...d.tasks,{...single(keyFor(d.tasks,'T'),'checklist',''),
-        assignee_id:d.target?.executor_id??d.tasks[0]?.assignee_id??null}]})}><Plus/>添加任务</Button></div>
-    {d.target&&<p>本批执行人 · {d.target.executor_id?model.name('identities',d.target.executor_id):'新建受限本地身份'}。可在委托内容中调整。</p>}
-    {!d.target&&!!d.tasks.length&&<Field name="本项目执行人" hint="所有任务共用一个受限本地执行身份。模型连接、其他项目权限和工具授权不会转移。">
+      <Button disabled={d.tasks.length>=16} onClick={()=>patch({tasks:[...d.tasks,{...single(keyFor(d.tasks,'T'),d.orchestration?'memo':'checklist',''),
+        assignee_id:d.orchestration?null:d.target?.executor_id??d.tasks[0]?.assignee_id??null}]})}><Plus/>添加任务</Button></div>
+    {!d.orchestration&&d.target&&<p>本批执行人 · {d.target.executor_id?model.name('identities',d.target.executor_id):'新建受限本地身份'}。可在委托内容中调整。</p>}
+    {!d.orchestration&&!d.target&&!!d.tasks.length&&<Field name="本项目执行人" hint="所有任务共用一个受限本地执行身份。模型连接、其他项目权限和工具授权不会转移。">
       <select value={d.tasks[0].assignee_id??''} onChange={e=>assign(e.target.value)}>
         <Options items={people} placeholder="批准时建立本地执行身份" display={p=>model.name('identities',p.id)}/>
       </select>
@@ -166,9 +173,13 @@ export function Tasks({doc:d,patch}:Edit){
       <Fields>
         <Field name={'任务内容 '+t.key}><input maxLength={400} value={t.objective} onChange={e=>update(i,{objective:e.target.value})}/></Field>
         <Field name={'执行方法 '+t.key}><select value={t.method} onChange={e=>update(i,{method:e.target.value})}>
-          {Object.entries(methods).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+          {Object.entries(d.orchestration?tools:methods).map(([key,name])=><option key={key} value={key}>{name}</option>)}
         </select></Field>
       </Fields>
+      {d.orchestration&&<Field name={'执行身份 '+t.key}><select value={t.assignee_id??''} onChange={e=>update(i,{assignee_id:e.target.value||null})}>
+        <Options items={people.filter(p=>!d.orchestration?.pool.length||d.orchestration.pool.includes(p.id))}
+          placeholder="根据模型、岗位和额度自动分配" display={p=>model.name('identities',p.id)}/>
+      </select></Field>}
       {t.method==='checklist'&&<small>仅生成核对清单，结果必须交给人判断。</small>}
       <div className="plan-options"><small>前置任务</small>{d.tasks.filter(r=>r.key!==t.key).map(p=>
         <label className="check" key={p.key}><input type="checkbox" aria-label={t.key+' 依赖 '+p.key} checked={t.depends_on.includes(p.key)}
@@ -193,17 +204,23 @@ export function Document({doc:d}:{doc:Draft}){
     <div className="plan-facts">
       <div><small>空间</small><strong>{d.space_id?model.name('spaces',d.space_id):'新建 · '+d.space_name}</strong></div>
       <div><small>接收人</small><strong>{d.identity_id?model.name('identities',d.identity_id):'手工拟案'}</strong></div>
-      <div><small>执行身份</small><strong>{assignee?model.name('identities',assignee):'新建 · 本地执行'}</strong></div>
-      <div><small>执行上限</small><strong>{d.limit} 次 · $0</strong></div>
+      <div><small>执行身份</small><strong>{d.orchestration?'按任务匹配':assignee?model.name('identities',assignee):'新建 · 本地执行'}</strong></div>
+      <div><small>执行上限</small><strong>{d.orchestration?d.orchestration.max_calls+" 次 · $"+d.orchestration.max_micro_usd/1e6:d.limit+" 次 · $0"}</strong></div>
     </div>
     {d.clarification&&<div className="plan-callout"><b>确认口径</b><p>{d.clarification}</p></div>}
     {(d.material||d.reference)&&<details><summary>固定输入 · {d.material?.name??'全局知识'} {d.valid_until?' · '+date(d.valid_until)+' 到期':''}</summary>
       <code>{d.material?.sha256??d.reference?.sha256}</code><pre>{d.material?.text??model.find('knowledge_versions',d.reference?.version_id)?.data.body??'版本已失效'}</pre></details>}
+    {d.orchestration&&<details><summary>执行与工具范围</summary>
+      {d.tasks.some(t=>t.method==='compare')&&<p>编号、分组、原值、新值、单位依次为 {d.orchestration.columns.join('、')}。同编号以最后一行修正为准，缺失单列。</p>}
+      {d.orchestration.study&&<p>{d.orchestration.study.source} · {d.orchestration.study.locator} · {d.orchestration.study.group} / {d.orchestration.study.value} · {d.orchestration.study.metric} · {d.orchestration.study.dictionary}</p>}
+      {d.orchestration.engineering&&<code>{d.orchestration.engineering.case_id} · {d.orchestration.engineering.digest}</code>}
+      <p>本地执行最多 {d.limit} 次。模型请求最多 {d.orchestration.max_calls} 次。允许备用模型 · {d.orchestration.allow_backup?'是':'否'}</p>
+    </details>}
     <h3>验收标准</h3>
     {d.criteria.map(c=><div className="criterion-line" key={c.key}><code>{c.key}</code><b>{c.text}</b></div>)}
     <h3>任务依赖与验收映射</h3>
     {d.tasks.map(t=><div className="plan-task" key={t.key}><strong>{t.key} · {t.objective}</strong>
-      <small>{methods[t.method]} · 前置 {t.depends_on.join('、')||d.target?.after_task_ids.map(id=>short(id)).join('、')||'无'} · 覆盖 {t.covers.join('、')||'前置任务'}</small>
+      <small>{methods[t.method]??tools[t.method]} · 前置 {t.depends_on.join('、')||d.target?.after_task_ids.map(id=>short(id)).join('、')||'无'} · 覆盖 {t.covers.join('、')||'前置任务'}</small>
     </div>)}
   </div>
 }

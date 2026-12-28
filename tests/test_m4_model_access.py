@@ -122,13 +122,14 @@ def test_t26_native_prompt_and_redacted_http_handles(kernel, tmp_path):
     assert not k.rows("turns")
 
 
-def test_t26_three_models_distinct_destinations_routes_and_limits(kernel, tmp_path):
+def test_t26_four_models_distinct_destinations_routes_and_limits(kernel, tmp_path):
     k = kernel
     a, calls, h = models(k, tmp_path)
     ids = [link(k, a, h, m) for m in access.CATALOG]
     for i in ids:
         assert perform(k, check_link(k, a, i))["state"] == "completed"
-    assert [p for p, _ in calls] == ["deepseek", "deepseek", "openai"]
+    assert [p for p, _ in calls] == ["deepseek", "deepseek", "openai", "openai"]
+    assert calls[-1][1]["reasoning_effort"]=="none" and "temperature" not in calls[-1][1]
     assert "thinking" not in calls[-1][1] and calls[-1][1]["max_completion_tokens"] == 1024
     assert calls[0][1]["max_tokens"] == 1024 and "max_completion_tokens" not in calls[0][1]
     people = [identity(k, name) for name in ("A", "B")]
@@ -141,11 +142,11 @@ def test_t26_three_models_distinct_destinations_routes_and_limits(kernel, tmp_pa
     turn = k.command("turn.request", p | {"ceiling_micro_usd": 7000}, 1, a)["resource"]["id"]
     assert perform(k, turn)["state"] == "completed"
     assert calls[-1][0] == "openai"
-    assert len(calls) == 4
+    assert len(calls) == 5
     assert k.row("identities", people[0])["data"]["primary_id"] == ids[0]
     assert k.row("identities", people[1])["data"]["primary_id"] == ids[1]
     view = k.atomic(access.catalog, a)
-    assert view["calls"] == 4 and view["committed_micro_usd"] == 40000
+    assert view["calls"] == 5 and view["committed_micro_usd"] == 45000
     assert (
         "private-fixture"
         not in str(view) + str(k.rows("connections")) + k.settings.models.journal.read_text()

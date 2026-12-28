@@ -1,4 +1,4 @@
-"""One-use loopback protocol bridge for the fixed public T17 patch exercise.
+"""One-use loopback protocol bridge for T17 and controller-sealed engineering jobs.
 
 No model HTTP client lives here. The caller supplies a metered send() capability.
 Only the locally installed prompt (never part of the incoming request) can reach it.
@@ -10,6 +10,7 @@ import secrets
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from socketserver import TCPServer
 
@@ -33,11 +34,20 @@ def _invalid(_):
     raise ValueError
 
 
-def _exact_prompt(host, body):
+@dataclass(frozen=True)
+class BoundJob:
+    """Set only by the controller after checking the pinned input and active lease."""
+
+    prompt: str = field(repr=False)
+    model: str
+    validate: Callable[[str], None] = field(repr=False)
+
+
+def _exact_prompt(host, body, expected=PATCH_PROMPT):
     codex = host == "codex"
     items = body.get("input" if codex else "messages")
     if codex and isinstance(items, str):
-        return items == PATCH_PROMPT
+        return items == expected
     if not isinstance(items, list) or not items:
         return False
     users = []
@@ -68,8 +78,8 @@ def _exact_prompt(host, body):
     return bool(
         users
         and items[-1]["role"] == "user"
-        and users[-1] == PATCH_PROMPT
-        and all(PATCH_PROMPT not in value for value in users[:-1])
+        and users[-1] == expected
+        and all(expected not in value for value in users[:-1])
     )
 
 
@@ -244,7 +254,7 @@ class _Handler(BaseHTTPRequestHandler):
             raise ValueError
         if body.get("model") != bridge.model:
             raise LookupError
-        if not _exact_prompt(bridge.host, body):
+        if not _exact_prompt(bridge.host, body, bridge._prompt):
             raise PermissionError
         return body.get("stream", False)
 
@@ -267,15 +277,18 @@ class _Handler(BaseHTTPRequestHandler):
         if not bridge._claim(stream):
             return self.send_error(409)
         try:
-            text = bridge._send(PATCH_PROMPT)
+            text = bridge._send(bridge._prompt)
         except Exception:  # noqa: BLE001 - the gateway may raise exceptions containing credentials
             bridge._failed("gateway_failed")
             return self.send_error(502)
         try:
             if not isinstance(text, str) or bridge.token in text or bridge.nonce in text:
                 raise ValueError
-            apply_patch({"mean.py": SOURCE}, text if text.endswith("\n") else text + "\n")
-        except ValueError:
+            if bridge._job is None:
+                apply_patch({"mean.py": SOURCE}, text if text.endswith("\n") else text + "\n")
+            elif bridge._job.validate(text) is not None:
+                raise ValueError
+        except (ValueError, TypeError, KeyError):
             bridge._failed("invalid_patch")
             return self.send_error(502)
         render = _responses if bridge.host == "codex" else _messages
@@ -302,13 +315,31 @@ class HostBridge:
         *,
         model: str | None = None,
         upstream_model: str | None = None,
+        job: BoundJob | None = None,
     ):
-        if host not in _SCHEMA or type(prompt) is not str or prompt != PATCH_PROMPT or not callable(send):
+        self._job = job
+        expected = PATCH_PROMPT
+        allowed = MODELS.values()
+        if job is not None:
+            from .model_access import CATALOG
+
+            if (
+                type(job) is not BoundJob
+                or job.model not in CATALOG
+                or not callable(job.validate)
+                or upstream_model != job.model
+                or not job.prompt
+                or len(job.prompt.encode()) > 8192
+            ):
+                raise ValueError("invalid sealed capability")
+            expected, allowed = job.prompt, (job.model,)
+        self._prompt = expected
+        if host not in _SCHEMA or type(prompt) is not str or prompt != expected or not callable(send):
             raise ValueError("unsupported bridge job")
         self.host = host
         self.upstream_model = upstream_model or MODELS["openai" if host == "codex" else "deepseek"]
         self.model = model or self.upstream_model
-        if self.upstream_model not in MODELS.values() or not re.fullmatch(
+        if self.upstream_model not in allowed or not re.fullmatch(
             r"[a-zA-Z0-9][a-zA-Z0-9_.:/-]{0,127}", self.model
         ):
             raise ValueError("unsupported model")

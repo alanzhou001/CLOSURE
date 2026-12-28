@@ -3,12 +3,13 @@
 import re
 from copy import deepcopy
 
-from . import knowledge
+from . import knowledge, crew_tools
 from .verification import DETAILED_REPORT
 from .contract import STATES
 from .core import DomainError, digest, fail, parse, require, stamp
 
 METHODS = {
+    **crew_tools.METHODS,
     "stats": "计算正确",
     "report": DETAILED_REPORT,
     "text_stats": "文本计数正确",
@@ -190,7 +191,7 @@ def material(tx, draft):
 
 def person(tx, ident, path):
     value = tx.find("identities", ident)
-    if not value:
+    if not value or value["meta"].get("temporary"):
         issue(path, "身份不存在或无权使用，请重新选择。", "SCOPE_DENIED", "identity")
     return value
 
@@ -239,6 +240,15 @@ def references(tx, draft, *, complete=False):
             owners.add(assigned)
         if task["method"] and task["method"] not in METHODS:
             issue(f"tasks/{j}/method", "执行方法不在本地授权目录中。", "SCOPE_DENIED", "method")
+    if "orchestration" in draft:
+        if target := draft.get("target"):
+            from . import project_changes
+
+            project_changes.destination(tx, draft)
+            require(target["executor_id"] is None, "SCOPE_DENIED", "请在各项任务中选择执行人。")
+        return space, recipient, None, material(tx, draft)
+    if any(t["method"] in crew_tools.METHODS for t in draft["tasks"]):
+        issue("tasks", "该方法须单独启用受控执行。", "SCOPE_DENIED")
     if complete and len(owners) > 1:
         issue("tasks", "当前首项目只支持一个执行身份，请统一指派。", "SCOPE_DENIED", "executor")
     if target := draft.get("target"):
@@ -340,6 +350,10 @@ def validate(tx, draft):
             deps = t["depends_on"]
             if len(deps) != 1 or tasks[groups["tasks"][deps[0]]]["method"] != "stats":
                 issue(f"tasks/{j}/depends_on", "可追溯报告必须依赖唯一一项均值统计。")
+    if "orchestration" in draft:
+        from .orchestration import validate as validate_execution
+
+        validate_execution(tx, draft, file)
     if draft["limit"] < len(tasks):
         issue("limit", "本地执行次数上限低于任务数。", "BUDGET_EXCEEDED", "limit")
     if "target" in draft:
@@ -388,9 +402,24 @@ def detail(tx, intake_id, proposal_id=None):
                 for key in ("draft", "comment", "diff", "candidates", "assumptions", "note")
             },
         )
+        if plan := p["meta"]["baseline"].get("work"):
+            review.update(work=plan, execution_digest=digest(plan))
         if amendments := p["meta"].get("budget_changes"):
             review["budget_changes"] = amendments
+    receipt = next(
+        (
+            app
+            for app in tx.all("applications")
+            if app["data"]["intake_id"] == row["id"]
+            and app["meta"].get("work")
+            and (not proposal_id or app["data"]["proposal_id"] == proposal_id)
+        ),
+        None,
+    )
+    from .handback import record as delivery
+
     return dict(
+        **({"delivery": delivery(tx, receipt)} if receipt else {}),
         intake_id=row["id"],
         version=row["version"],
         data=d,

@@ -136,9 +136,14 @@ def rows(tx, kind, q):
 def inbox(tx, run):
     require("message.read" in tx.actions(run), "SCOPE_DENIED")
     pid = tx.project(run)
+    from . import coordination
+
+    sub = coordination.subscription(tx, run) if run["meta"].get("mode") == "managed" else None
     result = []
     for m in sorted(tx.all("messages"), key=lambda x: x["meta"]["commit_seq"]):
         d = m["data"]
+        if (sub and not coordination.visible(sub, m)) or (not sub and m["meta"].get("work_id")):
+            continue
         if d["project_id"] != pid or d["recipient_id"] not in (None, run["data"]["agent_id"]):
             continue
         output = dict(d)
@@ -161,6 +166,10 @@ def page(tx, q, run=None):
     owner = tx.session_id if run is None else "run:" + run["id"]
     epoch = tx.system["meta"]["auth_epoch"]
     query = digest({k: v for k, v in q.items() if k not in ("cursor", "view_id")})
+    if run and run["meta"].get("mode") == "managed":
+        from .coordination import subscription
+
+        query = digest([query, subscription(tx, run)])
     sql = tx.c.exec_driver_sql
     sql("DELETE FROM views WHERE expires_at<=%s OR epoch<>%s", (tx.now, epoch))
     if "cursor" in q or "view_id" in q:

@@ -45,7 +45,7 @@ def bearer(kernel, token):
     return TestClient(
         create_app(kernel),
         base_url=kernel.settings.origin + "/api/v1/",
-        headers={"X-Closure-Contract": "1.4.0", "Authorization": "Bearer " + token},
+        headers={"X-Closure-Contract": "1.5.0", "Authorization": "Bearer " + token},
     )
 
 
@@ -81,7 +81,7 @@ def narrow(kernel, w):
 
 
 def test_t03_every_command_has_a_positive_and_negative_wire_case():
-    assert len(MATRIX) == 57
+    assert len(MATRIX) == 58
     assert set(MATRIX) == {name.split("/", 1)[1] for name in EXAMPLES if name.startswith("accept/")}
     assert set(MATRIX) == {name.split("/", 1)[1] for name in EXAMPLES if name.startswith("reject/")}
     assert set(MATRIX) - set(OWNER_M1) == {
@@ -114,6 +114,7 @@ def test_t03_every_command_has_a_positive_and_negative_wire_case():
         "proposal.return",
         "proposal.expire",
         "proposal.approve_apply",
+        "delivery.decide",
     }
     assert set(RUN_M1) == {
         "agent.create",

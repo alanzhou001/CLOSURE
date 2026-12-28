@@ -1,10 +1,13 @@
 
 import {useEffect,useRef,useState} from 'react'
-import type {IntakeDetail as Detail,IntakeDraft as Draft,PlanningQuote,Command,ProposalApprove} from './contract.generated'
+import type {IntakeDetail as Detail,IntakeDraft as Draft,PlanningQuote,Command,ProposalApprove,WorkRecord,DeliveryDecision,View} from './contract.generated'
 import {explain,RequestError} from './api'
 import {useApp} from './ui'
 import {blank,type Initial} from './PlanFields'
 
+// A typed FEATURE_DISABLED is a refusal before any write. Unknown 5xx
+// responses and failures *after* commit still require exact-key recovery.
+const refused=(e:unknown)=>e instanceof RequestError&&e.status>0&&(e.status<500||e.code==='FEATURE_DISABLED')
 type Step='brief'|'tasks'|'review'|'send'|'confirm'|'receipt'
 type Replay={command:Command,key:ReturnType<typeof crypto.randomUUID>}
 export function bound(q:Detail):ProposalApprove{
@@ -99,9 +102,31 @@ export function useIntake(initial:Initial){
     void workspace.api.intake(id).then(q=>{if(activeRead)show(q)}).catch(e=>{if(activeRead)setError(explain(e))})
     return ()=>{activeRead=false}
   },[stale,id,workspace,dirty,comment,watch,uncertain,offline,step,busy])
+  // Delivery events can change while the signed intake itself stays immutable.
+  const delivery=row?.delivery
+  useEffect(()=>{
+    if(!id||step!=='receipt'||!delivery||offline||busy||uncertain)return
+    const signal=new AbortController()
+    const waiting=['executing','blocked'].includes(delivery.state)
+    const refresh=async()=>{
+      if(signal.signal.aborted||active.current)return
+      try{
+        const q=await workspace.api.intake(id,undefined,signal.signal)
+        if(q.delivery&&!active.current&&!signal.signal.aborted)setRow(previous=>
+          previous?.delivery?.digest===q.delivery?.digest?previous:q)
+      }catch(err){if(!signal.signal.aborted)setError(explain(err))}
+    }
+    if(receipt?.version!==delivery.version)void refresh()
+    const timer=window.setInterval(()=>{if(document.visibilityState==='visible')void refresh()},waiting?1700:12000)
+    return ()=>{signal.abort();window.clearInterval(timer)}
+  },[id,step,delivery?.version,delivery?.state,receipt?.version,offline,busy,uncertain,workspace])
   function patch(change:Partial<Draft>){
     if('identity_id' in change)setRoute('')
-    setDoc(current=>({...current,...change}))
+    setDoc(current=>{
+      const next={...current,...change}
+      if(!next.orchestration)delete next.orchestration
+      return next
+    })
     setDirty(true);setPreview(undefined);setQuote(undefined);setNotice('');setError('')
   }
   function origin(){
@@ -120,7 +145,7 @@ export function useIntake(initial:Initial){
         const task=/^\/payload\/draft\/(tasks|criteria)/.test(path)
         setStep(task?'tasks':'brief')
         setPreview(undefined);setQuote(undefined)
-      }else if(step==='confirm'&&e instanceof RequestError&&e.status>0&&e.status<500){
+      }else if(step==='confirm'&&refused(e)){
         setStep('review');setPreview(undefined)
       }
       setError(explain(e))
@@ -138,7 +163,7 @@ export function useIntake(initial:Initial){
       return {result,current}
     }catch(e){
       // The command may have committed before either the response or the detail refresh failed.
-      if(committed||!(e instanceof RequestError&&e.status&&e.status<500))setUncertain({command,key})
+      if(committed||!refused(e))setUncertain({command,key})
       else setUncertain(undefined)
       throw e
     }
@@ -176,6 +201,10 @@ export function useIntake(initial:Initial){
     if(command.type==='intake.plan'){
       setRoute('');setTurnId(r.resource.id)
       setNotice('已提交一次规划请求。关闭后仍可在原委托中继续。')
+    }else if(command.type==='delivery.decide'){
+      setNotice({accept:'本版成果已签收。',return:'已退回受影响的任务，原版本记录保留。',stop:'已停止新的执行。'}[command.payload.action])
+    }else if(command.type==='review.submit'){
+      setNotice('已提交本项独立评审。')
     }else if(command.type==='proposal.return'){
       setNotice('已退回。可继续手工修订，或主动发起下一次拟案。')
     }else if(command.type==='proposal.approve_apply'){
@@ -202,9 +231,22 @@ export function useIntake(initial:Initial){
   const confirm=()=>act(async()=>{
     if(!row||!review||dirty||stale)return
     const command:Command={type:'proposal.approve_apply',expected_version:review.version,payload:{...bound(row),
+      ...(review.execution_digest?{execution_digest:review.execution_digest}:{}),
       ...(review.budget_changes?{budget_changes:review.budget_changes}:{})}}
     await workspace.api.preview(command)
     setPreview(command);setStep('confirm')
+  })
+  const decide=(delivery:WorkRecord,action:DeliveryDecision["action"],task_id:string|null,comment:string)=>act(async()=>{
+    await post({type:'delivery.decide',expected_version:delivery.version,payload:{
+      application_id:delivery.application_id,digest:delivery.digest,action,task_id,comment:comment.trim()}})
+  })
+  const assess=(review:View<'reviews'>,failed:string,reason:string)=>act(async()=>{
+    const req=review.data.request
+    await post({type:'review.submit',expected_version:review.version,payload:{
+      review_id:req.review_id,task_id:req.task_id,target_run_id:req.target_run_id,snapshot_id:req.snapshot_id,
+      criteria_version:req.criteria_version,manifest_hash:req.manifest_hash,evidence:req.evidence,
+      checks:req.required_checks.filter(c=>!failed||c.key===failed).map(c=>({key:c.key,evidence:req.evidence})),
+      verdict:failed?'fail':'pass',reason:reason.trim()}})
   })
   const expire=()=>act(async()=>{
     if(!row||!review)return
@@ -222,5 +264,5 @@ export function useIntake(initial:Initial){
   }
   return {app,doc,patch,row,review,step,to,quote,busy,error,notice,dirty,uncertain,pending,turns,latest,preview,route,choice,connection,
     person,setRoute,compare,showPast,comment,setComment,stale,offline,paused,reviewing,versions,receipt,root,watch,
-    save,previewManual,requestQuote,plan,cancel,sendBack,confirm,expire,finish,reload,verify}
+    decide,assess,save,previewManual,requestQuote,plan,cancel,sendBack,confirm,expire,finish,reload,verify}
 }

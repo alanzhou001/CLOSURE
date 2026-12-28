@@ -26,6 +26,7 @@ def command(tx, name, p, version):
         existing = tx.get("identities", p["identity_id"]) if name == "identity.revise" else None
         if existing:
             tx.check_version(existing, version)
+            require(not existing["meta"].get("temporary"), "SCOPE_DENIED")
         profile = {k: p[k] for k in ("name", "role", "coordinator")}
         if profile["coordinator"]:
             require(
@@ -42,7 +43,7 @@ def command(tx, name, p, version):
         tx.check_version(space, version)
         require(space["data"]["state"] == "active", "INVALID_TRANSITION")
         if p["identity_id"]:
-            tx.get("identities", p["identity_id"])
+            require(not tx.get("identities", p["identity_id"])["meta"].get("temporary"), "SCOPE_DENIED")
         tx.touch(space)["data"]["contact_id"] = p["identity_id"]
         return space
     if name == "participation.revoke":
@@ -51,8 +52,17 @@ def command(tx, name, p, version):
         require(row["data"]["state"] == "active", "INVALID_TRANSITION")
         return _revoked(tx, row)
     require(name == "participation.bind")
-    tx.get("identities", p["identity_id"])
+    person = tx.get("identities", p["identity_id"])
     agent = tx.get("agents", p["agent_id"])
+    if temporary := person["meta"].get("temporary"):
+        require(
+            tx.get(
+                "capabilities",
+                tx.get("agent_specs", agent["data"]["current_spec_id"])["data"]["spec"]["runtime_id"],
+            )["meta"].get("commission")
+            == temporary,
+            "SCOPE_DENIED",
+        )
     tx.check_version(agent, version)
     require(tx.project(agent) == p["project_id"] and not agent["data"]["parent_id"], "SCOPE_DENIED")
     organization.active(tx, p["project_id"])

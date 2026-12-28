@@ -254,6 +254,8 @@ def claim(tx: Tx, p):
         if not decision.live_worker(worker, tx.now, meta["project_id"], data["runtime_id"], trust):
             continue
         task = tx.get("tasks", data["task_id"])
+        if meta.get("mode") == "managed" and worker["id"] != task["meta"]["assignment"]["worker_id"]:
+            continue
         try:
             _queued_ok(tx, run, task)
         except DomainError as err:
@@ -430,6 +432,13 @@ def yield_run(tx, run, reason):
 
 
 def _has_unknown(tx, run):
+    if run["meta"].get("mode") == "managed":
+        app = tx.get("applications", run["meta"]["work_id"])
+        if app["meta"].get("uncertain") or any(
+            tx.get("turns", tid)["data"]["state"] in ("running", "unknown", "cancelled")
+            for tid in run["meta"].get("turn_ids", [])
+        ):
+            return True
     return any(r["data"]["state"] == "unknown" for r in budget.reservations(tx, run["id"]))
 
 
@@ -521,6 +530,10 @@ def finish(tx, run, p):
                 "EVIDENCE_MISMATCH",
             )
         knowledge.raw_bytes(tx, output)
+    if state == "succeeded" and run["meta"].get("mode") == "managed":
+        from .teamwork import attest
+
+        attest(tx, run, outputs)
     if state == "succeeded" and run["meta"].get("mode") == "live":
         _check_live_output(tx, run, outputs)
     data.update(result_refs=outputs, error_code=result["error_code"])
@@ -556,6 +569,8 @@ def _queued_ok(tx, run, task):
 
 
 def _can_recompute(tx, task, run):
+    if run["meta"].get("mode") == "managed" and run["meta"].get("turn_ids"):
+        return False
     if _has_unknown(tx, run) or not tx.scope_active(run["meta"]["project_id"]):
         return False
     if any(
@@ -577,7 +592,12 @@ def _expire_agents(tx):
     agents = sorted(tx.all("agents"), key=lambda a: -a["data"]["depth"])
     for agent in agents:
         data = agent["data"]
-        if data["state"] == "archived" or not data["expires_at"] or parse(data["expires_at"]) > tx.now:
+        released = agent["meta"].get("released_by")
+        if (
+            data["state"] == "archived"
+            or not data["expires_at"]
+            or (not released and parse(data["expires_at"]) > tx.now)
+        ):
             continue
         if any(
             r["data"]["state"] in decision.ACTIVE and r["meta"]["principal_agent_id"] == agent["id"]
@@ -591,7 +611,13 @@ def _expire_agents(tx):
             continue
         tx.touch(agent)["data"]["state"] = "archived"
         budget.release(tx, agent)
-        tx.event("agent.changed", agent, "TTL_EXPIRED")
+        if released:
+            from . import teamwork
+
+            teamwork.retire(tx, tx.get("applications", released))
+            tx.event("agent.changed", agent)
+        else:
+            tx.event("agent.changed", agent, "TTL_EXPIRED")
         count += 1
     return count
 

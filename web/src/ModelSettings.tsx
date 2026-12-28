@@ -36,7 +36,8 @@ function AccountForm({account,directory:d}:{account?:Account,directory:Directory
     return {type:'account.configure',expected_version:account?.version??null,
        payload:{enabled:true,expires:new Date(str(f,'expires')).toISOString(),max_calls,max_micro_usd}}
   }}>
-    <p>所有模型、智能体、探测、对话和拟案共用此额度。任一上限用尽即停止。</p>
+    <p>所有模型、智能体、探测、对话、拟案与团队执行共用此额度。任一上限用尽即停止。</p>
+    {!!d.held_calls&&<p className="notice warning">团队尚有 {d.held_calls} 次预留。改变账户授权会使未完成的执行授权失效，请先处理相关委托。</p>}
     <Limits calls={account?.data.max_calls??limit} money={account?.data.max_micro_usd??200000}/>
     <Field name="授权截止时间" hint="按本机时间。延期不会清除已用额度，旧连接到期需单独核对续期。">
       <input name="expires" type="datetime-local" required defaultValue={localDate(expires&&Date.parse(expires)>Date.now()?expires:new Date(Date.now()+(d.testing?1:24*7)*3600000).toISOString())}/>
@@ -111,9 +112,10 @@ export function ModelSettings({directory:d,refresh}:{directory:Directory,refresh
       <Button tone={ready?'':'primary'} onClick={()=>open('设置调用额度',<AccountForm account={a} directory={d}/>)}><SlidersHorizontal/>{ready?'调整总额度':'设置调用额度'}</Button>
     </>}>
       {a?<div className="account-overview"><div className="stack"><h3><ShieldCheck/>{ready?'已启用':a.data.enabled?'授权已到期':'已停用'}</h3>
-        <small>授权截至 {date(a.data.expires)} · {d.testing?'仅限公开验收':'手动探测、对话与拟案'}</small></div>
+        <small>授权截至 {date(a.data.expires)} · {d.testing?'仅限公开验收':'探测、对话、拟案及逐案授权的执行'}</small></div>
         <div className="stack"><strong>已占用 {d.calls} / {a.data.max_calls} 次</strong>
-          <progress aria-label="工作台次数占用" value={d.calls} max={a.data.max_calls}/>
+          <progress aria-label="工作台次数占用" value={d.calls+(d.held_calls??0)} max={a.data.max_calls}/>
+          {!!d.held_calls&&<small>另有团队预留 {d.held_calls} 次 · {price(d.held_micro_usd??0)}</small>}
           <small>{price(d.committed_micro_usd)} / {price(a.data.max_micro_usd)} · 按上限预留</small></div></div>
         :<p>尚未授权模型调用。先设定次数和费用上限，再探测连接、为智能体选择模型。</p>}
     </Section>
@@ -126,10 +128,10 @@ export function ModelSettings({directory:d,refresh}:{directory:Directory,refresh
       <div className="model-grid">{links.map(c=><ConnectionCard key={c.id} c={c} directory={d}/>)}</div>
     </Section>
     <Section title="智能体主备分配">
-      {model.all('identities').map(p=><article className="identity-route" key={p.id}>
+      {model.directory.map(p=><article className="identity-route" key={p.id}>
         <strong>{model.name('identities',p.id)}</strong><Routes person={p} compact/>
       </article>)}
-      {!model.all('identities').length&&<small>请先在首页创建长期身份。</small>}
+      {!model.directory.length&&<small>请先在首页创建长期身份。</small>}
     </Section>
   </>
 }

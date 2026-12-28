@@ -1,5 +1,5 @@
 {
-  "version": "1.4.0",
+  "version": "1.5.0",
   "commands": {
     "space.create": {
       "target": "新 Space",
@@ -890,6 +890,21 @@
         "T30"
       ],
       "payload": "ProposalApprove",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "delivery.decide": {
+      "target": "交付验收、返工或停止",
+      "cas": "交付版本与证据摘要",
+      "tests": [
+        "T32"
+      ],
+      "payload": "DeliveryDecision",
       "min_phase": "M4",
       "scope_by": "owner",
       "principals": [

@@ -8379,5 +8379,143 @@
       "pointer": "/draft/target/project_id",
       "keyword": "format"
     }
+  },
+  {
+    "name": "accept/DeliveryDecision",
+    "definition": "DeliveryDecision",
+    "data": {
+      "application_id": "10000000-0000-4000-8000-000000000001",
+      "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "action": "accept",
+      "comment": "",
+      "task_id": null
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/ExecutionPolicy",
+    "definition": "ExecutionPolicy",
+    "data": {
+      "mode": "auto",
+      "objective": "balanced",
+      "max_calls": 4,
+      "max_micro_usd": 20000,
+      "until": "2030-01-01T00:00:00Z",
+      "retries": 0,
+      "allow_backup": false,
+      "pool": [],
+      "columns": []
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/WorkPlan",
+    "definition": "WorkPlan",
+    "data": {
+      "assignments": [
+        {
+          "key": "A",
+          "method": "memo",
+          "identity_id": "10000000-0000-4000-8000-000000000001",
+          "identity_version": 1,
+          "name": "Writer",
+          "role": "writing",
+          "connection_id": "10000000-0000-4000-8000-000000000001",
+          "connection_version": 2,
+          "alias": "primary",
+          "route": "primary",
+          "model": "deepseek-flash",
+          "provider": "deepseek",
+          "price_revision": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "tool": "brief.read",
+          "calls": 2,
+          "micro": 10000,
+          "estimated_micro": 900,
+          "cost_basis": "prior",
+          "start_ms": 0,
+          "end_ms": 14,
+          "ready_ms": 0,
+          "forecast": "prior",
+          "reason": "匹配",
+          "eligible": 1,
+          "handoffs": []
+        }
+      ],
+      "excluded": [],
+      "account_version": 1,
+      "revision": 1,
+      "until": "2030-01-01T00:00:00Z",
+      "micro": 10000,
+      "calls": 2,
+      "makespan_ms": 14,
+      "optimal": true,
+      "explored": 2,
+      "objective": "speed",
+      "mode": "auto",
+      "material": null
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/WorkRecord",
+    "definition": "WorkRecord",
+    "data": {
+      "application_id": "10000000-0000-4000-8000-000000000001",
+      "version": 1,
+      "digest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+      "team_id": "10000000-0000-4000-8000-000000000001",
+      "graph_revision": 1,
+      "state": "executing",
+      "tasks": [],
+      "calls": 0,
+      "held_calls": 4,
+      "held_micro": 20000,
+      "committed_micro": 0,
+      "estimated_micro": null,
+      "unknown": false,
+      "inbox": [],
+      "decisions": [],
+      "trace": null,
+      "timing": null,
+      "gaps": [],
+      "summary": ""
+    },
+    "valid": true
+  },
+  {
+    "name": "accept/delivery.decide",
+    "definition": "Command",
+    "data": {
+      "type": "delivery.decide",
+      "expected_version": 1,
+      "payload": {
+        "application_id": "10000000-0000-4000-8000-000000000001",
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "action": "accept",
+        "comment": "",
+        "task_id": null
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "reject/delivery.decide",
+    "definition": "Command",
+    "data": {
+      "type": "delivery.decide",
+      "expected_version": 1,
+      "payload": {
+        "application_id": "10000000-0000-4000-8000-000000000001",
+        "digest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "action": "auto",
+        "comment": "",
+        "task_id": null
+      }
+    },
+    "valid": false,
+    "error": {
+      "pointer": "/payload/action",
+      "keyword": "enum"
+    }
   }
 ]

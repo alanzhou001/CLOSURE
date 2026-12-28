@@ -22,6 +22,7 @@ SERVER = "closure-m1-reader"
 VERSION = "1.0.0"
 TOOL = "verify_csv"
 TOOL_DIGEST = "378f19d4337fd39630ae17a11ad049f288cc35d7eb8e668fba72ef7a88f7e2c1"
+SNAPSHOT_PIN = "0cc87abda35bea676e57b64da26d102940d702b2b8be5fbe807fc4ce96211761"
 
 
 class MCPError(Exception):
@@ -58,10 +59,10 @@ def _argv():
     )
 
 
-def _open():
+def _open(*, inline=False):
     try:
         return subprocess.Popen(
-            _argv(),
+            _argv() + (("--snapshot",) if inline else ()),
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.DEVNULL,
@@ -183,13 +184,13 @@ class _Session:
             raise
 
 
-def _discover(session):
+def _discover(session, tool_name=TOOL, pin=TOOL_DIGEST):
     result = session.request(
         "initialize",
         {
             "protocolVersion": PROTOCOL,
             "capabilities": {},
-            "clientInfo": {"name": "closure", "version": "1.4.0"},
+            "clientInfo": {"name": "closure", "version": "1.5.0"},
         },
     )
     caps = result.get("capabilities")
@@ -215,16 +216,16 @@ def _discover(session):
             if not isinstance(name, str) or not name or name in names or len(names) >= 32:
                 raise MCPError("MCP_LIST")
             names.add(name)
-            if name == TOOL:
+            if name == tool_name:
                 # Never compile or fetch an advertised schema or execute its description.
                 try:
-                    pinned = digest(tool) == TOOL_DIGEST
+                    pinned = digest(tool) == pin
                 except (ValueError, RecursionError):
                     pinned = False
                 if not pinned:
                     raise MCPError("MCP_TOOL_CHANGED")
         if "nextCursor" not in listing:
-            if TOOL not in names:
+            if tool_name not in names:
                 raise MCPError("MCP_TOOL_MISSING")
             return
         cursor = listing["nextCursor"]
@@ -304,6 +305,52 @@ def read(
         gate("call")
         result = session.request("tools/call", {"name": TOOL, "arguments": frozen["arguments"]})
         return _output(result, frozen)
+    finally:
+        _close(proc)
+
+
+def read_snapshot(text: str, *, authorize: Callable[[str, str], None]):
+    """One MCP process per authorized snapshot, without access to the store, ambient keys or paths."""
+    from hashlib import sha256
+
+    if type(text) is not str or not 0 < len(text.encode()) <= 2048:
+        raise MCPError("MCP_ARGUMENTS")
+    sha = sha256(text.encode()).hexdigest()
+
+    def gate(stage):
+        if authorize(stage, sha) is not None:
+            raise MCPError("MCP_DENIED", sent=stage == "result")
+
+    gate("probe")
+    proc = _open(inline=True)
+    try:
+        session = _Session(proc, time.monotonic() + 5.0, None)
+        _discover(session, "read_snapshot", SNAPSHOT_PIN)
+        gate("call")
+        parameters = {"name": "read_snapshot", "arguments": {"text": text, "sha256": sha}}
+        result = session.request("tools/call", parameters)
+        gate("result")
+        expected = reader.snapshot(parameters["arguments"])
+        try:
+            [block] = result["content"]
+            if (
+                result.get("isError") is not False
+                or block.get("type") != "text"
+                or set(result) != {"isError", "content", "structuredContent"}
+                or result["structuredContent"] != expected
+                or reader.decode(block["text"].encode()) != expected
+            ):
+                raise ValueError
+        except (ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            raise MCPError("MCP_OUTPUT", sent=True) from None
+        return result["structuredContent"]["records"], dict(
+            protocol=PROTOCOL,
+            tool="read_snapshot",
+            tool_digest=SNAPSHOT_PIN,
+            source=sha,
+            args=digest(parameters),
+            reply=digest(expected),
+        )
     finally:
         _close(proc)
 

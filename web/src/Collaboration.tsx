@@ -26,7 +26,7 @@ function Portrait({id}:{id:string}){
 }
 
 function layout(model:Model,projects:Row[],expanded:boolean){
-  const people=model.all('identities'),chief=people.find(p=>p.data.coordinator)
+  const people=model.directory,chief=people.find(p=>p.data.coordinator)
   const spaces=model.all('spaces')
   const delegated=new Set(model.all('intakes').filter(i=>i.data.state==='applied'&&i.data.identity_id===chief?.id)
     .map(i=>i.data.project_id))
@@ -143,7 +143,7 @@ function Network({projects,expanded}:{projects:Row[],expanded:boolean}){
 
 function FirstContacts(){
   const {model,inspect}=useApp()
-  const people=[...model.all('identities')].sort((a,b)=>Number(b.data.coordinator)-Number(a.data.coordinator))
+  const people=[...model.directory].sort((a,b)=>Number(b.data.coordinator)-Number(a.data.coordinator))
   return <div className="first-network">
     {people.length?<div className="first-orbits">{people.slice(0,7).map(p=>
       <button key={p.id} title={p.data.role} style={tone(p.data.coordinator?shades[0]:hue(p.id))}

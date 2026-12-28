@@ -182,7 +182,9 @@ def outstanding(tx):
         if not tx.scope_active(pid):
             continue
         live = tx.get("graphs", pid)["data"]["nodes"]
-        for tid in batch["task_ids"]:
+        if receipt["meta"].get("status") == "stopped":
+            continue
+        for tid in receipt["meta"].get("mapping", {}).values() or batch["task_ids"]:
             if tid not in live:
                 continue
             data = tx.get("tasks", tid)["data"]
@@ -191,7 +193,15 @@ def outstanding(tx):
                 and not data["stale"]
                 and not data["execution_rounds"]
             ):
-                demand.update([GLOBAL, batch["space_id"], batch["mission_id"], pid, batch["agent_id"]])
+                demand.update(
+                    [
+                        GLOBAL,
+                        batch["space_id"],
+                        batch["mission_id"],
+                        pid,
+                        data.get("assigned_agent_id") or batch["agent_id"],
+                    ]
+                )
     return demand
 
 

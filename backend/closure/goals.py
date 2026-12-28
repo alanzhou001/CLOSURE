@@ -89,9 +89,16 @@ def eligible(tx, task):
     if t["stale"] or task["id"] not in graph["nodes"] or not tx.scope_active(t["project_id"]):
         return False
     m = tx.ancestors(t["project_id"])[1]["data"]
-    return graph["criteria_version"] == m["criteria_version"] == t["criteria_version"] and all(
-        current_proof(tx, p) for p in predecessors(tx, task)
-    )
+    if (
+        graph["criteria_version"] != m["criteria_version"]
+        or m["criteria_version"] != t["criteria_version"]
+    ):
+        return False
+    if task["meta"].get("wait_for_delegation"):
+        return False
+    if task["meta"].get("release_child"):
+        return True
+    return all(current_proof(tx, p) for p in predecessors(tx, task))
 
 
 def _state(tx, task, state, reason=None):
@@ -207,13 +214,30 @@ def read_progress(tx: Tx, mission: dict) -> dict:
         if key in pending or not tasks_by_key[key]:
             missing.append(key)
         elif all(
-            _tree_current(tx, t, seen) and key in t["meta"].get("proofs", {}) for t in tasks_by_key[key]
+            _tree_current(tx, t, seen)
+            and key in t["meta"].get("proofs", {})
+            and (
+                not t["meta"].get("work_id")
+                or tx.get("applications", t["meta"]["work_id"])["meta"]["status"] == "accepted"
+            )
+            for t in tasks_by_key[key]
         ):
             accepted.append(key)
     unresolved = any(
         tx.project(r) in relevant and r["data"]["unresolved"] for r in tx.all("reconciliations")
     )
-    complete = bool(accepted) and len(accepted) == len(m["acceptance"]) and not unresolved
+    pending_delivery = any(
+        app["data"]["mission_id"] == mission["id"]
+        and app["meta"].get("work")
+        and app["meta"]["status"] in ("executing", "submitted")
+        for app in tx.all("applications")
+    )
+    complete = (
+        bool(accepted)
+        and len(accepted) == len(m["acceptance"])
+        and not unresolved
+        and not pending_delivery
+    )
     return m | {"accepted_keys": accepted, "unmapped_keys": missing, "complete": complete}
 
 
@@ -270,7 +294,7 @@ def _wake(tx, task):
         if task["data"]["state"] not in TERMINAL:
             _state(tx, task, "blocked", "CHILD_BLOCKED")
     elif d["state"] in ("waiting", "blocked") and current_proof(tx, child):
-        if task["data"]["blocked_reason"] == "CHILD_BLOCKED":
+        if task["data"]["blocked_reason"] in ("CHILD_BLOCKED", "AWAIT_CHILD"):
             _state(tx, task, "pending")
         if task["data"]["state"] == "pending":
             tx.touch(delegation)["data"]["state"] = "released"
@@ -310,6 +334,26 @@ def refresh(tx: Tx, project_id: str):
                     _state(tx, task, "ready")
     _progress(tx, mission)
     _blackboard(tx, project, mission, nodes)
+    # Keep the owner's cross-project list synchronized with the detailed receipt.
+    # A historical decision stays immutable even when current evidence expires.
+    for app in tx.all("applications"):
+        if app["data"]["project_id"] != project_id or not app["meta"].get("work"):
+            continue
+        prior = app["meta"]["status"]
+        if prior == "stopped":
+            continue
+        latest = [tx.get("tasks", tid) for tid in app["meta"]["mapping"].values()]
+        status = prior
+        if any(t["data"]["stale"] or t["id"] not in graph["nodes"] for t in latest):
+            status = "stale"
+        elif app["meta"].get("uncertain") or any(
+            t["data"]["state"] in ("failed", "cancelled", "blocked")
+            and t["data"]["blocked_reason"] != "AWAIT_CHILD"
+            for t in latest
+        ):
+            status = "blocked"
+        if status != app["data"].get("delivery_state"):
+            tx.touch(app)["data"]["delivery_state"] = status
 
 
 def revise_mission(tx: Tx, mission_row: dict, old_criteria: list):
@@ -589,6 +633,23 @@ def _revise(tx, p, expected, *, delegating=False):
             message = message.replace(ident, name)
         fail("GRAPH_CYCLE", message)
     mapping = _mapping_change(tx, mission, pid, p["mappings"], resolve, p["reason"])
+    # A graph editor may add disjoint work. Removing, remapping or attaching
+    # inputs to an authorized job requires an explicit new owner decision.
+    for ident in old:
+        prior = tx.get("tasks", ident)
+        work_id = prior["meta"].get("work_id")
+        if not work_id or ident in getattr(tx, "returning_tasks", ()):
+            continue
+        app = tx.get("applications", work_id)
+        if app["meta"]["status"] in ("stopped", "accepted"):
+            continue
+        require(
+            ident in retained
+            and {a for a, b in _edges(graph) if b == ident} == {a for a, b in edges if b == ident}
+            and _checks(before, ident) == _checks(mapping, ident),
+            "APPROVAL_STALE",
+            "不能在已授权的团队中替换任务、前置材料或验收责任。请退回返工或重新送审。",
+        )
     revision = graph["revision"] + 1
     run = None
     if tx.actor["role"] == "R" and not delegating:

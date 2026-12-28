@@ -78,6 +78,7 @@ class HostJob:
     policy: str
     inputs: str
     timeout_seconds: int = 30
+    review: bool = False
 
 
 @dataclass(frozen=True)
@@ -91,6 +92,7 @@ class HostResult:
     diff: str = field(default="", repr=False)
     test_log: str = field(default="", repr=False)
     resumable: bool = False
+    review: str = field(default="", repr=False)
 
 
 class _Stop(Exception):
@@ -843,7 +845,21 @@ class HostAdapter:
             raise _Stop("session_changed", "unknown")
         if cfg.bridge_token and (cfg.bridge_token in patch or cfg.endpoint_nonce in patch):
             raise _Stop("secret_in_output", "unknown")
-        updated = apply_patch(files, patch)
+        if job.review:
+            if not cfg.bridge_token or cfg.provider != "gateway" or not cfg.endpoint_port or self._verify:
+                raise _Stop("review_not_bound")
+            review = json.loads(patch, object_pairs_hook=_strict_object, parse_constant=_invalid_number)
+            if (
+                not isinstance(review, dict)
+                or set(review) != {"verdict", "reason", "patch"}
+                or review["verdict"] not in ("approve", "reject")
+                or type(review["reason"]) is not str
+                or not 1 <= len(review["reason"].strip()) <= 1200
+                or not re.fullmatch(r"[a-f0-9]{16}", review["patch"])
+            ):
+                raise _Stop("invalid_review", "failed")
+        else:
+            updated = apply_patch(files, patch)
         log = ""
         if self._verify:
             try:
@@ -891,7 +907,10 @@ class HostAdapter:
                     status, reason = "available", "protocol_only"
                 else:
                     patch, log = self._execute(operation, job, start + job.timeout_seconds)
-                    status, reason = "succeeded", "verified" if self._verify else "patch_only"
+                    status, reason = (
+                        "succeeded",
+                        "verified" if self._verify else "review_only" if job.review else "patch_only",
+                    )
             except _Stop as stop:
                 status, reason = stop.status, stop.reason
             except Exception:  # noqa: BLE001 - Hide host and filesystem details at the trust boundary.
@@ -915,9 +934,10 @@ class HostAdapter:
                 self._calls,
                 math.ceil(self._runtime),
                 round(elapsed * 1000),
-                patch,
+                "" if job and job.review else patch,
                 log,
                 bool(self._session),
+                patch if job and job.review else "",
             )
         finally:
             self._running = False

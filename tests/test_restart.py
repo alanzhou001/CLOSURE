@@ -21,7 +21,7 @@ BASE = "/api/v1"
 
 
 def _client(k):
-    return TestClient(create_app(k), base_url=k.settings.origin, headers={"X-Closure-Contract": "1.4.0"})
+    return TestClient(create_app(k), base_url=k.settings.origin, headers={"X-Closure-Contract": "1.5.0"})
 
 
 def _owner(k, client):

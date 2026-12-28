@@ -51,6 +51,7 @@ def capability(tx, ident, kind):
         and data["enabled"]
         and (
             data["mode"] == "simulated"
+            or (data["mode"] == "managed" and tx.settings.m4 and row["meta"].get("commission"))
             or (tx.system["data"]["phase"] in ("M2", "M3") and kind in ("runtime", "model"))
         ),
         "SCOPE_DENIED",
@@ -165,6 +166,14 @@ def validate_binding(tx, run):
     )
     agent = tx.get("agents", meta["principal_agent_id"])
     _authorized_agent(tx, agent)
+    if meta.get("mode") == "managed":
+        from . import teamwork
+
+        teamwork.authorize(tx, task, agent["id"], data["model_id"])
+        require(
+            not data["worker_id"] or data["worker_id"] == task["meta"]["assignment"]["worker_id"],
+            "SCOPE_DENIED",
+        )
     original = tx.get("agent_specs", meta["principal_spec_id"])["data"]["spec"]
     current = tx.get("agent_specs", agent["data"]["current_spec_id"])["data"]["spec"]
     require(
@@ -183,7 +192,12 @@ def validate_binding(tx, run):
             cap["revision"] == revision
             and cap["enabled"]
             and cap["mode"]
-            == (meta.get("mode", "simulated") if cap["kind"] in {"model", "runtime"} else "simulated"),
+            == (
+                meta.get("mode", "simulated")
+                if cap["kind"] in {"model", "runtime"}
+                or (cap["kind"] == "tool" and meta.get("mode") == "managed")
+                else "simulated"
+            ),
             "STALE_VERSION",
         )
     if data["model_id"]:
@@ -236,6 +250,21 @@ def _evaluation(tx, task, agent, model_id, point, metrics, load):
         _authorized_agent(tx, agent)
         _permission(tx, agent, task, "runtime.execute", spec["runtime_id"])
         runtime = _runtime(tx, spec["runtime_id"], model_id)
+        if runtime["data"]["mode"] == "managed":
+            from . import teamwork
+
+            require(
+                task["meta"].get("work_id")
+                and not dispatch
+                and (
+                    not point
+                    or (point["data"]["reason"] == "delegate" and task["meta"].get("delegation_id"))
+                ),
+                "SCOPE_DENIED",
+            )
+            teamwork.authorize(tx, task, agent["id"], model_id, admit=True)
+        else:
+            require(not task["meta"].get("work_id"), "SCOPE_DENIED")
         cap = 7 if runtime["meta"]["config_ref"] == "simulator.batch7" else 1
         if dispatch:
             effect = tx.get("effects", point["data"]["intent_id"])
@@ -261,6 +290,10 @@ def _evaluation(tx, task, agent, model_id, point, metrics, load):
         require(
             any(
                 ("task_ids" not in w["meta"] or task["id"] in w["meta"]["task_ids"])
+                and (
+                    not task["meta"].get("assignment")
+                    or task["meta"]["assignment"]["worker_id"] == w["id"]
+                )
                 and live_worker(
                     w, tx.now, project_id, spec["runtime_id"], "gateway" if dispatch else "business"
                 )
@@ -287,7 +320,12 @@ def _evaluation(tx, task, agent, model_id, point, metrics, load):
             capacity(tx, tx.settings.permits[provider])
             require(not dispatch and not tools and set(data["criteria"]) <= CALCULATION, "SCOPE_DENIED")
         budget.check(
-            tx, task, agent, selected["estimate"], high_risk=dispatch or mode == "live", mode=mode
+            tx,
+            task,
+            agent,
+            selected["estimate"],
+            high_risk=dispatch or mode in ("managed", "live"),
+            mode="simulated" if mode == "managed" else mode,
         )
         if snap is None:
             snap = knowledge.snapshot(tx, task, agent, spec_row)
@@ -445,6 +483,24 @@ def _admit(tx, task, candidate, details, decision):
             "token_epoch": 0,
         },
     )
+    if row["meta"]["mode"] == "managed":
+        from . import goals
+
+        a = task["meta"]["assignment"]["plan"]
+        row["meta"].update(
+            route_id=a["connection_id"],
+            method=a["method"],
+            work_id=task["meta"]["work_id"],
+            parent_runs=[
+                p["meta"]["accepted_run_id"]
+                for p in goals.predecessors(tx, task)
+                if p["meta"].get("work_id") == task["meta"]["work_id"]
+                and not task["meta"].get("release_child")
+            ]
+            + ([task["meta"]["parent_segment"]] if task["meta"].get("parent_segment") else []),
+            ready_since=task["meta"].get("dispatch_ready") or stamp(tx.now),
+            budget_mode="simulated",
+        )
     budget.reserve(tx, task, details["agent"], row, candidate["estimate"])
     if data["model_override_id"] and not dispatch and not task["meta"].get("override_run_id"):
         task["meta"]["override_run_id"] = row["id"]
@@ -486,6 +542,7 @@ def schedule(tx: Tx, project_id=None):
     occupied = {r["data"]["task_id"] for r in active}
     counts = Counter(r["meta"]["project_id"] for r in active)
     ranked, admitted = [], []
+    observed = not tx.settings.legacy_dispatch
     for task in tx.all("tasks"):
         data = task["data"]
         reconsider = (
@@ -508,7 +565,34 @@ def schedule(tx: Tx, project_id=None):
             0, int((tx.now - ready).total_seconds())
         )
         metrics = score(data["priority"], wait, tx.now, deadline)
-        ranked.append(((-metrics["score600"], task["created_at"], task["id"]), task, metrics, deadline))
+        rank = (-metrics["score600"], task["created_at"], task["id"])
+        if assignment := task["meta"].get("assignment"):
+            tx.private(task)["meta"]["dispatch_ready"] = stamp(ready)
+            a = assignment["plan"]
+            if not tx.settings.legacy_dispatch and a["forecast"] == "observed":
+                from .optimizer import dispatch_order
+
+                rank = dispatch_order(
+                    due_ms=int((deadline - tx.now).total_seconds() * 1000) if deadline else None,
+                    priority=data["priority"],
+                    wait_ms=wait * 1000,
+                    predicted_ms=a["end_ms"] - a["start_ms"],
+                    cost=a["estimated_micro"],
+                    fallback=rank,
+                )
+            else:
+                observed = False
+                rank = (1, 0, 0, 0, 0, *rank)
+        else:
+            observed = False
+            rank = (1, 0, 0, 0, 0, *rank)
+        if not tx.settings.legacy_dispatch and wait >= 300:
+            rank = (0, -wait, 0, 0, 0, -metrics["score600"], task["created_at"], task["id"])
+        ranked.append((rank, task, metrics, deadline))
+    # A cold candidate cannot jump ahead of every forecast by sorting
+    # "unknown" as zero. Compare all contenders under the same policy.
+    if not observed:
+        ranked = [((r if r[0] == 0 else (1, 0, 0, 0, 0, *r[-3:])), t, m, d) for r, t, m, d in ranked]
     batch = uid()
     for _, task, metrics, deadline in sorted(ranked, key=lambda v: v[0]):
         if len(active) >= tx.settings.global_slots:
@@ -559,6 +643,8 @@ def schedule(tx: Tx, project_id=None):
                 "global_free": tx.settings.global_slots - len(active),
                 "project_free": tx.settings.project_slots - counts[project],
                 "eligible_wait_seconds": metrics["eligible_wait_seconds"],
+                "long_wait": metrics["eligible_wait_seconds"] >= 300,
+                "dispatch_policy": "observed" if observed else "rules",
             },
         )
         if chosen is None:

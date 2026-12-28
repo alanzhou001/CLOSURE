@@ -13,7 +13,7 @@ type Turn=View<'turns'>
 type Directory=Extract<ModelDirectory,{managed:true}>
 export const price=(value:number)=>'$'+(value/1_000_000).toFixed(6).replace(/0{1,3}$/,'')
 const purpose=(scope:Gate['scope'])=>scope==='public-test'?'仅限公开验收样例':'所有者私聊'
-const usageScope=(d:Link['data'])=>d.managed?'所有者私聊与拟案':purpose(d.usage_scope)
+const usageScope=(d:Link['data'])=>d.managed?'所有者私聊、拟案和逐案授权的执行':purpose(d.usage_scope)
 export const activeTurn=(t:Turn)=>['queued','running'].includes(t.data.state)
 export function useGateway(){
   const {session,workspace,model}=useApp()
@@ -21,7 +21,7 @@ export function useGateway(){
   const [directory,setDirectory]=useState<Directory>()
   const [refreshKey,bump]=useState(0)
   const [error,setError]=useState('')
-  const marker=[...model.all('turns'),...model.all('model_accounts'),...model.all('connections')].map(t=>t.version).join(',')
+  const marker=[...model.all('turns'),...model.all('model_accounts'),...model.all('connections'),...model.all('applications')].map(t=>t.version).join(',')
   useEffect(()=>{
     if(session.state!=='ready')return
     let current=true
@@ -51,9 +51,10 @@ export function allowance(model:Model,c:Link,gate?:Gate,directory?:Directory){
     const counter=directory.connections.find(v=>v.connection_id===c.id)
     const used=counter?.calls??0,reserved=counter?.committed_micro_usd??0
     const available=!!counter?.usable&&!!account?.enabled&&d.enabled&&Date.parse(account.expires)>Date.now()&&Date.parse(d.expires)>Date.now()
-    const remaining=available?Math.max(0,Math.min(account.max_calls-directory.calls,d.max_calls-used,
-      Math.floor((account.max_micro_usd-directory.committed_micro_usd)/(d.ceiling_micro_usd??5000)),
-      Math.floor((d.max_micro_usd-reserved)/(d.ceiling_micro_usd??5000)))):0
+    const remaining=available?Math.max(0,Math.min(account.max_calls-directory.calls-(directory.held_calls??0),
+      d.max_calls-used-(counter?.held_calls??0),
+      Math.floor((account.max_micro_usd-directory.committed_micro_usd-(directory.held_micro_usd??0))/(d.ceiling_micro_usd??5000)),
+      Math.floor((d.max_micro_usd-reserved-(counter?.held_micro_usd??0))/(d.ceiling_micro_usd??5000)))):0
     return {reserved,used,remaining,available}
   }
   const calls=model.all('turns').filter(t=>t.data.connection_id===c.id&&t.data.dispatched)

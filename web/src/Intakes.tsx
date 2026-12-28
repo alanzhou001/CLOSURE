@@ -11,10 +11,12 @@ import {Brief,Tasks,Document,methods,scopes,type Initial} from './PlanFields'
 import {useIntake} from './useIntake'
 import {ReadEvidence} from './evidence'
 import './intakes.css'
+import {Schedule,tools} from './WorkPolicy'
+import {WorkReceipt,stateNames} from './WorkReceipt'
 
 type Editor=ReturnType<typeof useIntake>
 type Review=NonNullable<IntakeDetail['review']>
-const changeNames:Record<string,string>={goal:'委托目标',space_name:'空间名称',space_id:'空间',receiver:'拟案方式',identity_id:'接收人',
+const changeNames:Record<string,string>={orchestration:'调度与执行范围',goal:'委托目标',space_name:'空间名称',space_id:'空间',receiver:'拟案方式',identity_id:'接收人',
   project_name:'项目名称',criteria:'验收标准',tasks:'任务',limit:'执行上限',reference:'知识版本',material:'来源材料',valid_until:'材料有效期',
   covers:'标准映射',key:'编号',text:'内容',objective:'任务内容',assignee_id:'执行人',method:'方法',depends_on:'依赖',clarification:'补充口径',target:'追加范围'}
 function pathText(path:string){
@@ -36,15 +38,18 @@ export function Launch({initial={},text='新建委托',primary=false}:{initial?:
 export function IntakeBoard({space}:{space?:string}){
   const {model,open}=useApp()
   const [all,setAll]=useState(false)
+  const batches=new Map(model.all('applications').map(a=>[a.data.intake_id,a.data.delivery_state]))
+  const state=(id:string)=>batches.get(id)
+  const priority=(id:string,kind:string)=>state(id)==='submitted'?2:Number(kind==='review')
   const rows=[...model.all('intakes')].filter(r=>!space||r.data.space_id===space)
-    .sort((a,b)=>Number(b.data.state==='review')-Number(a.data.state==='review')||b.data.updated_at.localeCompare(a.data.updated_at))
+    .sort((a,b)=>priority(b.id,b.data.state)-priority(a.id,a.data.state)||b.data.updated_at.localeCompare(a.data.updated_at))
   if(!rows.length)return null
   return <Section title="委托与方案" className="intake-board" compact action={<>
-    <small>{rows.filter(i=>i.data.state==='review').length} 份待审核</small>
+    <small>{rows.filter(i=>i.data.state==='review').length} 份待审核 · {rows.filter(i=>state(i.id)==='submitted').length} 份待验收</small>
     {rows.length>5&&<Button tone="quiet" onClick={()=>setAll(!all)}>{all?'收起':'查看全部'}</Button>}</>}>
     {rows.slice(0,all?rows.length:5).map(r=><button type="button" className="entry intake-row" key={r.id}
       onClick={()=>open('委托与方案',<EditorPane initial={{id:r.id}}/>,true)}>
-      <Pill state={r.data.state}>{r.data.target_id&&r.data.state==='applied'?'已追加':label(r.data.state)}</Pill>
+      <Pill state={r.data.state}>{state(r.id)?stateNames[state(r.id)!]:r.data.target_id&&r.data.state==='applied'?'已追加':label(r.data.state)}</Pill>
       <span className="entry-body"><strong>{title(r)}</strong>
         <small>{r.data.target_id?'追加 · '+short(r.data.target_id)+' · ':''}{r.data.identity_id?model.name('identities',r.data.identity_id):'手工拟案'} · 修订 {r.data.revision} · {date(r.data.updated_at)}</small></span>
       <ChevronRight/>
@@ -119,7 +124,8 @@ function displayField(d:Review['draft'],path:string,e:Editor){
   if(path==='/receiver')return scopes[d.receiver]
   if(path==='/space_id')return e.app.model.name('spaces',String(value))
   if(path==='/identity_id'||path.endsWith('/assignee_id'))return e.app.model.name('identities',String(value))
-  if(path.endsWith('/method'))return methods[String(value)]??String(value)
+  if(path==='/orchestration')return value?JSON.stringify(value):'本地工具'
+  if(path.endsWith('/method'))return methods[String(value)]??tools[String(value)]??String(value)
   return String(value)
 }
 function Difference({e}:{e:Editor}){
@@ -160,6 +166,7 @@ function Packet({e}:{e:Editor}){
       <Difference e={e} key={p.id}/>
     </div>
     <Document doc={p.draft}/>
+    {p.work&&<Schedule work={p.work} draft={p.draft}/>}
     {!!p.budget_changes?.length&&<div className="plan-callout budget-diff">
       <b>需要补足本地执行次数</b>
       {p.budget_changes.map(b=><p key={b.account_id}>{scopeLabels[b.scope]} · {b.old_limit} → {b.new_limit} 次（增加 {b.new_limit-b.old_limit} 次）</p>)}
@@ -254,6 +261,7 @@ function Applied({e,chat}:{e:Editor,chat?:ChatPanel}){
   const a=r.data
   const mission=model.find('missions',a.mission_id)
   const append=a.operation==='append'
+  if(e.row?.delivery)return <WorkReceipt e={e} append={chat?()=>chat.append(a.project_id):undefined}/>
   const approved=a.task_ids.map(id=>model.find('tasks',id))
   const verified=approved.filter(t=>t?.data.state==='succeeded'&&!t.data.stale).length
   return <div className="plan-pane">
@@ -281,6 +289,7 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
   const {step,review,row,pending,doc,app,preview}=e
   const [consent,setConsent]=useState(false)
   const [allowBudget,setAllowBudget]=useState(false)
+  const [allowExecution,setAllowExecution]=useState(false)
   const [voiding,setVoiding]=useState(false)
   const direct=(row?.data.source??initial.source)?.prepared_at===null
   const append=!!doc.target
@@ -299,7 +308,7 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
     if(row&&chat)chat.saved(row.intake_id,row.draft)
   },[row?.intake_id])
   useEffect(()=>{
-    setAllowBudget(false);setConsent(false);setVoiding(false)
+    setAllowBudget(false);setConsent(false);setVoiding(false);setAllowExecution(false)
   },[review?.id,chat?.visible,step,e.offline,e.paused,outdated])
   const expired=review&&Date.parse(review.data.expires_at)<=Date.now()
   const waiting=e.watch||pending
@@ -359,13 +368,15 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
       {step==='review'&&(previewing?<><div className="plan-callout">结构检查已通过。送审后保留此版本，不会立即建项或执行。</div>
         <Document doc={doc}/></>:review&&<Packet e={e}/>)}
       {step==='confirm'&&review&&<>
-        <div className="plan-callout"><b>批准方案 v{review.data.number} 并{append?'向所选项目追加任务':'建立项目'}</b><p>批准后本地执行器可以领取任务。本次不批准任何外部动作。</p>
+        <div className="plan-callout"><b>批准方案 v{review.data.number} 并{append?'向所选项目追加任务':'建立项目'}</b><p>{review.work?'核对下方执行人、模型、工具、凭据版本和最高费用，确认后自动启动。':'批准后本地执行器可以领取任务。本次不批准任何外部动作。'}</p>
           <code>{review.data.digest}</code></div>
         <Packet e={e}/>
         {requiresBudget&&<label className="check"><input type="checkbox" checked={allowBudget} onChange={ev=>setAllowBudget(ev.target.checked)}/>
           同意按上表调整本地执行次数，不改变 API 额度。</label>}
+        {review.work&&<label className="check"><input type="checkbox" checked={allowExecution} onChange={ev=>setAllowExecution(ev.target.checked)}/>
+          我授权本版团队调用所列模型与工具、发送所列数据，最多 {review.work.calls} 次、{price(review.work.micro)}。成果另行验收。</label>}
         <label className="check"><input type="checkbox" checked={consent} onChange={ev=>setConsent(ev.target.checked)}/>
-          我已核对本版内容、身份、材料和次数上限，同意{append?'向这个项目追加':'创建'}并运行本地任务。</label>
+          我已核对本版内容、身份、材料和次数上限，同意{append?'向这个项目追加':'创建'}并运行{review.work?'本批任务':'本地任务'}。</label>
       </>}
       {step==='receipt'&&<Applied e={e} chat={chat}/>}
       {!!row?.clarifications?.length&&<details className="plan-details"><summary>此前的澄清记录 · {row.clarifications.length} 轮</summary>
@@ -391,9 +402,9 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
         <Button tone="danger" disabled={!!lock} onClick={()=>{setVoiding(false);e.expire()}}>确认作废本版</Button></>:
         <><Button tone="quiet" disabled={!!lock} onClick={()=>setVoiding(true)}>作废本版</Button>
         <Button disabled={!!lock} onClick={()=>e.to('brief')}>编辑与退回</Button>
-        <Button tone="primary" disabled={!!lock||!!expired||outdated} onClick={()=>{setConsent(false);setAllowBudget(false);e.confirm()}}>核对{operation}范围</Button></>}</>:
+        <Button tone="primary" disabled={!!lock||!!expired||outdated} onClick={()=>{setConsent(false);setAllowBudget(false);setAllowExecution(false);e.confirm()}}>核对{operation}范围</Button></>}</>:
       step==='confirm'?<><Button onClick={()=>e.to('review')}>返回审核</Button>
-        <Button tone="primary" disabled={!consent||requiresBudget&&!allowBudget||!!lock||!!expired||outdated} onClick={e.finish}><Check/>批准并{operation}</Button></>:
+        <Button tone="primary" disabled={!consent||!!review?.work&&!allowExecution||requiresBudget&&!allowBudget||!!lock||!!expired||outdated} onClick={e.finish}><Check/>批准并{operation}</Button></>:
       <Button onClick={chat?chat.done:app.close}>{chat?'回到讨论':'完成'}</Button>}
     </footer>
   </form>

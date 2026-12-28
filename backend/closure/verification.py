@@ -137,7 +137,17 @@ def independent(tx, run, reviewer_id):
             ident = agent and agent["data"]["parent_id"]
         return seen
 
-    return all(reviewer_id not in chain(a) and a not in chain(reviewer_id) for a in authors)
+    def affiliations(ident):
+        related = chain(ident)
+        for actor in list(related):
+            agent = tx.find("agents", actor)
+            seat = tx.find("participations", agent["meta"].get("seat_id", actor) if agent else actor)
+            if seat:
+                related.add(seat["data"]["identity_id"])
+        return related
+
+    reviewers = affiliations(reviewer_id)
+    return not any(reviewers.intersection(affiliations(a)) for a in authors)
 
 
 def _assign(tx, job, *, human=False):
@@ -317,6 +327,10 @@ def evidence_ticket(tx: Tx, review_id: str) -> str:
 
 
 def _outcome(tx, request, run):
+    if run["meta"].get("mode") == "managed":
+        from .crosscheck import checks
+
+        return checks(tx, request, run)
     """Return only conclusions supported by the installed rule set."""
     outputs = run["data"]["result_refs"]
     raw = [knowledge.raw_bytes(tx, r) for r in outputs]
@@ -470,6 +484,10 @@ def command(tx: Tx, name: str, p: dict, expected: int | None):
         _assign(tx, job, human=True)
     else:
         goals._state(tx, task, "blocked", "ABSTAINED")
+    if task["meta"].get("work_id"):
+        from .handback import checked
+
+        checked(tx, task, review, verdict)
     goals.refresh(tx, tx.project(task))
     return review
 
@@ -589,6 +607,7 @@ def autocheck(tx: Tx, project_id=None) -> int:
     if tx.system["data"]["paused"]:
         return 0
     changed = _review_sources(tx, project_id)
+    available = tx.settings.verification_slots
     for job in tx.all("_verification_jobs"):
         d = job["data"]
         if (project_id and d["project_id"] != project_id) or d["state"] not in ("waiting", "assigned"):
@@ -628,6 +647,10 @@ def autocheck(tx: Tx, project_id=None) -> int:
                     continue
                 review = _assign(tx, job, human=review["data"]["reviewer_kind"] == "human")
         if review and review["data"]["reviewer_kind"] == "deterministic":
+            if task["meta"].get("work_id"):
+                if available <= 0:
+                    continue
+                available -= 1
             _judge(tx, review)
             changed += 1
     return changed

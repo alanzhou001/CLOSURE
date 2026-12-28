@@ -44,7 +44,7 @@ export const title = (r: Resource) => {
     case 'intakes': return r.data.display_name||'委托 · '+short(r.id)
     case 'proposals': return '方案 v'+r.data.number+' · '+label(r.data.state)
     case 'applications': return (r.data.operation==='append'?'追加回执':'建项回执')+' · '+short(r.data.project_id)
-    case 'turns': return (r.data.purpose==='probe'?'连接探测':r.data.purpose==='planning'?'规划':'对话')+' · '+date(r.data.started_at)
+    case 'turns': return (r.data.purpose==='probe'?'连接探测':r.data.purpose==='planning'?'规划':r.data.purpose==='execution'?'团队执行':'对话')+' · '+date(r.data.started_at)
     case 'messages': return r.data.body.slice(0, 72)
     case 'approvals': return r.data.summary
     case 'budgets': return `${scopeLabels[r.data.scope.kind]} · ${r.data.unit}`
@@ -119,6 +119,7 @@ export class Model {
   within<K extends 'teams' | 'knowledge' | 'artifacts' | 'tasks' | 'messages' | 'blackboard'>(kind: K, projectId?: string) {
     return this.data.filter(row => row.kind === kind && (!projectId || ('project_id' in row.data && row.data.project_id === projectId))) as View<K>[]
   }
+  get directory() { return this.all('identities').filter(p=>!p.data.temporary_until) }
   get control() { return this.all('system')[0] }
   get health() { return this.all('health')[0] }
 }

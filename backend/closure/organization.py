@@ -171,6 +171,13 @@ def grant(tx, p, v):
 
 def valid_spec(tx, s, project):
     mode = tx.get("capabilities", s["runtime_id"])["data"]["mode"]
+    if mode == "managed":
+        require(
+            tx.settings.m4
+            and getattr(tx, "composing", None)
+            == tx.get("capabilities", s["runtime_id"])["meta"]["commission"],
+            "SCOPE_DENIED",
+        )
     if mode == "live":
         from .gateway import enabled
 

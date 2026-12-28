@@ -5,9 +5,9 @@ import fcntl
 import json
 import os
 import re
+import stat
 from datetime import UTC, datetime
 from pathlib import Path
-import stat
 from typing import Literal
 
 import httpx
@@ -101,17 +101,20 @@ def load(path):
 
 
 def request(messages, *, model=MODELS["deepseek"], max_output=OUTPUT):
-    payload = dict(
-        model=model,
-        messages=messages,
-        stream=True,
-        stream_options={"include_usage": True},
-        thinking={"type": "disabled"},
-        temperature=0,
-        max_tokens=max_output,
-    )
+    payload = {
+        "model": model,
+        "messages": messages,
+        "stream": True,
+        "stream_options": {"include_usage": True},
+        "thinking": {"type": "disabled"},
+        "temperature": 0,
+        "max_tokens": max_output,
+    }
     if model.startswith("gpt-"):
         payload.pop("thinking")
+        if model.startswith("gpt-5."):
+            payload.pop("temperature")
+            payload["reasoning_effort"] = "none"
         payload["max_completion_tokens"] = payload.pop("max_tokens")
     require(
         len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()) <= MAX_BODY,
@@ -208,14 +211,14 @@ class Gateway:
                 await admit()
                 key = self.validate(payload)
                 self._account(
-                    dict(
-                        at=stamp(),
-                        work=digest(work),
-                        request=digest(payload),
-                        policy=self.revision,
-                        provider=self.policy.provider,
-                        ceiling_micro_usd=REQUEST_CAP,
-                    )
+                    {
+                        "at": stamp(),
+                        "work": digest(work),
+                        "request": digest(payload),
+                        "policy": self.revision,
+                        "provider": self.policy.provider,
+                        "ceiling_micro_usd": REQUEST_CAP,
+                    }
                 )
                 async with client.stream(
                     "POST", self.policy.endpoint, json=payload, headers={"Authorization": "Bearer " + key}

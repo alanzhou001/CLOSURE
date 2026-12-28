@@ -13,7 +13,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
-CASES = [f"T{i:02d}" for i in (*range(1, 23), *range(24, 31))]
+CASES = [f"T{i:02d}" for i in (*range(1, 23), *range(24, 42), 43)]
 WIDTHS = (1440, 1280, 820, 390, 720)
 
 
@@ -53,6 +53,7 @@ def run():
         "CLOSURE_M3",
         "CLOSURE_M4",
         "CLOSURE_M4_POLICY",
+        "CLOSURE_ENGINEERING_CASE",
         "CLOSURE_M4_DEEPSEEK_FILE",
         "CLOSURE_OPENAI_FILE",
         "CLOSURE_DEEPSEEK_FILE",
@@ -65,7 +66,14 @@ def run():
         "docs/results/m4-trial.json",
         "scripts/m4_planning_live.py",
         "scripts/m4_conversation_live.py",
+        *sorted(Path("scripts").glob("m5*.py")),
+        "scripts/verify_m5.py",
+        "scripts/schedule_benchmark.py",
+        *sorted(Path("web/live").glob("team*.ts")),
+        *sorted(Path("tests").glob("test_m5*.py")),
+        *["tests/test_" + k + ".py" for k in ("teamwork", "optimizer", "engineering", "reproduction")],
         "tests/legacy_commission.py",
+        "tests/legacy_work.py",
         "web/scripts/e2e.py",
         "web/tests/m4_fixture.py",
         *sorted(Path("web/tests").glob("*.ts")),
@@ -81,11 +89,12 @@ def run():
         "migrations/versions/0006_conversations.py",
         "migrations/versions/0007_commissions.py",
         "migrations/versions/0008_conversation_projects.py",
+        "migrations/versions/0009_work.py",
         *sorted(Path("contracts").glob("*.json")),
         *Path("examples/m1-reproduction").glob("*.*"),
     ]
     data = dict(
-        coverage="T01-T22 and T24-T30 offline. T21 manual window, T23 and paid provider runs excluded.",
+        coverage="T01-T22 and T24-T41 offline plus T43 capacity diagnostics. T21 manual window, T23 and paid provider runs excluded.",
         revision=rev,
         run=tag,
         started=stamp(),
@@ -145,6 +154,11 @@ def run():
                 "scripts/m4_planning_live.py",
                 "scripts/m4_conversation_live.py",
                 "scripts/verify_m4.py",
+                "scripts/m5_live.py",
+                "scripts/m5_guard.py",
+                "scripts/m5_cases.py",
+                "scripts/verify_m5.py",
+                "scripts/schedule_benchmark.py",
                 "web/tests/m4_fixture.py",
                 "web/tests/m3_fixture.py",
             ]
@@ -196,6 +210,7 @@ def run():
     if json.loads((work / "t16-f09.json").read_text())["status"] != "passed":
         raise RuntimeError("Incomplete F09")
     check_m4(work)
+    check_m5(work)
     data["browser"] = [
         "F09",
         "F10 offline",
@@ -210,8 +225,58 @@ def run():
         "T30 delegation",
         "T30 conversation",
         "T30 conversation local",
+        "T33 four fresh routes + revocation",
     ]
     check_browser(work, data, root, tag, rev, save)
+
+
+def check_m5(work):
+    results = {}
+    case_dir = work.parent.parent
+    for number in (*range(31, 42), 43):
+        name = f"T{number}"
+        evidence = json.loads((case_dir / name / work.name / "assertions.json").read_text())
+        if not evidence or any(
+            v["status"] != "passed" or v.get("gate") != name or not v["checks"] for v in evidence
+        ):
+            raise RuntimeError(f"Missing {name} verification")
+        results[name] = len(evidence)
+    ids = set()
+    rows = []
+    for name in ("coordinator", "space", "agent", "manual"):
+        item = json.loads((work / f"t33-{name}-ui.json").read_text())
+        count = 6 if name == "coordinator" else 4
+        if not (
+            item["status"] == "passed"
+            and item["transport"] == "mock"
+            and item["route"] == name
+            and item["redo"] == (name == "coordinator")
+            and item["revoke"] == (name == "manual")
+            and not item["single"]
+            and item["planned"] == (0 if name == "manual" else 2)
+            and item["executed"] == count
+            and len(item["runs"]) == count // 2
+            and set(item["providers"]) == {"openai", "deepseek"}
+            and item["requests"]
+            == len(set(item["turns"]))
+            == 2 + item["planned"] + count + (3 if name == "coordinator" else 0)
+            and len(item["proposals"]) == (3 if name == "manual" else 2)
+            and set(item["checkpoint"]) >= {"prepared", "reviewed", "approved", "submitted", "accepted"}
+            and (name != "manual" or {"revoked", "prevented", "reapproved"} <= set(item["checkpoint"]))
+            and (name != "coordinator" or "revised" in item["checkpoint"])
+        ):
+            raise RuntimeError("Incomplete T33 " + name)
+        keys = {item["application"], item["project"], *item["turns"], *item["runs"], *item["proposals"]}
+        if ids & keys:
+            raise RuntimeError("T33 did not start fresh")
+        ids.update(keys)
+        rows.append(item["reference"])
+        for stage in ("input", "proposal", "consent", "table", "signed"):
+            if (work / f"m4-team-{name}-{stage}.png").stat().st_size < 1000:
+                raise RuntimeError("Missing T33 walkthrough")
+    if any(r != [["A", "2", "0", "1010", "g"], ["B", "1", "1", "20", "g"]] for r in rows):
+        raise RuntimeError("Mismatched T33 reference")
+    return results
 
 
 def check_m4(work):
@@ -241,7 +306,7 @@ def check_m4(work):
         and all(upgrade[x]["tickets"] == 0 for x in ("after", "legacy_locked", "restored"))
         and upgrade["before"]["watermark"] == upgrade["after"]["watermark"]
         and upgrade["before"]["revision"] == "0002"
-        and upgrade["after"]["revision"] == "0008"
+        and upgrade["after"]["revision"] == "0009"
         and upgrade["before"]["records"]
         == upgrade["after"]["records"]
         == upgrade["legacy_locked"]["records"]
@@ -423,7 +488,7 @@ def check_commissions(work):
     [append] = [r["conversation_append"] for r in rows if "conversation_append" in r]
     if not (
         upgrade["before"]["revision"] == "0007"
-        and upgrade["after"]["revision"] == "0008"
+        and upgrade["after"]["revision"] == "0009"
         and upgrade["before"]["records"] == upgrade["after"]["records"]
         and all(upgrade[k] for k in ("pending", "legacy", "append"))
         and append["proofs"] == 2
@@ -472,7 +537,7 @@ def check_commissions(work):
     if (
         len(upgrades) != 1
         or upgrades[0]["before"]["revision"] != "0006"
-        or upgrades[0]["after"] != upgrades[0]["before"] | dict(revision="0008", views=0)
+        or upgrades[0]["after"] != upgrades[0]["before"] | dict(revision="0009", views=0)
         or upgrades[0]["old_client"] != 400
     ):
         raise RuntimeError("Missing T24/T28 dialogue cutover proof")

@@ -142,6 +142,7 @@ def command(tx, name, p, version):
         )
     if name == "identity.route":
         person = tx.get("identities", p["identity_id"])
+        require(not person["meta"].get("temporary"), "SCOPE_DENIED")
         tx.check_version(person, version)
         if p["backup_id"]:
             require(p["primary_id"] and p["primary_id"] != p["backup_id"])
@@ -219,6 +220,10 @@ def _validate(tx, row):
     require(
         not tx.system["data"]["paused"] and tx.system["data"]["execution_epoch"] == m["epoch"], "PAUSED"
     )
+    if d["purpose"] == "execution":
+        from .execution_runtime import current
+
+        return current(tx, row)
     expires = tx.c.exec_driver_sql(
         """SELECT expires_at FROM tokens WHERE role='O'
         AND NOT revoked AND actor->>'session_id'=%s AND actor->>'instance_epoch'=%s""",
@@ -244,13 +249,16 @@ def _validate(tx, row):
     return conn
 
 
-def _begin(tx, work):
+def _begin(tx, work, approved=None):
     row = tx.get("turns", work)
     d, m = row["data"], row["meta"]
     if d["state"] != "queued":
         return
     conn = _validate(tx, row)
-    if d["purpose"] == "dialogue":
+    if d["purpose"] == "execution":
+        require(approved, "SCOPE_DENIED")
+        messages = approved
+    elif d["purpose"] == "dialogue":
         from .conversations import reconstruct
 
         messages = reconstruct(tx, row)
@@ -264,6 +272,8 @@ def _begin(tx, work):
     body = getattr(gate, "request", chat_gateway.request)(messages)
     require(d["request_digest"] == digest(body), "STALE_VERSION")
     gate.validate(body)
+    from .execution_runtime import convert
+
     call = gateway.meter(
         tx,
         d["provider"],
@@ -275,7 +285,7 @@ def _begin(tx, work):
         d["purpose"],
         conn["data"]["policy"],
         45,
-        lambda: capacity(tx, conn),
+        lambda: convert(tx, row) if d["purpose"] == "execution" else capacity(tx, conn),
         connection_id=conn["id"],
         managed=conn["data"].get("managed", False),
         work_id=work,
@@ -325,6 +335,10 @@ def _end(tx, work, reply, elapsed, error):
     tx.touch(row)["data"].update(
         {key: bill[key] for key in ("input_tokens", "output_tokens", "actual_micro_usd", "receipt")}
     )
+    if d["purpose"] == "execution":
+        from .execution_runtime import end
+
+        end(tx, row, status)
     if d["state"] == "cancelled":
         return
     try:
@@ -366,14 +380,14 @@ def recover(tx):
             _end(tx, row["id"], None, 0, "INTERRUPTED")
 
 
-async def execute(kernel, work):
+async def execute(kernel, work, *, approved=None):
     """Keep network I/O outside transactions. A client disconnect never owns the upstream request."""
 
     def atomic(fn):
         return asyncio.to_thread(kernel.atomic, fn)
 
     try:
-        body = await atomic(lambda tx: _begin(tx, work))
+        body = await atomic(lambda tx: _begin(tx, work, approved))
     except DomainError as exc:
         code = exc.code
         await atomic(
@@ -420,7 +434,14 @@ async def execute(kernel, work):
         try:
             await atomic(lambda tx: _end(tx, work, reply, elapsed, error))
         except DomainError as exc:
-            if exc.code not in {"SNAPSHOT_STALE", "INVALID_CREDENTIAL", "SCOPE_DENIED", "STALE_VERSION"}:
+            if exc.code not in {
+                "SNAPSHOT_STALE",
+                "INVALID_CREDENTIAL",
+                "SCOPE_DENIED",
+                "STALE_VERSION",
+                "LEASE_LOST",
+                "APPROVAL_STALE",
+            }:
                 raise
             # A commit guard may have expired after the last validation. The model has
             # already run. Roll back the answer and record the receipt without resending.

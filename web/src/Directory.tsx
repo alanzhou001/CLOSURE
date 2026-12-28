@@ -14,7 +14,7 @@ type Link=View<'participations'>
 
 function EditPerson({person}:{person?:Person}) {
   const {model}=useApp()
-  const seat=model.all('identities').find(a=>a.data.coordinator&&a.id!==person?.id)
+  const seat=model.directory.find(a=>a.data.coordinator&&a.id!==person?.id)
   return <ActionForm submit="保存身份" build={data=>{
     const profile={name:str(data,'name'),role:str(data,'role'),coordinator:data.has('chief')}
     if(!profile.name||!profile.role)throw Error('请填写显示名称和职责。')
@@ -31,7 +31,7 @@ function EditPerson({person}:{person?:Person}) {
 
 export function Directory({home=false}:{home?:boolean}){
   const {model,open,inspect}=useApp()
-  const people=[...model.all('identities')].sort((a,b)=>Number(b.data.coordinator)-Number(a.data.coordinator))
+  const people=[...model.directory].sort((a,b)=>Number(b.data.coordinator)-Number(a.data.coordinator))
   const add=<Button tone={people.length?'':'primary'} onClick={()=>open('新建长期身份',<EditPerson/>)}><UserRoundPlus/>新建长期身份</Button>
   return <Section title={home?'联系智能体':'长期身份'} action={add} className="contacts" compact>
     {people.length?<div className="people">
@@ -61,7 +61,7 @@ export function SpaceContact({space}:{space:View<'spaces'>}){
       })}>
         <Field name="空间接收人" hint="可直接沟通。项目中的执行权限保持原样。">
           <select name="person" defaultValue={current?.id??''}><option value="">不指定</option>
-            {model.all('identities').map(p=><option key={p.id} value={p.id}>{p.data.name} · {short(p.id)}</option>)}</select>
+            {model.directory.map(p=><option key={p.id} value={p.id}>{p.data.name} · {short(p.id)}</option>)}</select>
         </Field>
       </ActionForm>)}>指定接收人</Button>
       <Talk spaceId={space.id} person={current} disabled={!active}/>
