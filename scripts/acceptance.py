@@ -1,4 +1,4 @@
-"""Run clean M0/M1 and offline M2/M3/M4 gates with the browser, two databases and per-case evidence."""
+"""Run clean M0/M1 and offline M2/M3/M4/M5 gates with the browser, two databases and per-case evidence."""
 
 import hashlib
 import json
@@ -229,6 +229,7 @@ def run():
         "T30 conversation",
         "T30 conversation local",
         "T33 four fresh routes + revocation",
+        "T39 study reporting and signoff",
     ]
     check_browser(work, data, root, tag, rev, save)
 
@@ -302,6 +303,16 @@ def check_m5(work):
         and (work / "m4-team-retry-notice.png").stat().st_size > 1000
     ):
         raise RuntimeError("Missing T33/T38 automatic correction and spent retry notice")
+    study = json.loads((work / "t39-study-ui.json").read_text())
+    if not (
+        study["status"] == "passed"
+        and study["transport"] == "mock"
+        and study["project"] not in ids | {human["project"], retried["project"]}
+        and (study["rows"], study["matched"], study["derived"]) == (4, 3, 2)
+        and study["excluded_unverified"] and study["approved"] and study["accepted"]
+        and all((work / f"m4-team-study-{w}.png").stat().st_size > 1000 for w in (390,1440))
+    ):
+        raise RuntimeError("Missing T39 research signoff and interpretation boundary")
     return results
 
 

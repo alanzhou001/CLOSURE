@@ -44,6 +44,8 @@ async def respond(req):
             from tests.test_teamwork import offline_observations
             answer=dict(receipt=item['receipt'],value=item['value'],**offline_observations(item),
                         finding="首组变化为 "+item['value']+"，以已核对表格为准。"+item["feedback"])
+            if item['method']=='study' or any(ref['method']=='study' for ref in item['evidence'].get('references',[])):
+                answer['finding']='错标 YH 为北方长度。'
             if os.getenv('CLOSURE_TEAM_ENTRY')=='retry' and item['method']=='synthesis' and not item['feedback']:
                 # A real trial confused a missing pair with a completely empty group.
                 answer['signals']=['empty','up/full']

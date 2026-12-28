@@ -11,12 +11,14 @@ import {Schedule,tools} from './WorkPolicy'
 type Editor=ReturnType<typeof useIntake>
 type Task=WorkRecord['tasks'][number]
 type Action=DeliveryDecision['action']
+type Source={proof:string,value:string,method:string,selection?:{selected:boolean,key:string,reason:string},data?:{references?:Source[]}}
+const citesStudy=(ref:Source):boolean=>ref.method==='study'||!!ref.data?.references?.some(citesStudy)
 type Proof={value:string,finding:string,receipt:string,signals?:string[],evidence:{
   rows?:{group:string,n:number,missing?:number,delta?:string,unit?:string,estimate?:string}[],
   duplicates?:number,corrections?:number,script?:string,source?:string,locator?:string,dictionary?:string,
   comparison?:{group:string,reference:string,delta:string,reproduced:boolean}[],citation?:string,tolerance?:string,
   excerpt?:string,diff?:string,tests?:unknown,verdict?:string,
-  references?:{proof:string,value:string,selection?:{selected:boolean,key:string,reason:string}}[]
+  references?:Source[]
 }}
 export const stateNames:Record<WorkRecord['state'],string>={
   executing:'协作中',submitted:'待你验收',stale:'证据已失效',accepted:'已验收',stopped:'已停止',blocked:'需要处理',
@@ -44,6 +46,7 @@ function Deliverable({task}:{task:Task}){
   try{result=JSON.parse(task.output) as Proof}catch{return <small>成果格式不可读，请核对原文件。</small>}
   const data=result.evidence
   if(!data)return null
+  const research=task.method==='study'||data.references?.some(citesStudy)
   return <>
     {!task.current&&<strong>历史或待审候选 · 尚无当前通过证明</strong>}
     {data.rows&&<div className="work-table"><table><thead>
@@ -56,7 +59,7 @@ function Deliverable({task}:{task:Task}){
       <b>原文与复算 · 绝对容差 {data.tolerance}</b>
       <table><thead><tr><th>分组</th><th>原文</th><th>复算减原文</th><th>核对</th></tr></thead>
         <tbody>{data.comparison.map(r=><tr key={r.group}><td>{r.group}</td><td>{r.reference}</td><td>{r.delta}</td>
-          <td>{r.reproduced?'一致':'超出容差'}</td></tr>)}</tbody></table>
+          <td className={r.reproduced?'':'mismatch'}>{r.reproduced?'一致':'超出容差'}</td></tr>)}</tbody></table>
       <small>引文摘录摘要 · {data.citation}</small>
     </div>}
     {data.script&&<Button onClick={()=>download('reproduce.py',data.script!)}><Download/>下载复算脚本</Button>}
@@ -70,8 +73,11 @@ function Deliverable({task}:{task:Task}){
       {data.rows.map((v,i)=><span key={v.group}>{v.group} 组 · {observations[result.signals![i]]}</span>)}
     </div>}
     {!!task.figures.length&&<div><b>说明所据数值 · 来自本次核验行</b>
-      {task.figures.map((v,i)=><p key={i}>{v}{result.signals&&' · '+observations[result.signals[i]]}</p>)}</div>}
-    <div><small>成员说明 · 回执 {result.receipt} · 引用值 {result.value}</small><p>{result.finding}</p></div>
+      {task.figures.map((v,i)=><p key={i}>{v}{result.signals?.[i]&&' · '+observations[result.signals[i]]}</p>)}</div>}
+    {research?<details><summary>模型原始说明 · 文字未核验</summary>
+      <small>仅用于核对原始回执。请以数据字典和复算行判断指标名称与数值。原始说明未纳入签收结论。</small>
+      <p>{result.finding}</p><small>回执 {result.receipt} · 引用值 {result.value}</small>
+    </details>:<div><small>成员说明 · 回执 {result.receipt} · 引用值 {result.value}</small><p>{result.finding}</p></div>}
     <Button tone="quiet" onClick={()=>download('result-'+task.task_id+'.json',task.output!)}><Download/>下载原始成果</Button>
   </>
 }
@@ -131,7 +137,9 @@ function Decision({e,record:r}:{e:Editor,record:WorkRecord}){
     {selected==='stop'&&<p>将阻止新的执行，撤销在途租约。已发出的请求仍可能计费，历史成果和费用记录会保留。</p>}
     <Field name={selected==='return'?'返工要求':'备注（可选）'}><textarea rows={2} maxLength={600} value={comment} onChange={ev=>write(ev.target.value)}/></Field>
     {selected==='accept'&&<label className="check"><input type="checkbox" checked={seen} onChange={ev=>mark(ev.target.checked)}/>
-      我已核对各项成果、材料版本、说明和核验依据，同意签收。</label>}
+      {r.tasks.some(t=>t.method==='study')?
+        '已核对引用、数据字典、复算和差异。签收范围仅含已核验成果，排除未核验的模型原始说明。':
+        '我已核对各项成果、材料版本、说明和核验依据，同意签收。'}</label>}
     <small>本次签认摘要 · {r.digest}</small>
     <div className="actions"><Button disabled={e.busy} onClick={()=>{set(undefined);mark(false);write('')}}>取消</Button>
       <Button tone={selected==='stop'?'danger':'primary'}
@@ -144,6 +152,7 @@ export function WorkReceipt({e,append}:{e:Editor,append?:()=>void}){
   const r=e.row!.delivery!
   const {model}=e.app
   const done=r.tasks.filter(t=>t.current).length
+  const study=r.tasks.some(t=>t.method==='study')
   const work=e.review!.work!
   const reviews=model.all('reviews').filter(v=>v.data.status==='pending'&&v.data.reviewer_kind==='human')
   const manual=r.tasks.filter(t=>reviews.some(v=>v.data.request.task_id===t.task_id))
@@ -168,14 +177,17 @@ export function WorkReceipt({e,append}:{e:Editor,append?:()=>void}){
         target?.focus({preventScroll:true})
         target?.scrollIntoView({block:'start'})
       }}>查看任务 {t.key} 的人工复核项<ArrowRight/></Button>)}
-      {!!r.summary&&<details open={r.state==='submitted'}><summary>负责人汇总 · 来自核验通过的成员说明</summary><p>{r.summary}</p></details>}
+      {!!r.summary&&<details open={r.state==='submitted'}><summary>负责人汇总 · {study?'原文摘录与独立复算':'来自核验通过的成员说明'}</summary>
+        {study?<div className="study-brief">{r.summary.split('\n').map((line,i)=>
+          <p key={i} className={line.endsWith(' · 超出容差')?'mismatch':line.startsWith('另算 · ')?'derived':''}>{line}</p>
+        )}</div>:<p>{r.summary}</p>}</details>}
     </div>
     {r.tasks.map(t=>{
       const slot=work.assignments.find(a=>a.key===t.key)!
       const review=reviews.find(v=>v.data.request.task_id===t.task_id)
       return <article key={t.task_id} className="work-proof">
         <div className="split"><span className="work-person"><span className="work-node">{t.key.slice(0,2)}</span>
-          <strong>{slot.name}</strong> · {tools[t.method]}</span><Pill state={t.state}>{t.current?'已核验':t.state==='succeeded'?'凭据失效':label(t.state)}</Pill></div>
+          <strong>{slot.name}</strong> · {tools[t.method]}</span><Pill state={t.state}>{t.current?(study?'证据已核验':'已核验'):t.state==='succeeded'?'凭据失效':label(t.state)}</Pill></div>
         <small>{slot.model} · {slot.tool} · 执行 {t.rounds} 轮</small>
         {t.reason&&<p>{reasons[t.reason]??t.reason}</p>}
         {t.feedback&&<p>修订依据 · {t.feedback}</p>}

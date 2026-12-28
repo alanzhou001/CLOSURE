@@ -58,6 +58,7 @@ def run(args):
                 "teamwork.spec.ts",
                 "team-review.spec.ts",
                 "team-retry.spec.ts",
+                "team-study.spec.ts",
             }
             for a in args
         )
@@ -104,7 +105,7 @@ def run(args):
             command = ["tests/m4_fixture.py"] if mock_chat else ["-m", "closure", "serve"]
             if managed:
                 auto = any(
-                    Path(a).name in {"delegation.spec.ts", "conversation-projects.spec.ts", "teamwork.spec.ts", "team-review.spec.ts", "team-retry.spec.ts"} for a in args
+                    Path(a).name in {"delegation.spec.ts", "conversation-projects.spec.ts", "teamwork.spec.ts", "team-review.spec.ts", "team-retry.spec.ts", "team-study.spec.ts"} for a in args
                 )
                 command = ["tests/m4_fixture.py", "models-auto" if auto else "models"]
             server = subprocess.Popen([sys.executable, *command], env=env, cwd=web)
@@ -164,8 +165,9 @@ if __name__ == "__main__":
             "teamwork.spec.ts": "T33",
             "team-review.spec.ts": "T33",
             "team-retry.spec.ts": "T33",
+            "team-study.spec.ts": "T39",
         }.get(Path(spec).name, "T14")
-        if grep in {"T14", "T16", "T20", "T25", "T26", "T27", "T28", "T29", "T30", "T33"} and phase != grep:
+        if grep in {"T14", "T16", "T20", "T25", "T26", "T27", "T28", "T29", "T30", "T33", "T39"} and phase != grep:
             continue
         targets.append([spec, *rest, *([] if grep is not None else ["--grep", phase])])
     if not targets:

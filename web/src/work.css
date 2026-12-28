@@ -21,6 +21,11 @@
 .work-source p{margin:6px 0 12px}.work-columns{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
 .work-delivery .work-steps{font-size:12px;color:var(--muted)}
 .work-delivery details[open]>summary,.work-config details[open]>summary{margin-bottom:10px}
+.study-brief{font-size:13px;font-variant-numeric:tabular-nums}
+.study-brief p{margin:0;padding:7px 0;border-top:1px solid var(--line)}
+.study-brief p:first-child{border:0;color:var(--ink);font-weight:600}
+.study-brief .derived{color:var(--accent)}
+.work-delivery .mismatch{color:var(--danger);font-weight:600}
 .work-delivery .work-table{overflow:auto;max-width:100%}
 .work-delivery table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
 .work-delivery :is(th,td){font-weight:400;text-align:right;border-bottom:1px solid var(--line);padding:9px;font-size:13px}

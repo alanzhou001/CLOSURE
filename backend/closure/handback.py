@@ -3,9 +3,9 @@
 from copy import deepcopy
 from math import ceil
 
-from . import coordination, goals, knowledge, optimizer, presets, teamwork
+from . import coordination, goals, knowledge, optimizer, presets, study_brief, teamwork
 from .core import DomainError, digest, parse, require, stamp
-from .crew_tools import compact, unpack
+from .crew_tools import compact, table_lines, unpack
 
 
 def _state(tx, app, status):
@@ -246,13 +246,45 @@ def capture(tx, app, runs):
         return None
 
 
+def present(rendered, name, objective, sections):
+    # Only called for current, verified outputs. A language model's prose may
+    # mislabel even a correct cell. Keep its raw text separate for inspection.
+    method, evidence = rendered["method"], rendered["evidence"]
+    figures = table_lines(method, evidence)
+    study = study_brief.render(method, evidence, objective)
+    if study:
+        heading, lines, citations = study
+        figures.extend(lines)
+        # Different agents may report on the same cited cells. Attribute both,
+        # display each row once and keep all per-task evidence and contrasts.
+        members, _, rows = sections.setdefault(citations, ([], heading, []))
+        if name not in members:
+            members.append(name)
+        rows.extend(line for line in figures if line not in rows)
+    else:
+        sections[len(sections)] = ([name], rendered["finding"][:200], figures)
+    return figures
+
+
+def summarize(sections):
+    details = []
+    for members, heading, rows in sections.values():
+        details.append("、".join(members) + " · " + heading)
+        details.extend(rows)
+    summary = "\n".join(details)
+    if len(summary) > 4096:
+        # Keep numbers and row labels together, even for many branches.
+        summary = summary[:4050].rpartition("\n")[0] + "\n汇总仅列部分内容。请核对下方各任务的全部明细。"
+    return summary
+
+
 def record(tx, app):
     m, d = app["meta"], app["data"]
     graph = tx.get("graphs", d["project_id"])["data"]
     runs = [r for r in tx.all("runs") if r["meta"].get("work_id") == app["id"]]
     tasks = []
     gaps = []
-    details = []
+    sections = {}
     stale = False
     for key, tid in m["mapping"].items():
         task = tx.get("tasks", tid)
@@ -279,11 +311,7 @@ def record(tx, app):
                 output = knowledge.raw_bytes(tx, proof, historical=True).decode()
                 if current:
                     rendered = unpack(output)
-                    from .crew_tools import table_lines
-
-                    figures = table_lines(rendered["method"], rendered["evidence"])
-                    details.append(role["plan"]["name"] + " · " + rendered["finding"][:200])
-                    details.extend(figures)
+                    figures = present(rendered, role["plan"]["name"], td["objective"], sections)
             except (DomainError, UnicodeError, ValueError, TypeError, KeyError):
                 current = False
         reason = td["blocked_reason"] or data.get("error_code")
@@ -356,9 +384,7 @@ def record(tx, app):
             state = "stale"
     if m.get("uncertain"):
         gaps.append("有未决模型调用，保留原占额并停止重派。")
-    summary = "\n".join(details)[:4096]
-    if stale or state == "stopped":
-        summary = ""
+    summary = "" if stale or state == "stopped" else summarize(sections)
     timing = capture(tx, app, runs)
     body = dict(
         application_id=app["id"],

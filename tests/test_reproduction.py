@@ -6,9 +6,9 @@ import sys
 from pathlib import Path
 
 import pytest
-
 from closure import crew_tools, crosscheck, goals, runner
 from closure.core import DomainError, digest
+
 from tests.test_m4_apply import loopback
 from tests.test_m4_intakes import read
 from tests.test_teamwork import approve, decide, fixture, propose, work
@@ -111,3 +111,92 @@ def test_t32_t39_t41_independent_proof_and_broken_citation(kernel, tmp_path, mon
     with pytest.raises(DomainError):
         decide(k, a, record)
     assert len(k.rows("reviews")) == 2 and len(calls) == 6
+
+
+def test_t32_t39_t41_publish_cells_instead_of_unchecked_claims(kernel, tmp_path, monkeypatch):
+    """A correct value can be associated with the wrong label in free text."""
+    k = kernel
+    a, calls, _ = fixture(k, tmp_path, monkeypatch)
+    original = crew_tools.artifact
+    wrong = "N（南区）25.033333，完全一致，数据来自另一个研究。"
+
+    def mislabel(method, report, receipt, result):
+        return original(method, {**report, "finding": wrong}, receipt, result)
+
+    monkeypatch.setattr(crew_tools, "artifact", mislabel)
+    entry = propose(k, a, doc(k, dictionary="N=北区、S=南区"))
+    approve(k, a, entry)
+    with loopback(k):
+        runner.tick(k, True)
+    report = read(k, a, entry["intake_id"])["delivery"]
+    assert report["state"] == "submitted" and len(calls) == 6
+    # Do not silently edit the raw record or publish the unverified text.
+    assert all(json.loads(t["output"])["finding"] == wrong for t in report["tasks"])
+    assert wrong not in report["summary"] and "N（南区）" not in report["summary"]
+    assert "1/2 项相符，1 项超出容差" in report["summary"]
+    assert report["summary"].count("N（北区）") == 1
+    for task in report["tasks"]:
+        n, s = task["figures"]
+        assert "N（北区）" in n and "复算 10.033333" in n and "超出容差" in n
+        assert "S（南区）" in s and "复算 14.812345" in s and s.endswith("相符")
+    altered = dict(report, summary=wrong)
+    altered["digest"] = digest({k: v for k, v in altered.items() if k != "digest"})
+    with pytest.raises(DomainError, match="交付内容已更新|APPROVAL_STALE"):
+        decide(k, a, altered)
+    assert not k.rows("missions")[0]["data"]["complete"]
+    decide(k, a, report)
+    assert k.rows("missions")[0]["data"]["complete"]
+
+
+def test_t32_t39_t41_dictionary_grid_and_declared_contrast():
+    from closure.study_brief import render
+
+    spec = study() | dict(
+        dictionary="组别 X=北、Y=南，指标 H=高度、L=长度。",
+        table="group,reference\nYL,4\nYH,9\nXL,6\nXH,1\n",
+    )
+    data = "scenario,amount\nYH,9\nXL,6\nYL,4\nXH,1\n"
+    t = crew_tools.reproduce(data, spec)
+    assert t == crosscheck.study(data, spec)
+    objective = "另算 Y−X 的差值"
+    refs = [dict(method="study", data=t, finding="把高和长颠倒"), dict(method="study", data=t)]
+    title, rows, citations = render("synthesis", dict(references=refs), objective)
+    assert citations == (t["citation"],)
+    assert "4/4" in title and len(rows) == 6
+    assert [r.split(" · ")[0] for r in rows[:4]] == [
+        "XH（北 / 高度）",
+        "YH（南 / 高度）",
+        "XL（北 / 长度）",
+        "YL（南 / 长度）",
+    ]
+    assert "YH − XH = 8.000000" in rows[4]
+    assert "YL − XL = -2.000000" in rows[5]
+    assert len(render("study", t, "只复算均值")[1]) == 4
+    assert len(render("study", t, "两个方向 X−Y 和 Y−X")[1]) == 4
+    assert (
+        render("synthesis", dict(references=[refs[0] | dict(selection={"selected": False})]), objective)
+        is None
+    )
+    with pytest.raises(ValueError, match="conflicting"):
+        render(
+            "synthesis",
+            dict(references=[refs[0], dict(method="study", data=t | dict(rows=t["rows"][1:]))]),
+            objective,
+        )
+    with pytest.raises(ValueError, match="unmatched"):
+        render("study", t | dict(rows=t["rows"][1:]), objective)
+
+
+@pytest.mark.parametrize(
+    ("mapping", "codes"),
+    [
+        ("N=甲、N=乙、S=丙", ["N", "S"]),
+        ("P=甲、Q=乙、X=长、Y=宽", ["PX", "PY", "QX"]),
+        ("A=长、AB=短、C=早、BC=晚", ["ABC", "AC"]),
+        ("没有签认的标签", ["K", "L"]),
+    ],
+)
+def test_t39_ambiguous_labels_do_not_guess(mapping, codes):
+    from closure.study_brief import labels
+
+    assert labels(mapping, codes) == ({}, {})
