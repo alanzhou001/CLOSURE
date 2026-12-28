@@ -38,7 +38,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   await allow(p,24,'0.12')
   await connect(p,'数据组',16,'0.08')
   await connect(p,'报告组',16,'0.08',nano)
-  await assign(p,'青桐','数据组')
+  await assign(p,'青桐','数据组',route==='coordinator'?'报告组':undefined)
   await assign(p,'观澜','报告组')
   await nav(p,'首页').click()
   expect(read('projects')).toHaveLength(0)
@@ -53,6 +53,8 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
       '只回复更正后的分组列的英文名称，不要附加解释。'
     ].entries()){
       if(i===2)await p.reload()
+      // This choice lasts one turn. It does not authorize an execution fallback.
+      await f.getByLabel('本轮模型连接').selectOption({label:'备用 · 报告组'})
       await composer(p).fill(text)
       await click('请求回复')
       const output=f.getByRole('article',{name:'第 '+(i+1)+' 轮'}).locator('[data-answer]')
@@ -96,6 +98,12 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   await expect(f.getByLabel('差异表分组')).toHaveValue(group)
   await capture(p,'team-'+proofName+'-input')
   const send=async()=>{
+    if(route==='coordinator'){
+      const choice=f.getByLabel('本次拟案连接')
+      const backup=choice.locator('option').filter({hasText:'备用 · 报告组'})
+      await expect(backup).toHaveCount(1)
+      await choice.selectOption({value:(await backup.getAttribute('value'))!})
+    }
     await ask(p,f)
     await expect(button(p,'核对建项范围')).toBeEnabled({timeout:60_000})
   }
@@ -286,6 +294,12 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   const runs=read('runs')
   const turns=read('turns')
   const executed=turns.filter(t=>t.data.purpose==='execution')
+  if(route==='coordinator'){
+    const chosen=turns.filter(t=>['dialogue','planning'].includes(t.data.purpose))
+    expect(chosen).toHaveLength(5)
+    expect(chosen.every(t=>t.data.model===nano)).toBeTruthy()
+    expect(executed.some(t=>t.data.provider==='deepseek')).toBeTruthy()
+  }
   if(live){
     // A rejected first reply is billable. Require a distinct attempt and
     // reconcile its cause against the server evidence in verify_m5.

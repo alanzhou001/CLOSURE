@@ -443,6 +443,15 @@ def verify_chain(path, scenario, entries, calls, offline):
             answers = [x["meta"]["answer"] for x in turns.values() if x["data"]["purpose"] == "dialogue"]
             check(
                 len(answers) == 3
+                and all(
+                    t["data"]["provider"] == "openai"
+                    and t["data"]["connection_id"] == work["assignments"][1]["connection_id"]
+                    for t in turns.values()
+                    if t["data"]["purpose"] in ("dialogue", "planning")
+                )
+                and [r["provider"] for r in work["assignments"]] == ["deepseek", "openai"]
+                and all(r["route"] == "primary" for r in work["assignments"])
+                and not queue["allow_backup"]
                 and queue["columns"][1] in answers[-1]
                 and m["decisions"][0]["action"] == "return"
                 and m["decisions"][0]["comment"] == RETURN
