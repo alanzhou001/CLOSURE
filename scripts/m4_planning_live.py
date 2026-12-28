@@ -13,7 +13,8 @@ import subprocess
 import sys
 import tempfile
 import time
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
+from collections.abc import Callable
 from pathlib import Path
 from urllib.parse import urlparse
 from urllib.request import ProxyHandler, build_opener
@@ -77,7 +78,34 @@ def expected(previous):
     return chat_gateway.request(messages, model=MODEL.model, max_output=model_access.OUTPUT)
 
 
-def journal(root, entry=None):
+@dataclass(frozen=True)
+class Trial:
+    name: str
+    ledger: Path
+    purposes: tuple[str, ...]
+    calls: int
+    cost: int
+    expected: Callable
+
+    def mode(self, offline):
+        return self.name + ("-offline" if offline else f"-deepseek-{len(self.purposes)}")
+
+    @property
+    def flag(self):
+        return f"--allow-deepseek-public-{self.calls}-max-usd-{self.cost / 1000000:.2f}"
+
+
+PLANNING = Trial(
+    "planning",
+    LEDGER,
+    ("probe",) + ("planning",) * (len(SEQUENCE) - 1),
+    MAX_CALLS,
+    MAX_USD_MICRO,
+    expected,
+)
+
+
+def journal(root, entry=None, *, trial=PLANNING):
     # One durable debit per attempted transport, shared across reruns, even on timeouts.
     with os.fdopen(
         model_access.private_file(root / "attempts.jsonl", os.O_APPEND | os.O_CREAT | os.O_RDWR), "a+"
@@ -93,7 +121,7 @@ def journal(root, entry=None):
         )
         require(len({r["work"] for r in items}) == len(items), "IDEMPOTENCY_CONFLICT")
         require(
-            len(items) <= MAX_CALLS and sum(r["ceiling_micro_usd"] for r in items) <= MAX_USD_MICRO,
+            len(items) <= trial.calls and sum(r["ceiling_micro_usd"] for r in items) <= trial.cost,
             "BUDGET_EXCEEDED",
         )
         if entry:
@@ -104,25 +132,31 @@ def journal(root, entry=None):
 
 
 class Guard:
-    def __init__(self, root, history):
+    def __init__(self, root, history, trial=PLANNING):
+        self.trial = trial
         self.root = root
         self.history = history
-        self.before = len(journal(root))
+        self.before = len(journal(root, trial=trial))
 
     def limits(self, p):
-        require(p["max_calls"] <= MAX_CALLS and p["max_micro_usd"] <= MAX_USD_MICRO, "BUDGET_EXCEEDED")
+        require(
+            p["max_calls"] <= self.trial.calls and p["max_micro_usd"] <= self.trial.cost,
+            "BUDGET_EXCEEDED",
+        )
 
     def check(self, payload):
-        require(payload == expected(self.history()), "SCOPE_DENIED")
+        require(payload == self.trial.expected(self.history()), "SCOPE_DENIED")
 
     def admit(self, entry):
         previous = self.history()
         require(
-            entry["request"] == digest(expected(previous)) and entry["provider"] == "deepseek",
+            entry["request"] == digest(self.trial.expected(previous)) and entry["provider"] == "deepseek",
             "SCOPE_DENIED",
         )
-        require(len(journal(self.root)) == self.before + len(previous), "BUDGET_EXCEEDED")
-        journal(self.root, entry)
+        require(
+            len(journal(self.root, trial=self.trial)) == self.before + len(previous), "BUDGET_EXCEEDED"
+        )
+        journal(self.root, entry, trial=self.trial)
 
 
 def serve():
@@ -133,9 +167,12 @@ def serve():
 
     os.umask(0o077)
     test = os.environ["CLOSURE_PUBLIC_RUN"]
-    offline = test == "planning-offline"
+    from scripts.m4_conversation_live import CONVERSATION
+
+    trial = CONVERSATION if test.startswith("conversation-") else PLANNING
+    offline = test == trial.mode(True)
     root = Path(os.environ["CLOSURE_RUN_ROOT"])
-    check(offline or (root == LEDGER and test == "planning-deepseek-8"), "Scope")
+    check(offline or (root == trial.ledger and test == trial.mode(False)), "Scope")
     kernel = open_kernel()
 
     def history():
@@ -160,7 +197,7 @@ def serve():
             messages = body["messages"]
             text = (
                 "OK"
-                if messages == chat_gateway.PROBE
+                if messages == chat_gateway.PROBE or (trial is CONVERSATION and len(history()) == 1)
                 else json.dumps(plan_answer(json.loads(messages[1]["content"])), ensure_ascii=False)
             )
             return httpx.Response(
@@ -173,18 +210,18 @@ def serve():
         transport = httpx.MockTransport(synthetic)
 
     vault = model_access.Vault(
-        kernel.settings.models.root, transport=transport, guard=Guard(root, history)
+        kernel.settings.models.root, transport=transport, guard=Guard(root, history, trial)
     )
     private_write(
         vault.root / "linked.json", json.dumps({"deepseek.local": os.environ["CLOSURE_M4_DEEPSEEK_FILE"]})
     )
     kernel.settings.models = vault
     app = create_app(kernel)
-    app.router.lifespan_context = lifecycle(kernel, False)
+    app.router.lifespan_context = lifecycle(kernel, trial is CONVERSATION)
     uvicorn.run(app, host="127.0.0.1", port=urlparse(kernel.settings.origin).port, access_log=False)
 
 
-def launch(url, home, attempt, key_path, offline, log):
+def launch(url, home, attempt, key_path, offline, log, trial):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         origin = f"http://127.0.0.1:{s.getsockname()[1]}"
@@ -208,7 +245,7 @@ def launch(url, home, attempt, key_path, offline, log):
         CLOSURE_M3="1",
         CLOSURE_M4="1",
         CLOSURE_PYTHON=sys.executable,
-        CLOSURE_PUBLIC_RUN="planning-offline" if offline else "planning-deepseek-8",
+        CLOSURE_PUBLIC_RUN=trial.mode(offline),
     )
     server_env = env | dict(
         CLOSURE_URL=url, CLOSURE_M4_DEEPSEEK_FILE=str(key_path), CLOSURE_RUN_ROOT=str(attempt.parent)
@@ -252,12 +289,15 @@ def launch(url, home, attempt, key_path, offline, log):
             child.wait()
 
 
-def capture(url):
+def capture(url, trial=PLANNING):
     result = collect(url)
     engine = connect(url)
     try:
         with engine.connect() as c:
-            for kind in ("intakes", "proposals", "turns"):
+            kinds = ["intakes", "proposals", "turns"]
+            if trial.name == "conversation":
+                kinds.extend(["applications", "tasks", "graphs", "conversations", "runs"])
+            for kind in kinds:
                 rows = []
                 for ident, version, data, meta in c.exec_driver_sql(
                     "SELECT id,version,data,meta FROM resources WHERE kind=%s ORDER BY created_at,id",
@@ -268,6 +308,8 @@ def capture(url):
                             k: meta.get(k)
                             for k in ("answer", "scope_digest", "intake_version", "proposal_id")
                         }
+                    elif kind not in ("intakes", "proposals"):
+                        meta = {}
                     rows.append(dict(id=ident, version=version, data=data, meta=meta))
                 result[kind] = rows
             result["execution"] = dict(
@@ -278,6 +320,55 @@ def capture(url):
     finally:
         engine.dispose()
     return result
+
+
+def verify_calls(result, entries, trial):
+    turns, calls = result["turns"], result["calls"]
+    check(
+        len(entries) == len(calls) == len(turns) == result["ledger_entries"] == len(trial.purposes),
+        "Wrong call count",
+    )
+    check(
+        len({c["receipt"] for c in calls if c["receipt"]}) == len(calls),
+        "Duplicate or missing provider receipt",
+    )
+    previous = []
+    for i, (c, entry, t) in enumerate(zip(calls, entries, turns, strict=True)):
+        check(
+            c["matched"]
+            and c["state"] == "completed"
+            and c["ledger"] == "confirmed"
+            and t["data"]["dispatched"],
+            "Unsettled attempt",
+        )
+        check(c["limit"] == trial.calls and c["limit_micro_usd"] == trial.cost, "Wrong allowance")
+        check(
+            c["purpose"] == trial.purposes[i]
+            and c["provider"] == MODEL.provider
+            and c["reported_model"] == c["model"] == MODEL.model
+            and c["declared_version"] == MODEL.declared_version,
+            "Wrong model",
+        )
+        check(
+            c["work"] == digest(t["id"])
+            and c["request"] == digest(trial.expected(previous))
+            and all(
+                c[k] == entry[k]
+                for k in ("provider", "request", "work", "ceiling_micro_usd", "connection")
+            ),
+            "Journal mismatch",
+        )
+        check(
+            c["actual_micro_usd"] is None
+            and all(type(c[k]) is int and c[k] > 0 for k in ("input_tokens", "output_tokens")),
+            "Usage mismatch",
+        )
+        c["peak_bound_micro_usd"] = (
+            c["input_tokens"] * MODEL.input_price + c["output_tokens"] * MODEL.output_price + 999999
+        ) // 1000000
+        check(c["peak_bound_micro_usd"] <= c["ceiling_micro_usd"] == 5000, "Bound exceeded")
+        previous.append(t["meta"]["answer"])
+    return sum(c["peak_bound_micro_usd"] for c in calls)
 
 
 def verify(result, entries, proof, offline):
@@ -311,46 +402,8 @@ def verify(result, entries, proof, offline):
         and not result["execution"],
         "Scope or execution mismatch",
     )
-    check(
-        len({c["receipt"] for c in calls if c["receipt"]}) == len(calls),
-        "Duplicate or missing provider receipt",
-    )
-    previous = []
-    for i, (c, entry, t) in enumerate(zip(calls, entries, turns, strict=True)):
-        check(
-            c["matched"]
-            and c["state"] == "completed"
-            and c["ledger"] == "confirmed"
-            and t["data"]["dispatched"],
-            "Unsettled attempt",
-        )
-        check(c["limit"] == MAX_CALLS and c["limit_micro_usd"] == MAX_USD_MICRO, "Wrong allowance")
-        check(
-            c["purpose"] == ("planning" if i else "probe")
-            and c["provider"] == MODEL.provider
-            and c["reported_model"] == c["model"] == MODEL.model
-            and c["declared_version"] == MODEL.declared_version,
-            "Wrong model",
-        )
-        check(
-            c["work"] == digest(t["id"])
-            and c["request"] == digest(expected(previous))
-            and all(
-                c[k] == entry[k]
-                for k in ("provider", "request", "work", "ceiling_micro_usd", "connection")
-            ),
-            "Journal mismatch",
-        )
-        check(
-            c["actual_micro_usd"] is None
-            and all(type(c[k]) is int and c[k] > 0 for k in ("input_tokens", "output_tokens")),
-            "Usage mismatch",
-        )
-        c["peak_bound_micro_usd"] = (
-            c["input_tokens"] * MODEL.input_price + c["output_tokens"] * MODEL.output_price + 999999
-        ) // 1000000
-        check(c["peak_bound_micro_usd"] <= c["ceiling_micro_usd"] == 5000, "Bound exceeded")
-        previous.append(t["meta"]["answer"])
+    total = verify_calls(result, entries, PLANNING)
+    for i, t in enumerate(turns):
         if not i:
             continue
         brief = briefs[[1, 4, 6].index(QUESTION_AT[i])]
@@ -370,7 +423,7 @@ def verify(result, entries, proof, offline):
             and all(h["digest"] == digest(h["draft"]) for h in history),
             "Missing draft",
         )
-        answer = planner_gateway.parse_response(previous[-1])
+        answer = planner_gateway.parse_response(t["meta"]["answer"])
         if i == QUESTION_AT[i]:
             check(
                 answer.get("question")
@@ -422,11 +475,11 @@ def verify(result, entries, proof, offline):
                     and "/project_name" in m["diff"],
                     "Lost owner edits",
                 )
-    return sum(c["peak_bound_micro_usd"] for c in calls)
+    return total
 
 
-def reserve_run(root):
-    entries = journal(root)
+def reserve_run(root, trial=PLANNING):
+    entries = journal(root, trial=trial)
     before = len(entries)
     for attempt in root.glob("attempt-*"):
         check((attempt / "counts.json").is_file(), "Reconcile interrupted run first")
@@ -436,18 +489,18 @@ def reserve_run(root):
             "Journal was reset or changed",
         )
     check(
-        before + len(SEQUENCE) <= MAX_CALLS
-        and (before + len(SEQUENCE)) * MODEL.ceiling_micro_usd <= MAX_USD_MICRO,
+        before + len(trial.purposes) <= trial.calls
+        and (before + len(trial.purposes)) * MODEL.ceiling_micro_usd <= trial.cost,
         "Insufficient remaining approval for a complete run",
     )
     return before
 
 
-def main():
+def main(trial=PLANNING, verifier=verify):
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_mutually_exclusive_group(required=True)
     modes.add_argument("--offline", action="store_true")
-    modes.add_argument("--allow-deepseek-public-16-max-usd-0.20", action="store_true")
+    modes.add_argument(trial.flag, action="store_true")
     args = parser.parse_args()
     os.umask(0o077)
     revision = git("rev-parse", "HEAD")
@@ -460,7 +513,7 @@ def main():
         and MODEL.ceiling_micro_usd == 5000,
         "Provider not approved",
     )
-    root = LEDGER if not args.offline else ROOT / ".evidence" / f"planning-dry-{time.time_ns()}"
+    root = trial.ledger if not args.offline else ROOT / ".evidence" / f"{trial.name}-dry-{time.time_ns()}"
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     check(
         root.resolve() == root and root.stat().st_uid == os.getuid() and not root.stat().st_mode & 0o077,
@@ -470,7 +523,7 @@ def main():
         model_access.private_file(root / "run.lock", os.O_APPEND | os.O_CREAT | os.O_RDWR), "a+"
     ) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        before = reserve_run(root)
+        before = reserve_run(root, trial)
         print(
             "Local simulation" if args.offline else "DeepSeek public trial",
             "prior attempts",
@@ -490,15 +543,15 @@ def main():
             print("Local evidence", root.name, attempt.name, flush=True)
             try:
                 with (attempt / "private.log").open("x") as log:
-                    code = launch(pg.url, home, attempt, key, args.offline, log)
+                    code = launch(pg.url, home, attempt, key, args.offline, log, trial)
             finally:
-                entries = journal(root)
+                entries = journal(root, trial=trial)
                 counts = dict(
                     before=before,
                     after=len(entries),
                     journal=digest(entries),
-                    max_calls=MAX_CALLS,
-                    max_micro_usd=MAX_USD_MICRO,
+                    max_calls=trial.calls,
+                    max_micro_usd=trial.cost,
                     committed_micro_usd=sum(e["ceiling_micro_usd"] for e in entries),
                 )
                 write(attempt / "counts.json", counts)
@@ -509,7 +562,7 @@ def main():
                     counts["committed_micro_usd"],
                     flush=True,
                 )
-                result = capture(pg.url)
+                result = capture(pg.url, trial)
                 write(attempt / "ledger.json", result)
                 print(
                     "States",
@@ -520,7 +573,7 @@ def main():
             videos = list((attempt / "local-playwright").rglob("*.webm"))
             check(len(videos) == 1 and videos[0].stat().st_size > 10000, "Missing continuous recording")
             proof = read(attempt / "browser-ui.json")
-            total = verify(result, entries[before:], proof, args.offline)
+            total = verifier(result, entries[before:], proof, args.offline)
             usage_path = home / "model-keys/usage.jsonl"
             check(
                 [json.loads(line) for line in usage_path.read_text().splitlines()] == entries[before:],
@@ -550,7 +603,7 @@ def main():
                 ),
             )
             print(
-                "Verified T29. Token-based upper estimate, micro-USD",
+                f"Verified {trial.name}. Token-based upper estimate, micro-USD",
                 total if not args.offline else "simulated",
             )
 

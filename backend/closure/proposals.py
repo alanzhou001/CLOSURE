@@ -3,7 +3,7 @@
 from copy import deepcopy
 from datetime import timedelta
 
-from . import budget, intakes
+from . import budget, intakes, project_changes
 from .core import GLOBAL, digest, parse, ref, require, stamp
 
 CAPS = (
@@ -13,10 +13,7 @@ CAPS = (
 
 
 def limits(tx, draft):
-    owners = [GLOBAL]
-    if draft["space_id"]:
-        owners.append(draft["space_id"])
-    return [a for i in owners if (a := budget._find(tx, i, "calls"))]
+    return project_changes.accounts(tx, draft)
 
 
 def capabilities(tx):
@@ -73,20 +70,16 @@ def candidates(tx, draft):
     add("checklist", True, "生成本地核对清单，须由人复核，不能证明目标已经达成。")
     add("model.execute", False, "此处模型只能澄清与拟案，未获执行或工具权限。")
     add("external", False, "没有外部动作授权。")
-    add("multiple", False, "首项目只绑定一位本地执行者。需多人时请拆分目标。")
+    add("multiple", False, "本次任务共用一位受限本地执行者。")
     return rows
 
 
-def baseline(tx, draft, connection_id=None):
+def baseline(tx, draft, connection_id=None, *, direct=False):
     """Only scope-changing versions are inputs. No secret, file path or session token."""
     space, contact, executor, _ = intakes.references(tx, draft, complete=True)
     caps = capabilities(tx)
     accounts = limits(tx, draft)
-    for account in accounts:
-        if budget.available(account["data"]) < draft["limit"]:
-            intakes.issue(
-                "limit", "全局或空间剩余额度不足，请降低上限或调整本地预算。", "BUDGET_EXCEEDED", "budget"
-            )
+    amendments = project_changes.allowances(tx, draft, accounts, can_extend=direct)
     route = []
     if connection_id:
         from . import model_access
@@ -100,7 +93,7 @@ def baseline(tx, draft, connection_id=None):
         )
         allowed(tx, conn, verified=True)
         route = [ref(conn), ref(model_access.account(tx))]
-    return dict(
+    bound = dict(
         space=ref(space) if space else None,
         recipient=ref(contact) if contact else None,
         executor=ref(tx.get("identities", executor)) if executor else None,
@@ -112,6 +105,13 @@ def baseline(tx, draft, connection_id=None):
         graph_revision=0,
         contract=1,
     )
+    if direct:
+        bound["budget_changes"] = amendments
+    if target := draft.get("target"):
+        bound.update(
+            target=project_changes.project_baseline(tx, draft), graph_revision=target["graph_revision"]
+        )
+    return bound
 
 
 def assumptions(tx, draft):
@@ -119,10 +119,16 @@ def assumptions(tx, draft):
         "建立一个项目和一个受限执行身份。运行与独立验收分开记录。",
         f"本地任务最多调用 {draft['limit']} 次。执行阶段最多 0 次模型调用，费用上限 $0。",
     ]
+    if t := draft.get("target"):
+        rows[0] = (
+            f"向所选项目追加 {len(draft['tasks'])} 项任务，任务图 v{t['graph_revision']} → v{t['graph_revision'] + 1}。"
+            "保留原目标、任务与验收证据。"
+        )
+        rows.append("新标准逐项验收。只有明确关联原目标的任务会增加其验收要求。")
     if not budget._find(tx, GLOBAL, "calls"):
         rows.append(f"首次创建本地全局次数账户，上限 {draft['limit']} 次。已有账户不会自动追加。")
     if not any(t["assignee_id"] for t in draft["tasks"]):
-        rows.append("未指定执行人，将新建只负责本项目的本地执行身份。")
+        rows.append("未指定执行人，将新建受限的本地执行身份。")
     if draft["material"] or draft["reference"]:
         rows.append("把已核对的固定输入保存为该项目的来源凭据。")
     if any(t["method"] == "report" for t in draft["tasks"]):
@@ -167,9 +173,13 @@ def signature(data, meta):
 
 def build(tx, row, draft, *, turn=None, note=""):
     """All fallible validation precedes mutation. The provider may return malformed results."""
+    source = row["data"]["source"]
+    intakes.check_destination(source, draft, row["meta"]["draft"])
     intakes.validate(tx, draft)
     previous = tx.find("proposals", row["data"]["proposal_id"]) if row["data"]["proposal_id"] else None
-    bound = baseline(tx, draft, turn and turn["data"]["connection_id"])
+    bound = baseline(tx, draft, turn and turn["data"]["connection_id"], direct=intakes.inline(source))
+    if intakes.inline(source):
+        bound["source"] = deepcopy(source)
     now = tx.now
     until = now + timedelta(hours=24)
     if draft["valid_until"]:
@@ -181,7 +191,7 @@ def build(tx, row, draft, *, turn=None, note=""):
         origin="model" if turn else "manual",
         turn_id=turn["id"] if turn else None,
         baseline=digest(bound),
-        graph_revision=0,
+        graph_revision=bound["graph_revision"],
         created_at=stamp(now),
         expires_at=stamp(until),
         project_id=None,
@@ -196,6 +206,10 @@ def build(tx, row, draft, *, turn=None, note=""):
         assumptions=assumptions(tx, draft),
         note=note,
     )
+    if target := draft.get("target"):
+        data["target_id"] = target["project_id"]
+    if changes := bound.get("budget_changes"):
+        meta["budget_changes"] = changes
     data["digest"] = signature(data, meta)
     if previous and previous["data"]["state"] == "pending":
         intakes.change(tx, previous, "superseded")
@@ -239,7 +253,8 @@ def decide(tx, row, name, p, version):
     tx.check_version(proposal, version)
     require(d["state"] == "pending" and d["intake_id"] == row["id"], "APPROVAL_STALE")
     require(
-        d["graph_revision"] == p["graph_revision"] == 0
+        d["graph_revision"] == p["graph_revision"] == m["baseline"]["graph_revision"]
+        and d.get("target_id") == p.get("target_id") == m["draft"].get("target", {}).get("project_id")
         and p["baseline"] == d["baseline"] == digest(m["baseline"])
         and p["digest"] == d["digest"] == signature(d, m)
         and row["data"]["draft_digest"] == digest(m["draft"]),
@@ -253,6 +268,7 @@ def decide(tx, row, name, p, version):
     require(until > tx.now, "APPROVAL_STALE", "方案已过期，请重新送审。")
     tx.guard(lambda: require(tx.now < until, "APPROVAL_STALE"))
     if name == "proposal.return":
+        intakes.check_source(tx, row["data"]["source"])
         intakes.references(tx, p["draft"])
         intakes.change(tx, proposal, "returned")
         m.update(returned=dict(comment=p["comment"], draft=deepcopy(p["draft"]), at=stamp(tx.now)))
@@ -262,13 +278,22 @@ def decide(tx, row, name, p, version):
     require(name == "proposal.approve_apply")
     intakes.check_source(tx, row["data"]["source"])
     draft = m["draft"]
+    direct = intakes.inline(row["data"]["source"])
+    intakes.check_destination(row["data"]["source"], draft)
     intakes.validate(tx, draft)
     route = m["baseline"]["route"]
-    current = baseline(tx, draft, route[0]["id"] if route else None)
+    current = baseline(tx, draft, route[0]["id"] if route else None, direct=direct)
+    if direct:
+        current["source"] = row["data"]["source"]
     require(
         digest(current) == d["baseline"],
         "APPROVAL_STALE",
         "权限、执行能力、身份或预算已变化，请重新送审。",
+    )
+    require(
+        p.get("budget_changes", []) == current.get("budget_changes", []) == m.get("budget_changes", []),
+        "APPROVAL_STALE",
+        "请逐项核对并确认本次本地执行额度的调整。",
     )
     from .commission import apply
 

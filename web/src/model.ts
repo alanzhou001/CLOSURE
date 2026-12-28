@@ -43,7 +43,7 @@ export const title = (r: Resource) => {
     case 'conversations': return '私聊 · '+date(r.data.created_at)+' · '+r.data.turn_count+' 轮'
     case 'intakes': return r.data.display_name||'委托 · '+short(r.id)
     case 'proposals': return '方案 v'+r.data.number+' · '+label(r.data.state)
-    case 'applications': return '建项回执 · '+short(r.data.project_id)
+    case 'applications': return (r.data.operation==='append'?'追加回执':'建项回执')+' · '+short(r.data.project_id)
     case 'turns': return (r.data.purpose==='probe'?'连接探测':r.data.purpose==='planning'?'规划':'对话')+' · '+date(r.data.started_at)
     case 'messages': return r.data.body.slice(0, 72)
     case 'approvals': return r.data.summary

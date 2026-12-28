@@ -46,8 +46,22 @@ def run(args):
         env.pop("CLOSURE_M4_POLICY", None)
         env.pop("CLOSURE_M4_DEEPSEEK_FILE", None)
         mock_chat = any(Path(a).name in {"connections.spec.ts", "dialogue.spec.ts"} for a in args)
-        managed = any(Path(a).name in {"models.spec.ts", "planning.spec.ts", "delegation.spec.ts"} for a in args)
-        if managed or mock_chat or any(Path(a).name in {"m4.spec.ts","intakes.spec.ts","apply.spec.ts"} for a in args):
+        managed = any(
+            Path(a).name
+            in {
+                "models.spec.ts",
+                "planning.spec.ts",
+                "delegation.spec.ts",
+                "conversation-projects.spec.ts",
+                "conversation-local.spec.ts",
+            }
+            for a in args
+        )
+        if (
+            managed
+            or mock_chat
+            or any(Path(a).name in {"m4.spec.ts", "intakes.spec.ts", "apply.spec.ts"} for a in args)
+        ):
             env.update(CLOSURE_M4="1", CLOSURE_M3="1")
         if any(Path(a).name == "m3.spec.ts" for a in args):
             env["CLOSURE_M3"] = "1"
@@ -85,7 +99,9 @@ def run(args):
         try:
             command = ["tests/m4_fixture.py"] if mock_chat else ["-m", "closure", "serve"]
             if managed:
-                auto = any(Path(a).name == "delegation.spec.ts" for a in args)
+                auto = any(
+                    Path(a).name in {"delegation.spec.ts", "conversation-projects.spec.ts"} for a in args
+                )
                 command = ["tests/m4_fixture.py", "models-auto" if auto else "models"]
             server = subprocess.Popen([sys.executable, *command], env=env, cwd=web)
             try:
@@ -139,6 +155,8 @@ if __name__ == "__main__":
             "planning.spec.ts": "T29",
             "apply.spec.ts": "T30",
             "delegation.spec.ts": "T30",
+            "conversation-projects.spec.ts": "T30",
+            "conversation-local.spec.ts": "T30",
         }.get(Path(spec).name, "T14")
         if grep in {"T14", "T16", "T20", "T25", "T26", "T27", "T28", "T29", "T30"} and phase != grep:
             continue

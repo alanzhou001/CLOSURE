@@ -320,13 +320,20 @@ def _outcome(tx, request, run):
     """Return only conclusions supported by the installed rule set."""
     outputs = run["data"]["result_refs"]
     raw = [knowledge.raw_bytes(tx, r) for r in outputs]
+    task = tx.get("tasks", request["task_id"])
+    # Keep prior batches in the review manifest, but verify this calculation and its
+    # dependent report against the immutable input of this approved addition only.
+    source = task["meta"].get("commission_source")
     csv_sources = []
     for ev in request["evidence"]:
+        if source and knowledge.key(ev) != knowledge.key(source):
+            continue
         if ev["kind"] == "artifact":
             file = tx.get("artifacts", ev["id"])["data"]
             if file["mime"] == "text/csv" and not file["run_id"]:
                 csv_sources.append(knowledge.raw_bytes(tx, ev))
-    task = tx.get("tasks", request["task_id"])
+    if source:
+        require(len(csv_sources) == 1, "EVIDENCE_MISMATCH")
     prior = [
         tx.get("runs", p["meta"]["accepted_run_id"])["data"]["result_refs"]
         for p in goals.predecessors(tx, task)

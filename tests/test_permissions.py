@@ -45,7 +45,7 @@ def bearer(kernel, token):
     return TestClient(
         create_app(kernel),
         base_url=kernel.settings.origin + "/api/v1/",
-        headers={"X-Closure-Contract": "1.3.0", "Authorization": "Bearer " + token},
+        headers={"X-Closure-Contract": "1.4.0", "Authorization": "Bearer " + token},
     )
 
 
@@ -114,7 +114,6 @@ def test_t03_every_command_has_a_positive_and_negative_wire_case():
         "proposal.return",
         "proposal.expire",
         "proposal.approve_apply",
-
     }
     assert set(RUN_M1) == {
         "agent.create",

@@ -67,6 +67,8 @@ def verify(revision, tag):
         "t29-route-ui",
         "t30-ui",
         "t30-delegation-ui",
+        "t30-conversation-ui",
+        "t30-chat-local-ui",
     ):
         browser[name] = read(main / (name + ".json"))
     # Database clocks and command IDs differ across independent instances.
@@ -95,7 +97,16 @@ def verify(revision, tag):
         "m4_identities": browser["t25-ui"],
         "connection_guards": browser["t26-ui"],
         "commissions": [
-            browser[k] for k in ("t28-ui", "t29-ui", "t29-route-ui", "t30-ui", "t30-delegation-ui")
+            browser[k]
+            for k in (
+                "t28-ui",
+                "t29-ui",
+                "t29-route-ui",
+                "t30-ui",
+                "t30-delegation-ui",
+                "t30-conversation-ui",
+                "t30-chat-local-ui",
+            )
         ],
         "restart": restart,
         "browser": {k: v["status"] for k, v in browser.items()},

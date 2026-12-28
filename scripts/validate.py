@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only CLOSURE 1.3.0 handoff validator. No runtime or provider tests."""
+"""Read-only CLOSURE 1.4.0 handoff validator. No runtime or provider tests."""
 from __future__ import annotations
 
 import argparse
@@ -192,15 +192,15 @@ def check_contracts(root, docs):
             require((root/p).is_file() and row['gate'] in (root/p).read_text(), 'missing gate '+p)
     require(all((root/p).is_file() for p in m4['live_evidence']), 'missing M4 live driver')
     defs = schema['$defs']
-    require(permissions['version']==state['version']=='1.3.0', 'version mismatch')
-    require(schema['$id']=='urn:closure:domain:1.3.0', 'domain schema version')
+    require(permissions['version']==state['version']=='1.4.0', 'version mismatch')
+    require(schema['$id']=='urn:closure:domain:1.4.0', 'domain schema version')
     require(plan.get('package_version')=='1.1.1','plan release mismatch')
     for doc, prefix in [(schema,'#/$defs/'), (api,'./domain.schema.json#/$defs/')]:
         for link in walk(doc):
             require(link.startswith(prefix) and link[len(prefix):] in defs, f'bad reference {link}')
     Draft202012Validator.check_schema(schema)
     check_state_edges(defs,state['transitions'])
-    require(api['openapi']=='3.1.0' and api['info']['version']=='1.3.0'
+    require(api['openapi']=='3.1.0' and api['info']['version']=='1.4.0'
             and api['servers']==[{'url':'/api/v1'}], 'OpenAPI header')
     check_openapi(api,base_uri=(root/'contracts/openapi.json').resolve().as_uri())
     matrix = permissions['commands']
@@ -258,7 +258,7 @@ def check_contracts(root, docs):
             params = {(v['in'],v['name']):v for v in op['parameters']}
             require({b for a,b in params if a=='path'}==set(re.findall(r'{([^}]+)}',path)),path)
             require(params['header','X-Closure-Contract']['required'] and
-                    params['header','X-Closure-Contract']['schema']['const']=='1.3.0',key)
+                    params['header','X-Closure-Contract']['schema']['const']=='1.4.0',key)
             if method=='post':
                 idem=key not in {'previewCommand','exchangeWorker','pairOwner','bootstrapWorker'}
                 require(idem == bool(params.get(('header','Idempotency-Key'),{}).get('required')),key)

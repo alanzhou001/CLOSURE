@@ -3,8 +3,8 @@
 from base64 import b64encode
 from datetime import timedelta
 
-from . import budget, intakes, knowledge, presets, proposals
-from .core import GLOBAL, fail, ref, require, stamp
+from . import budget, intakes, knowledge, presets, project_changes, proposals
+from .core import GLOBAL, fail, parse, ref, require, stamp
 from .kernel import authorize, dispatch, validate
 
 
@@ -45,6 +45,10 @@ def source(tx, draft, project, file):
 
 
 def execution_profile(tx, draft, project, assigned):
+    if "target" in draft and assigned:
+        agent = project_changes.executor(tx, draft["target"])
+        spec = tx.get("agent_specs", agent["data"]["current_spec_id"])["data"]["spec"]
+        return assigned, agent["id"], spec["runtime_id"]
     caps = proposals.capabilities(tx)
     for kind, config, alias in proposals.CAPS:
         if not caps[kind]:
@@ -103,6 +107,8 @@ def execution_profile(tx, draft, project, assigned):
         ),
     )
     actor = submit(tx, "agent.create", dict(project_id=project, spec=spec, allocations=[]))
+    if "target" in draft:
+        actor["meta"]["assigned_only"] = True
     agent = actor["id"]
     submit(
         tx,
@@ -145,34 +151,73 @@ def allowance(tx, scope, limit, parent=None):
     )
 
 
+def worker_for(tx, draft, project, runtime, proposal, tasks):
+    if "target" in draft:
+        for w in tx.all("workers"):
+            data = w["data"]
+            if (
+                w["meta"].get("commission")
+                and data["enabled"]
+                and data["trust_class"] == "business"
+                and data["project_ids"] == [project]
+                and data["runtime_ids"] == [runtime]
+                and parse(data["expires_at"]) > tx.now
+            ):
+                if "task_ids" in w["meta"]:
+                    tx.private(w)["meta"]["task_ids"].extend(tasks)
+                return w
+    worker = submit(
+        tx,
+        "worker.register",
+        dict(
+            name="本地执行 · " + draft["project_name"][:80],
+            project_ids=[project],
+            runtime_ids=[runtime],
+            expires_at=stamp(tx.now + timedelta(days=14)),
+        ),
+    )
+    worker["meta"]["commission"] = proposal["id"]
+    if "target" in draft:
+        worker["meta"]["task_ids"] = list(tasks)
+    return worker
+
+
 def apply(tx, row, proposal):
     require(not tx.system["meta"].get("recovery_id"), "SCOPE_DENIED")
     draft = proposal["meta"]["draft"]
     space, _, assigned, file = intakes.references(tx, draft, complete=True)
-    if not space:
-        space = submit(tx, "space.create", dict(name=draft["space_name"]))
+    target = draft.get("target")
+    if target:
+        project, mission, _ = project_changes.destination(tx, draft)
+        project_changes.quiet(tx, project["id"])
+    else:
+        if not space:
+            space = submit(tx, "space.create", dict(name=draft["space_name"]))
+        mission = submit(
+            tx,
+            "mission.create",
+            dict(
+                space_id=space["id"],
+                objective=draft["goal"],
+                deadline=None,
+                first_project={"name": draft["project_name"]},
+                acceptance=draft["criteria"],
+            ),
+        )
+        project = tx.get("projects", mission["data"]["first_project_id"])
     sid = space["id"]
-    mission = submit(
-        tx,
-        "mission.create",
-        dict(
-            space_id=sid,
-            objective=draft["goal"],
-            deadline=None,
-            first_project={"name": draft["project_name"]},
-            acceptance=draft["criteria"],
-        ),
-    )
-    pid = mission["data"]["first_project_id"]
-    project = tx.get("projects", pid)
+    pid = project["id"]
     require(project["data"]["graph_revision"] == proposal["data"]["graph_revision"], "APPROVAL_STALE")
     identity, agent, runtime = execution_profile(tx, draft, pid, assigned)
+    project_changes.increase(tx, proposal["meta"].get("budget_changes", []), submit)
     limit = draft["limit"]
     global_account = budget._find(tx, GLOBAL, "calls") or allowance(
         tx, dict(kind="global", id=GLOBAL), limit
     )
-    parent = budget._find(tx, sid, "calls") or global_account
-    local = allowance(tx, dict(kind="project", id=pid), limit, parent["id"])
+    parent = budget._find(tx, mission["id"], "calls") or budget._find(tx, sid, "calls") or global_account
+    local = budget._find(tx, pid, "calls") or allowance(
+        tx, dict(kind="project", id=pid), limit, parent["id"]
+    )
     tasks, edges, mappings = [], [], {}
     material, publish = source(tx, draft, pid, file) if file else (None, None)
     for t in draft["tasks"]:
@@ -190,27 +235,30 @@ def apply(tx, row, proposal):
         edges.extend(("task." + dep, key) for dep in t["depends_on"])
         for check in t["covers"]:
             mappings.setdefault(check, []).append(key)
+    if target:
+        mappings = project_changes.graph_inputs(tx, draft, tasks, edges)
     tx.hook("before_commission_graph")
     graph = presets.revise(
-        project, mission["data"]["criteria_version"], tasks, edges, mappings, reason="批准委托方案"
+        project,
+        mission["data"]["criteria_version"],
+        tasks,
+        edges,
+        mappings,
+        reason="批准追加任务" if target else "批准委托方案",
     )
     submit(tx, "graph.revise", graph, project["version"])
     tx.hook("after_commission_graph")
     require(
-        not mission["data"]["unmapped_keys"] and project["data"]["graph_revision"] == 1,
+        (target or not mission["data"]["unmapped_keys"])
+        and project["data"]["graph_revision"] == proposal["data"]["graph_revision"] + 1,
         "INVALID_TRANSITION",
     )
-    worker = submit(
-        tx,
-        "worker.register",
-        dict(
-            name="本地执行 · " + draft["project_name"][:80],
-            project_ids=[pid],
-            runtime_ids=[runtime],
-            expires_at=stamp(tx.now + timedelta(days=14)),
-        ),
-    )
-    worker["meta"]["commission"] = proposal["id"]
+    ids = [tx.id_map[t["client_ref"]] for t in tasks]
+    if target and material:
+        for task_id, item in zip(ids, draft["tasks"], strict=True):
+            if item["method"] in ("stats", "report"):
+                tx.get("tasks", task_id)["meta"]["commission_source"] = material
+    worker = worker_for(tx, draft, pid, runtime, proposal, ids)
     intakes.change(tx, proposal, "applied")
     intakes.change(tx, row, "applied")
     row["data"].update(project_id=pid, space_id=sid)
@@ -237,14 +285,16 @@ def apply(tx, row, proposal):
             identity_id=identity,
             agent_id=agent,
             worker_id=worker["id"],
-            graph_revision=1,
+            graph_revision=project["data"]["graph_revision"],
+            operation="append" if target else "create",
             budget_id=local["id"],
-            task_ids=[tx.id_map[t["client_ref"]] for t in tasks],
+            task_ids=ids,
             trace_id=tx.trace_id,
             applied_at=stamp(tx.now),
         ),
     )
     if publish:
-        tx.guard(publish)
+        require(tx.publish_input is None, "INVALID_TRANSITION")
+        tx.publish_input = publish
     tx.hook("commission_receipt")
     return receipt

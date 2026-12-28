@@ -78,12 +78,49 @@ def changes(before, after):
     return result
 
 
-def check_source(tx, source, *, owner=None):
+def inline(source):
+    return bool(source and "thread_version" in source)
+
+
+def check_source(tx, source, *, owner=None, opening=False):
     if source is None:
         return
     thread = tx.find("conversations", source["conversation_id"])
     handoff = thread and thread["meta"].get("handoff")
-    turn = tx.find("turns", source["source_turn_id"])
+    turn = source["source_turn_id"] and tx.find("turns", source["source_turn_id"])
+    if inline(source):
+        require(
+            thread
+            and thread["meta"]["owner_id"] == (owner or tx.actor["id"])
+            and thread["data"]["identity_id"] == source["identity_id"]
+            and not thread["data"]["space_id"],
+            "NOT_FOUND",
+        )
+        require(
+            tx.get("identities", source["identity_id"])["data"]["coordinator"],
+            "SCOPE_DENIED",
+            "当前总协调者已变更，不能以原身份继续授权。",
+        )
+        if source["source_turn_id"]:
+            require(
+                turn
+                and turn["data"]["conversation_id"] == thread["id"]
+                and turn["data"]["state"] == "completed",
+                "SNAPSHOT_STALE",
+            )
+        if opening:
+            tx.check_version(thread, source["thread_version"])
+            require(
+                not any(
+                    t["data"]["conversation_id"] == thread["id"]
+                    and t["data"]["state"] in ("queued", "running")
+                    for t in tx.all("turns")
+                ),
+                "CAPACITY_BUSY",
+            )
+            # Reserve this starting point once. Later discussion never changes a saved packet.
+            tx.touch(thread)
+        return
     if not (
         thread
         and thread["meta"]["owner_id"] == (owner or tx.actor["id"])
@@ -125,7 +162,7 @@ def material(tx, draft):
         if not item or item["data"]["visibility"] != "global":
             issue(
                 "reference",
-                "新项目只能引用已验收的全局知识或主动选择的本地材料。",
+                "委托只能引用已验收的全局知识或主动选择的本地材料。",
                 "SCOPE_DENIED",
                 "visibility",
             )
@@ -158,6 +195,23 @@ def person(tx, ident, path):
     return value
 
 
+def check_destination(source, draft, previous=None):
+    if inline(source):
+        require(
+            draft["receiver"] == "coordinator" and draft["identity_id"] == source["identity_id"],
+            "SCOPE_DENIED",
+            "私聊委托只能由当前对话的总协调者拟案。",
+        )
+    else:
+        require("target" not in draft, "SCOPE_DENIED", "请在总协调者私聊中选择追加项目。")
+    if previous:
+        require(
+            previous.get("target", {}).get("project_id") == draft.get("target", {}).get("project_id"),
+            "SCOPE_DENIED",
+            "已保存的委托不能改投其他项目。请在私聊内另起一份。",
+        )
+
+
 def references(tx, draft, *, complete=False):
     """Even permissive saves cannot smuggle a tool or an unauthorized reference."""
     space = tx.find("spaces", draft["space_id"]) if draft["space_id"] else None
@@ -187,6 +241,18 @@ def references(tx, draft, *, complete=False):
             issue(f"tasks/{j}/method", "执行方法不在本地授权目录中。", "SCOPE_DENIED", "method")
     if complete and len(owners) > 1:
         issue("tasks", "当前首项目只支持一个执行身份，请统一指派。", "SCOPE_DENIED", "executor")
+    if target := draft.get("target"):
+        from . import project_changes
+
+        project_changes.destination(tx, draft)
+        require(
+            all(t["assignee_id"] == target["executor_id"] for t in draft["tasks"]),
+            "SCOPE_DENIED",
+            "任务指派与本次追加的执行身份不符。",
+        )
+        if target["executor_id"]:
+            person(tx, target["executor_id"], "target/executor_id")
+        return space, recipient, target["executor_id"], material(tx, draft)
     return space, recipient, next(iter(owners), None), material(tx, draft)
 
 
@@ -276,6 +342,10 @@ def validate(tx, draft):
                 issue(f"tasks/{j}/depends_on", "可追溯报告必须依赖唯一一项均值统计。")
     if draft["limit"] < len(tasks):
         issue("limit", "本地执行次数上限低于任务数。", "BUDGET_EXCEEDED", "limit")
+    if "target" in draft:
+        from .project_changes import validate_links
+
+        validate_links(tx, draft)
 
 
 def record(tx, row, draft, state="draft"):
@@ -296,6 +366,8 @@ def record(tx, row, draft, state="draft"):
         m["draft"] = deepcopy(draft)
     d["display_name"] = draft["project_name"]
     d.update({field: draft[field] for field in ("receiver", "identity_id", "space_id")})
+    if "target" in draft:
+        d["target_id"] = draft["target"]["project_id"]
     m.pop("last_error", None)
     change(tx, row, state)
 
@@ -316,12 +388,15 @@ def detail(tx, intake_id, proposal_id=None):
                 for key in ("draft", "comment", "diff", "candidates", "assumptions", "note")
             },
         )
+        if amendments := p["meta"].get("budget_changes"):
+            review["budget_changes"] = amendments
     return dict(
         intake_id=row["id"],
         version=row["version"],
         data=d,
         draft=m["draft"],
         question=m.get("question"),
+        clarifications=m.get("clarifications", []),
         comment=m.get("comment"),
         review=review,
         history=[{k: v for k, v in h.items() if k != "draft"} for h in m["history"][-100:]],
@@ -334,12 +409,13 @@ def command(tx, name, p, version):
     access(tx)
     if name in ("intake.open", "proposal.create"):
         draft = p["draft"]
-        check_source(tx, p["source"])
+        check_source(tx, p["source"], opening=True)
+        check_destination(p["source"], draft)
         if p["source"]:
             require(
                 not any(r["data"]["source"] == p["source"] for r in tx.all("intakes")),
                 "STALE_VERSION",
-                "此会话委托已进入编辑器，请从首页继续。",
+                "这份委托已经保存，请从会话中继续。",
             )
         references(tx, draft)
         row = tx.add(
@@ -347,7 +423,7 @@ def command(tx, name, p, version):
             dict(state="draft", revision=0, proposal_id=None, project_id=None, source=p["source"]),
             dict(owner_id=tx.actor["id"], history=[]),
         )
-        if p["source"]:
+        if p["source"] and not inline(p["source"]):
             thread = tx.get("conversations", p["source"]["conversation_id"])
             record(tx, row, dict(draft, goal=thread["meta"]["handoff"]["intent"]))
         record(tx, row, draft)
@@ -367,6 +443,8 @@ def command(tx, name, p, version):
         cancel(tx, work)
         return work
     require(not running(tx, row), "CAPACITY_BUSY", "当前正在拟案，请等待回执或中止。")
+    if "draft" in p:
+        check_destination(row["data"]["source"], p["draft"], row["meta"]["draft"])
     if name.startswith("proposal.") and name != "proposal.submit":
         from .proposals import decide
 
@@ -385,5 +463,5 @@ def command(tx, name, p, version):
         return enqueue(tx, row, p)
     require(name == "intake.save")
     references(tx, p["draft"])
-    record(tx, row, p["draft"])
+    record(tx, row, p["draft"], "clarifying" if row["data"]["state"] == "clarifying" else "draft")
     return row

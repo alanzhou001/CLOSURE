@@ -213,7 +213,7 @@ def test_t24_t25_old_and_fresh_upgrade_interruption_and_recovery(tmp_path):
 
 
 def test_t24_old_client_cannot_write_even_with_current_owner_cookie(kernel):
-    assert API["info"]["version"] == "1.3.0"
+    assert API["info"]["version"] == "1.4.0"
     with pair(kernel) as owner:
         owner.headers["X-CSRF-Token"] = owner.get("session/csrf").json()["csrf_token"]
         stale = write(owner, "space.create", {"name": "bad"}, headers={"X-Closure-Contract": "1.1.1"})

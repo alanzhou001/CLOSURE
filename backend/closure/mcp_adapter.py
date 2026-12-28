@@ -189,7 +189,7 @@ def _discover(session):
         {
             "protocolVersion": PROTOCOL,
             "capabilities": {},
-            "clientInfo": {"name": "closure", "version": "1.3.0"},
+            "clientInfo": {"name": "closure", "version": "1.4.0"},
         },
     )
     caps = result.get("capabilities")

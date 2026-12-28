@@ -1,6 +1,6 @@
 # 04　HTTP、领域命令与内部接口
 
-**接口版本 1.3.0。** 统一基址 `/api/v1`，全部客户端显式发送 `X-Closure-Contract: 1.3.0`，不接受旧客户端猜测新字段。使用 [OpenAPI 3.1](../contracts/openapi.json) 及相邻的 [领域 Schema](../contracts/domain.schema.json)。后者含外部和内部类型，按定义名引用，文档根不直接作为请求校验器。命令守卫见 [commands.json](../contracts/commands.json)，状态边见 [states.json](../contracts/states.json)。
+**接口版本 1.4.0。** 统一基址 `/api/v1`，全部客户端显式发送 `X-Closure-Contract: 1.4.0`，不接受旧客户端猜测新字段。使用 [OpenAPI 3.1](../contracts/openapi.json) 及相邻的 [领域 Schema](../contracts/domain.schema.json)。后者含外部和内部类型，按定义名引用，文档根不直接作为请求校验器。命令守卫见 [commands.json](../contracts/commands.json)，状态边见 [states.json](../contracts/states.json)。
 
 ## 1　认证和命令归属
 
@@ -72,7 +72,7 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | intake.cancel | IntakeCancel | O | M4 | 规划请求 | 轮次版本 | T29 |
 | proposal.return | ProposalReturn | O | M4 | 退回意见 | 方案、委托与摘要 | T30 |
 | proposal.expire | ProposalExpire | O | M4 | 方案过期 | 方案、委托与摘要 | T30 |
-| proposal.approve_apply | ProposalApprove | O | M4 | 建项回执 | 方案、委托与图基线 | T30 |
+| proposal.approve_apply | ProposalApprove | O | M4 | 建项或追加回执 | 方案、委托、项目与图基线 | T30 |
 
 - 创建主资源版本为 null，仍锁父级并重验。新建配置通过空 ID 区分，更新版本必填。仅紧急停止允许空版本，恢复必须带当前控制版本。额外验收条件由后端强制，Schema 扩展只描述规则。
 - `knowledge.propose` 首次为空版本、空 item_id、基线 0。更新检查条目 version 与 accepted_revision。审查的 version_id 指提议版本，外层版本指条目。批准、预算、派生和任务命令不能越过当前策略上限。
@@ -118,7 +118,7 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | GET | /intakes/{intake_id} | getIntake | O | — | IntakeDetail |
 | GET | /intakes/{intake_id}/quote/{connection_id} | getPlanningQuote | O | — | PlanningQuote |
 
-M4 新增的只读视图仅接受所有者会话，其余表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.3.0 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
+M4 新增的只读视图仅接受所有者会话，其余表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.4.0 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
 
 **重传与冲突。** 同一主体、同键、同一规范化请求仅执行一次，授权仍有效时返回原回执。摘要包括操作与路由、作用域、稳定执行身份、命令类型、版本和载荷，不包括原凭证。异体 409。已失效的业务票不得凭同键获取旧敏感响应。Worker 使用有效登记凭证和原 UUID 查询 receipts，只返回脱敏提交状态。声明成功的业务变化须有原子回执，缺失记录不代表外部未执行。
 
@@ -175,3 +175,10 @@ M1-10b 至少提供本地 owner 可用的只读导出。由受控本地服务按
 ## 7　测试材料与兼容性
 
 [结构样例](../examples/schema-cases.json)按 definition 校验。accept/ 和 reject/ 是 32 条命令逐一正负样例，view/ 为各投影的形状，C01–C16 为基线薄弱处的修订回归。样例 UUID 是局部占位，并不代表已建库的执行序列。日期格式、可空分支和禁止多余字段由校验器验证。实际历法、预算、跨实体授权、证据内容、并发提交、MCP 的参数二次校验和图结构仍需应用测试。
+
+## 8　总协调者私聊内的委托
+
+- `intake.open` 和 `proposal.create` 接受当前所有者与总协调者的私聊来源。直接发起时 `prepared_at` 为 null，携带 `thread_version`，可引用已完成的 `source_turn_id`。兼容原有带时间戳的委托草稿。详情和拟案预览仍限所有者会话读取。
+- 指定 `draft.target` 表示只向一个已有项目追加。保存后不能把它切换到其他项目或转为建项。旧任务依赖与目标映射由本机选择，模型只接收经过预览的规划内容。每次 `intake.plan` 仅对应一次获准的请求。
+- `proposal.approve_apply` 必须匹配最新版本、原始方案摘要、基线及图修订。追加时还须回传相同的 `target_id`。有本地执行上限差额时，须单独确认并逐项回传 `budget_changes`。预览不发布文件或团队。重复提交沿用原幂等键，只返回原回执。同项目并发修改须核对最新基线并重新送审。
+- 回执 `applications.operation` 为 `create` 或 `append`，缺省时按旧版建项处理。已批准、已执行、已验收分别展示。完整交互见[委托操作与复测](M4-Planning.md)。

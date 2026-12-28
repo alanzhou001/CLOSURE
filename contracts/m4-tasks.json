@@ -1,5 +1,5 @@
 {
-  "version": "1.3.0",
+  "version": "1.4.0",
   "baseline": "de34251403f11db611ef531903ebae890d6f85cc",
   "work": {
     "M4-00": {
@@ -88,14 +88,19 @@
       "online": true
     },
     "M4-06": {
-      "name": "审核并一次建项",
+      "name": "审核并一次建项或追加任务",
       "after": [
         "M4-05"
       ],
       "gate": "T30",
       "offline": [
         "tests/test_m4_apply.py",
-        "web/tests/apply.spec.ts"
+        "tests/test_m4_conversation_projects.py",
+        "tests/test_m4_conversation_receipt.py",
+        "web/tests/apply.spec.ts",
+        "web/tests/delegation.spec.ts",
+        "web/tests/conversation-local.spec.ts",
+        "web/tests/conversation-projects.spec.ts"
       ],
       "online": false
     }
@@ -104,6 +109,8 @@
     "scripts/m4_live.py",
     "web/live/m4.paid.ts",
     "scripts/m4_planning_live.py",
-    "web/live/planning.paid.ts"
+    "web/live/planning.paid.ts",
+    "scripts/m4_conversation_live.py",
+    "web/live/conversation.paid.ts"
   ]
 }

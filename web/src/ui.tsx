@@ -103,7 +103,12 @@ export function Modal({ title, children, wide }: {title: string, children: React
     }
   }, [])
   const dismiss=()=>{if(!ref.current?.querySelector('form[aria-busy=true]'))close()}
-  return <dialog ref={ref} aria-label={title} className={wide ? 'modal full' : 'modal'} onCancel={e => {e.preventDefault();dismiss()}}>
+  return <dialog ref={ref} aria-label={title} className={wide ? 'modal full' : 'modal'} onCancel={e=>{
+    e.preventDefault()
+    const back=ref.current?.querySelector<HTMLButtonElement>('[data-modal-back]')
+    if(back?.getClientRects().length)back.click()
+    else dismiss()
+  }}>
     <div className="modal-head"><h2>{title}</h2><Button tone="icon" aria-label="关闭窗口" onClick={dismiss}><X/></Button></div>
     <div className="modal-body">{children}</div>
   </dialog>

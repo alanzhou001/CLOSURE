@@ -40,7 +40,7 @@ export function evidence(page:Page,suite:'workspace'|'transport'|'identity'|'rev
       images.push(name)
     },
     finish(observations:Record<string,unknown>){
-      const result={suite,contract:'1.3.0',status:'passed',images,...observations}
+      const result={suite,contract:'1.4.0',status:'passed',images,...observations}
       if(root)writeFileSync(join(root,'t14-'+suite+'.json'),JSON.stringify(result,null,2)+'\n')
       console.log('T14 '+JSON.stringify(result))
     },

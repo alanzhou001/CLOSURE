@@ -260,7 +260,8 @@ def _evaluation(tx, task, agent, model_id, point, metrics, load):
         selected["estimate"] = [{"unit": "calls", "amount": cap}]
         require(
             any(
-                live_worker(
+                ("task_ids" not in w["meta"] or task["id"] in w["meta"]["task_ids"])
+                and live_worker(
                     w, tx.now, project_id, spec["runtime_id"], "gateway" if dispatch else "business"
                 )
                 for w in tx.all("workers")
@@ -317,6 +318,8 @@ def _candidates(tx, task, metrics, active):
     load = Counter(r["data"]["agent_id"] for r in active)
     options, feasible, ranks = [], [], []
     for agent in sorted(tx.all("agents"), key=lambda r: r["id"]):
+        if not assigned and agent["meta"].get("assigned_only"):
+            continue
         if (assigned and assigned != agent["id"]) or (
             not assigned and agent["data"]["home_project_id"] != data["project_id"]
         ):

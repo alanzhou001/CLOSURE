@@ -10,7 +10,8 @@ type Replay={command:Command,key:ReturnType<typeof crypto.randomUUID>}
 export function bound(q:Detail):ProposalApprove{
   const p=q.review!
   return {proposal_id:p.id,intake_id:q.intake_id,intake_version:q.version,digest:p.data.digest,
-    baseline:p.data.baseline,graph_revision:p.data.graph_revision}
+    baseline:p.data.baseline,graph_revision:p.data.graph_revision,
+    ...(p.data.target_id?{target_id:p.data.target_id}:{})}
 }
 
 export function useIntake(initial:Initial){
@@ -48,7 +49,11 @@ export function useIntake(initial:Initial){
   const reviewing=row?.data.state==='review'
   const versions=model.all('proposals').filter(p=>p.data.intake_id===id).sort((a,b)=>b.data.number-a.data.number)
   const receipt=id?model.all('applications').find(p=>p.data.intake_id===id):undefined
-  const resetView=()=>root.current?.closest('dialog')?.scrollTo({top:0})
+  const resetView=()=>{
+    const panel=root.current?.closest('.chat-plan')
+    if(panel){panel.scrollTo({top:0});panel.closest('dialog')?.scrollTo({top:0})}
+    else root.current?.closest('dialog')?.scrollTo({top:0})
+  }
   useEffect(()=>{resetView()},[step,row?.data.state])
   function show(q:Detail,preferred?:Step){
     setRow(q);setDoc(q.draft);setDirty(false);setError('');setPreview(undefined)
@@ -99,6 +104,13 @@ export function useIntake(initial:Initial){
     setDoc(current=>({...current,...change}))
     setDirty(true);setPreview(undefined);setQuote(undefined);setNotice('');setError('')
   }
+  function origin(){
+    const link=initial.source
+    if(!link||link.prepared_at!==null)return link??null
+    const thread=model.find('conversations',link.conversation_id)
+    if(!thread||thread.data.identity_id!==link.identity_id)throw Error('会话不匹配，请返回私聊核对。')
+    return {...link,thread_version:thread.version}
+  }
   function act(work:()=>Promise<void>){
     if(active.current)return
     active.current=true;setBusy(true);setError('');setNotice('')
@@ -107,6 +119,9 @@ export function useIntake(initial:Initial){
       if(path?.startsWith('/payload/draft/')){
         const task=/^\/payload\/draft\/(tasks|criteria)/.test(path)
         setStep(task?'tasks':'brief')
+        setPreview(undefined);setQuote(undefined)
+      }else if(step==='confirm'&&e instanceof RequestError&&e.status>0&&e.status<500){
+        setStep('review');setPreview(undefined)
       }
       setError(explain(e))
       if(e instanceof RequestError&&e.status===409)void workspace.refresh()
@@ -132,7 +147,7 @@ export function useIntake(initial:Initial){
     if(row&&!dirty)return row
     const command:Command=row
       ?{type:'intake.save',payload:{intake_id:row.intake_id,draft:doc},expected_version:row.version}
-      :{type:'intake.open',payload:{draft:doc,source:initial.source??null},expected_version:null}
+      :{type:'intake.open',payload:{draft:doc,source:origin()},expected_version:null}
     const {current}=await write(command)
     show(current,step)
     return current
@@ -144,7 +159,7 @@ export function useIntake(initial:Initial){
   const previewManual=()=>act(async()=>{
     const plan:Command=row?{type:'proposal.submit',expected_version:row.version,
       payload:{intake_id:row.intake_id,draft:doc,prior_id:row.review?.id??null,prior_digest:row.review?.data.digest??null}}
-      :{type:'proposal.create',expected_version:null,payload:{draft:doc,source:initial.source??null}}
+      :{type:'proposal.create',expected_version:null,payload:{draft:doc,source:origin()}}
     await workspace.api.preview(plan)
     setPreview(plan);setStep('review')
   })
@@ -160,13 +175,13 @@ export function useIntake(initial:Initial){
     show(current)
     if(command.type==='intake.plan'){
       setRoute('');setTurnId(r.resource.id)
-      setNotice('已提交一次规划请求。关闭窗口后可从首页继续。')
+      setNotice('已提交一次规划请求。关闭后仍可在原委托中继续。')
     }else if(command.type==='proposal.return'){
       setNotice('已退回。可继续手工修订，或主动发起下一次拟案。')
     }else if(command.type==='proposal.approve_apply'){
-      setNotice('已建项。任务执行和成果验收可在「运行」查看。')
+      setNotice(current.draft.target?'已追加。下方仅列出这批任务。':'已建项。下方可查看执行与验收进度。')
     }else if(command.type==='proposal.submit'||command.type==='proposal.create'){
-      setNotice('已送审。批准前不会建项。')
+      setNotice('已送审。批准前不会创建任务。')
     }
   }
   const plan=()=>act(async()=>{
@@ -186,7 +201,8 @@ export function useIntake(initial:Initial){
   })
   const confirm=()=>act(async()=>{
     if(!row||!review||dirty||stale)return
-    const command:Command={type:'proposal.approve_apply',expected_version:review.version,payload:bound(row)}
+    const command:Command={type:'proposal.approve_apply',expected_version:review.version,payload:{...bound(row),
+      ...(review.budget_changes?{budget_changes:review.budget_changes}:{})}}
     await workspace.api.preview(command)
     setPreview(command);setStep('confirm')
   })

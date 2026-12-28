@@ -253,7 +253,7 @@ class Kernel:
             tx = self.transaction(c, actor or self.internal)
             out = fn(tx)
             persist(tx)
-            tx.hook("before_commit")
+            tx.finish()
             return out
 
     def rows(self, kind):
@@ -438,7 +438,7 @@ class Kernel:
                         tx.seq,
                     ),
                 )
-                tx.hook("before_commit")
+                tx.finish()
                 return reply
         except _Preview as exc:
             return check("Preview", exc.args[0])

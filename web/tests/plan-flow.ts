@@ -51,11 +51,12 @@ export async function sendForReview(p:Page,missedRead=false){
   expect(read('proposals').map(r=>r.data.state)).toEqual(['pending'])
   for(const kind of ['projects','runs','turns'] as const)expect(read(kind)).toHaveLength(0)
 }
-export async function ask(p:Page){
+export async function ask(p:Page,scope=dlg(p)){
   await button(p,'预览拟案请求').click()
-  await expect(dlg(p)).toContainText('本次发送的内容')
-  await expect(dlg(p)).toContainText('sample.csv')
-  await expect(dlg(p)).not.toContainText('PRIVATE_OTHER')
+  await expect(scope).toContainText('本次发送的内容')
+  await expect(scope).toContainText('sample.csv')
+  await expect(scope).not.toContainText('PRIVATE_OTHER')
+  await expect(scope.locator('.plan-message').last()).not.toContainText('SCOPE_CHAT_ONLY')
   await expect(button(p,'确认发送一次')).toBeEnabled()
   await button(p,'确认发送一次').click()
 }

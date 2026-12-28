@@ -48,7 +48,7 @@ def pytest_runtest_logreport(report):
     )
     records[report.nodeid]["end"] = time.time()
     for key, value in report.user_properties:
-        if key in ("commission", "upgrade"):
+        if key in ("commission", "upgrade", "commission_upgrade", "conversation_append"):
             records[report.nodeid][key] = value
 
 

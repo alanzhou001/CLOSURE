@@ -1,0 +1,142 @@
+import {test,expect} from '@playwright/test'
+import {button,fresh,nav,read} from './desk'
+import {enterChat,composer,prepare} from './chat-flow'
+import {capture,dlg,material,record} from './plan-flow'
+
+const short=(id:string)=>id.slice(0,8)+'…'+id.slice(-4)
+
+test('T30 • private commissioning without a model, same names, concurrent graph and re-review',async({page:p,baseURL})=>{
+  test.skip(!fresh,'Requires isolated controller')
+  const errors=await prepare(p,baseURL,true,true)
+  await nav(p,'首页').click()
+  await enterChat(p)
+  const url=p.url()
+  const f=p.getByRole('region',{name:'私聊中的委托'})
+  const click=(n:string)=>button(p,n).click()
+  const same=async()=>{
+    expect(p.url()).toBe(url)
+    await expect(dlg(p)).toHaveCount(1)
+    await expect(dlg(p)).toHaveAccessibleName('与青桐对话')
+  }
+  const consent=f.getByRole('checkbox',{name:/我已核对/})
+  const review=async(append:boolean)=>{
+    await click('标准与任务')
+    await click('均值与报告')
+    await click('预览手工方案')
+    await click('提交方案审核')
+    await expect(button(p,append?'核对追加范围':'核对建项范围')).toBeEnabled()
+    await same()
+  }
+  const authorize=async(append:boolean)=>{
+    const op=append?'追加':'建项'
+    await click('核对'+op+'范围')
+    await expect(button(p,'批准并'+op)).toBeDisabled()
+    await consent.check()
+    await click('批准并'+op)
+    await expect(f).toContainText('已批准并'+op)
+    await same()
+    await click('回到讨论')
+    await expect(f).toBeHidden()
+  }
+  const goal='按 x 列核对均值与样本数，生成报告。'
+  const attach=async()=>{
+    await f.locator('input[type=file]').setInputFiles(material)
+    await expect(button(p,'移除材料')).toBeVisible()
+  }
+  for(const space of ['甲组','乙组']){
+    await composer(p).fill(goal)
+    await expect(button(p,'请求回复')).toBeDisabled()
+    await click('新建项目')
+    await expect(f.getByLabel('委托目标')).toHaveValue(goal)
+    await expect(button(p,'预览拟案请求')).toBeDisabled()
+    await f.getByLabel('新空间名称').fill(space)
+    await f.getByLabel('项目名称').fill('样本复核')
+    await f.getByLabel('本地执行次数上限').fill(space==='甲组'?'8':'2')
+    await attach()
+    if(space==='甲组'){
+      await p.keyboard.press('Escape')
+      await expect(f).toBeHidden()
+      await click('新建项目')
+      await expect(f).toContainText('当前方案有未保存的修改')
+      await click('保留当前编辑')
+      await expect(f.getByLabel('项目名称')).toHaveValue('样本复核')
+      await click('保存草稿')
+      await expect(f).toContainText('草稿已保存在本机')
+      await p.reload()
+      await expect(f.getByLabel('项目名称')).toHaveValue('样本复核')
+      await expect(button(p,'移除材料')).toBeVisible()
+      await same()
+    }
+    await review(false)
+    expect(read('projects')).toHaveLength(space==='甲组'?0:1)
+    await authorize(false)
+  }
+  const projects=read('projects')
+  expect(projects.map(r=>r.data.name)).toEqual(['样本复核','样本复核'])
+  const [first,second]=projects
+  const startAppend=async()=>{
+    await click('追加任务')
+    const list=f.getByLabel('目标项目')
+    await expect(list).toHaveValue('')
+    await expect(list.locator('option')).toHaveText(['请选择已有项目',
+      '甲组 › 样本复核 · '+short(first.id)+' · 图 v1',
+      '乙组 › 样本复核 · '+short(second.id)+' · 图 v1'])
+    await list.selectOption(second.id)
+    await expect(f.locator('.target-box')).toContainText(short(second.id))
+    await f.getByLabel('委托目标').fill('再核对一次')
+    await f.getByLabel('本地执行次数上限').fill('2')
+    await attach()
+    await f.getByText(/^依赖已有任务/).click()
+    await f.locator('.prior-tasks input').first().check()
+    await review(true)
+  }
+  await startAppend()
+  const pending=read('intakes').find(i=>i.data.state==='review')!
+  expect(pending.data.target_id).toEqual(second.id)
+  await click('返回私聊')
+  await startAppend()
+  await expect(f).toContainText('项目 · 2 → 4 次')
+  await click('核对追加范围')
+  await consent.check()
+  const budget=f.getByRole('checkbox',{name:/同意按上表/})
+  await budget.check()
+  await click('返回私聊')
+  await click('继续当前方案')
+  await expect(consent).not.toBeChecked()
+  await expect(budget).not.toBeChecked()
+  await consent.check()
+  await budget.check()
+  await click('批准并追加')
+  await expect(f).toContainText('已批准并追加任务')
+  await click('回到讨论')
+  await p.getByLabel('本次私聊的委托').selectOption(pending.id)
+  await expect(f).toContainText('目标项目已变化')
+  await expect(button(p,'核对追加范围')).toBeDisabled()
+  await capture(p,'chat-stale')
+  await click('编辑与退回')
+  await expect(f).toContainText('项目已更新到图 v2')
+  await click('采用最新项目基线')
+  await expect(f).toContainText('依赖已有任务 · 已选 0')
+  await click('预览另存新版')
+  await click('另存新版送审')
+  await expect(f).toContainText('方案 v2')
+  await expect(f).toContainText('图 v2 → v3')
+  await expect(f).toContainText('项目 · 4 → 6 次')
+  await capture(p,'chat-rebase')
+  await click('核对追加范围')
+  await consent.check()
+  await budget.check()
+  await click('批准并追加')
+  await expect(f).toContainText('已批准并追加任务')
+  await same()
+  const graph=read('graphs')
+  expect(graph.find(r=>r.id===first.id)?.data.nodes).toHaveLength(2)
+  expect(graph.find(r=>r.id===second.id)?.data.nodes).toHaveLength(6)
+  expect(read('proposals').filter(r=>r.data.state==='superseded')).toHaveLength(1)
+  expect(read('applications').filter(a=>a.data.operation==='append').map(a=>a.data.project_id)).toEqual([second.id,second.id])
+  expect(read('conversations')).toHaveLength(1)
+  expect(read('turns')).toHaveLength(0)
+  expect(read('runs')).toHaveLength(0)
+  expect(errors).toEqual([])
+  record('t30-chat-local',{sameThread:true,modelCalls:0,projects:2,appends:2,staleBlocked:true,reviewedAgain:true,graph:[1,3]})
+})

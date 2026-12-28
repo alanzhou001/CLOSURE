@@ -16,7 +16,7 @@ TABLES = [
     t for t in import_module("migrations.versions.0001_core").tables if t not in ("tokens", "views")
 ]
 APP = VERSION
-REVISION = "0007"
+REVISION = "0008"
 
 
 def sha(path):

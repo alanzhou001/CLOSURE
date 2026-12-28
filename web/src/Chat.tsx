@@ -7,6 +7,7 @@ import {date,label,short} from './model'
 import {ActionForm,Button,Entry,ErrorNotice,Field,Info,Section,number,useApp,type AppContext} from './ui'
 import {allowance, price, Receipt, useGateway} from './Connections'
 import {Launch} from './Intakes'
+import {useChatProjects} from './ChatProjects'
 import './chat.css'
 
 type Thread=View<'conversations'>
@@ -18,7 +19,8 @@ const stamp=(thread:Thread)=>date(thread.data.created_at)+' · '+thread.data.tur
 
 function enter(app:AppContext,person:Person,threadId:string){
   // The fragment contains opaque IDs only. No private body, file or receipt ever enters web storage.
-  window.history.replaceState(null,'','#chat/'+person.id+'/'+threadId)
+  const path='#chat/'+person.id+'/'+threadId
+  if(location.hash!==path)window.history.replaceState(null,'',path)
   app.open('与'+app.model.name('identities',person.id)+'对话',<Conversation key={threadId} id={threadId} personId={person.id}/>,true)
 }
 
@@ -55,7 +57,8 @@ function Lobby({person,spaceId}:{person:Person,spaceId:string|null}){
     <Field name="新对话次数上限" hint="仍受连接和账户剩余额度约束。可以先留一份本地草稿。">
       <input name="calls" type="number" required min={1} max={12} value={calls||''} onChange={e=>setCalls(Number(e.target.value))}/>
     </Field>
-    <p className="muted">最多占用 {price(calls*perRequest)}。只有点击「请求回复」才调用模型。新对话不带入其他私聊或项目材料。</p>
+    <p className="muted">私聊最多占用 {price(calls*perRequest)}。点击「请求回复」才发送对话。新对话不带入其他私聊或项目材料。
+      {person.data.coordinator&&!spaceId?'拟案单独预览与确认，受模型连接和账户额度限制。':''}</p>
   </ActionForm>
 }
 
@@ -107,7 +110,7 @@ export async function attachment(file:File):Promise<Attachment>{
   return {text,sha256,name:file.name}
 }
 
-function Exchange({item,person}:{item:Item,person:Person}){
+function Exchange({item,person,onPlan,canStart}:{item:Item,person:Person,onPlan?:(turn:Item)=>void,canStart?:boolean}){
   const {model}=useApp()
   const turn=model.find('turns',item.turn_id)
   const result=item.state==='unknown'?'未收到完整回执，已保留额度，不会重试。':
@@ -119,6 +122,8 @@ function Exchange({item,person}:{item:Item,person:Person}){
     <div className="bubble mine"><small>我 · 第 {item.sequence} 轮</small>
       <div className="body-text">{item.text}</div>
       {item.attachment&&<FileCard file={item.attachment}/>}
+      {onPlan&&item.state==='completed'&&<Button tone="quiet" className="quote-turn" disabled={!canStart} onClick={()=>onPlan(item)}>
+        用这条消息拟案</Button>}
     </div>
     <div className="bubble theirs">
       <small>{model.name('identities',person.id)} · {model.name('connections',item.connection_id)} · {label(item.state)}</small>
@@ -148,6 +153,7 @@ function Conversation({id,personId}:{id:string,personId:string}){
   const locked=useRef(false)
   const hydrated=useRef(false)
   const input=useRef<HTMLInputElement>(null)
+  const desk=useRef<HTMLDivElement>(null)
   const feed=useRef<HTMLDivElement>(null)
   const pinned=useRef(true)
   const turns=model.all('turns').filter(t=>t.data.conversation_id===id)
@@ -158,6 +164,32 @@ function Conversation({id,personId}:{id:string,personId:string}){
   const success=history?.items.filter(i=>i.state==='completed')??[]
   const source=success.at(-1)
   const paired=session.state==='ready'
+  useEffect(()=>{
+    const dialog=desk.current?.closest('dialog')
+    if(!dialog)return
+    // CSS zoom and a phone's on-screen keyboard both change the usable dialog area.
+    const measure=()=>{
+      const zoom=dialog.currentCSSZoom||1
+      const width=(window.visualViewport?.width??innerWidth)/zoom
+      const height=(window.visualViewport?.height??innerHeight)/zoom
+      dialog.style.setProperty('--chat-w',Math.floor(width*.96)+'px')
+      dialog.style.setProperty('--chat-h',Math.floor(height*.9)+'px')
+      dialog.classList.toggle('chat-short',height<=565)
+    }
+    const observer=new ResizeObserver(measure)
+    observer.observe(dialog)
+    observer.observe(document.documentElement)
+    measure()
+    window.visualViewport?.addEventListener('resize',measure)
+    window.addEventListener('resize',measure)
+    return ()=>{
+      observer.disconnect()
+      window.visualViewport?.removeEventListener('resize',measure)
+      window.removeEventListener('resize',measure)
+      dialog.style.removeProperty('--chat-w');dialog.style.removeProperty('--chat-h')
+      dialog.classList.remove('chat-short')
+    }
+  },[])
   useEffect(()=>{
     if(!paired||!version)return
     const controller=new AbortController()
@@ -196,6 +228,14 @@ function Conversation({id,personId}:{id:string,personId:string}){
     const log=feed.current
     if(log&&pinned.current)log.scrollTop=log.scrollHeight
   },[last?.state,last?.partial])
+  const planner=useChatProjects({thread,person,history,text,file,consume:()=>{
+    if(!history?.draft&&!busy){setText('');setFile(null);setStatus('')}
+  },canStart:!!history&&!busy&&paired&&!readError&&
+    history.version===version&&!pending&&!uncertain&&!model.control?.data.paused})
+  useEffect(()=>{
+    const log=feed.current
+    if(log&&pinned.current)log.scrollTop=log.scrollHeight
+  },[planner.latest])
   if(!thread||!person||thread.data.identity_id!==personId)return <ErrorNotice error="身份与会话不匹配。"/>
   const ids={identity_id:personId,conversation_id:id}
   const route=override||person.data.primary_id
@@ -245,18 +285,24 @@ function Conversation({id,personId}:{id:string,personId:string}){
   const request=()=>history&&connection&&void commit({type:'turn.request',expected_version:history.version,
     payload:{...ids,identity_version:person.version,connection_id:connection.id,connection_version:connection.version,
       text:text.trim(),attachment:file,ceiling_micro_usd:ceiling}})
-  return <div className="conversation">
+  const handoff=history?.handoff&&{person:person.id,space:thread.data.space_id??undefined,goal:history.handoff.intent,
+    source:{conversation_id:id,source_turn_id:history.handoff.source_turn_id,identity_id:person.id,prepared_at:history.handoff.prepared_at}}
+  return <div className={planner.active?'chat-desk paired':'chat-desk'} ref={desk}>
+    <div className="conversation">
     <div className="chat-bar">
       <span><span className="green">{thread.data.space_id?model.name('spaces',thread.data.space_id):'私聊'}</span> · {success.length} 轮有效上下文</span>
-      <span>本会话已占用 {used} / {thread.data.max_calls} 次</span>
+      <span>{planner.chief?'私聊':'本会话'}已占用 {used} / {thread.data.max_calls} 次</span>
     </div>
     <div ref={feed} onScroll={e=>{const log=e.currentTarget;pinned.current=log.scrollHeight-log.clientHeight-log.scrollTop<40}}
       className="transcript" role="log" aria-label="会话记录" aria-live="polite" aria-relevant="additions">
       {!history?<p>正在读取…</p>:history.items.length===0?<div className="chat-intro">
         <span className="portrait chief">{Array.from(person.data.name)[0]}</span>
-        <h3>{app.model.name('identities',person.id)} · {person.data.role}</h3><p>可以先讨论目标，或引用一份本地文件。</p>
-      </div>:history.items.map(item=><Exchange key={item.turn_id} item={item} person={person}/>)}
+        <h3>{app.model.name('identities',person.id)} · {person.data.role}</h3><p>{planner.chief?
+          '可以先讨论，或写下需求后直接点「新建项目」「追加任务」。方案由你批准。':'可以先讨论目标，或引用一份本地文件。'}</p>
+      </div>:history.items.map(item=><Exchange key={item.turn_id} item={item} person={person} onPlan={planner.fromTurn} canStart={planner.canStart}/>)}
+      {planner.cards}
     </div>
+    {planner.controls}
     {model.control?.data.paused&&<p role="status" className="notice warning">全局已暂停。仍可读取历史和中止回复。</p>}
     <ErrorNotice error={!paired?'离线中。恢复连接后只读取已有回执。':readError||error||gateError}/>
     {!isContact&&<ErrorNotice error="空间接收人已变更。历史可查，新讨论请返回空间发起。"/>}
@@ -266,10 +312,10 @@ function Conversation({id,personId}:{id:string,personId:string}){
     {pending&&last?<div className="split"><small>关闭窗口后仍会继续。中止后已产生的费用保留占额。</small>
       <Button tone="danger" disabled={!canEdit} onClick={()=>void commit({type:'turn.cancel',expected_version:last.version,payload:{...ids,turn_id:last.turn_id}})}><Square/>中止回复</Button>
     </div>:<>
-      {!!history?.handoff&&<details><summary>委托草稿 · 仅本地</summary>
+      {history?.handoff&&handoff&&<details><summary>委托草稿 · 仅本地</summary>
         <Info rows={[[ '来源轮次',history.items.find(i=>i.turn_id===history.handoff?.source_turn_id)?.sequence],['意图',history.handoff.intent],['保存时间',date(history.handoff.prepared_at)]]}/>
-        <Launch text="继续编排委托" initial={{person:person.id,space:thread.data.space_id??undefined,goal:history.handoff.intent,
-          source:{conversation_id:id,source_turn_id:history.handoff.source_turn_id,identity_id:person.id,prepared_at:history.handoff.prepared_at}}}/>
+        {planner.chief&&planner.legacy?<Button onClick={()=>planner.legacy?.(handoff)}>继续编排委托</Button>:
+          <Launch text="继续编排委托" initial={handoff}/>}
       </details>}
       {intent!==undefined&&source?<div className="stack">
         <Field name="委托意图" hint={'关联第 '+source.sequence+' 轮。只保存草稿，既不发给模型，也不创建或执行项目。'}>
@@ -281,6 +327,7 @@ function Conversation({id,personId}:{id:string,personId:string}){
         </div>
       </div>:<>
         <div className="composer">
+          <div className="chat-response" ref={planner.replySlot}/>
           {file&&<FileCard file={file} remove={()=>setFile(null)}/>}
           <textarea aria-label="输入对话内容" value={text} maxLength={2048} rows={3} disabled={!history||busy}
             placeholder="写下问题或补充说明…" onChange={e=>{setText(e.target.value);setStatus('')}}/>
@@ -305,5 +352,7 @@ function Conversation({id,personId}:{id:string,personId:string}){
         </details>}
       </>}
     </>}
+    </div>
+    {planner.content}
   </div>
 }

@@ -24,15 +24,15 @@ from tests.test_m4_upgrade import empty
 PRIOR = "4a8062ef76572d0832d9d40bf5cb35a77fd93c23"
 
 
-def seed(root, schema):
+def seed(root, schema, revision=PRIOR, driver="legacy_dialogue.py"):
     tree = root / "archive"
     files = subprocess.check_output(
-        ["git", "archive", PRIOR, "backend", "tests", "migrations", "contracts", "examples"], cwd=ROOT
+        ["git", "archive", revision, "backend", "tests", "migrations", "contracts", "examples"], cwd=ROOT
     )
     with tarfile.open(fileobj=io.BytesIO(files)) as tf:
         tf.extractall(tree, filter="data")
     subprocess.run(
-        [sys.executable, "-I", str(Path(__file__).with_name("legacy_dialogue.py")), str(root), schema],
+        [sys.executable, "-I", str(Path(__file__).with_name(driver)), str(root), schema],
         check=True,
         cwd=tree,
         timeout=60,
@@ -79,7 +79,7 @@ def test_t24_t28_upgrade_dialogue_rolls_back_and_preserves_history(tmp_path, rec
         assert state(db) == before
         migrate(db)
         after = state(db)
-        assert after == before | dict(revision="0007", views=0)
+        assert after == before | dict(revision="0008", views=0)
         k = Kernel(db, Settings(tmp_path / "files", tmp_path / "receiver", m4=True))
         k.settings.models = model_access.Vault(tmp_path.resolve() / "model-keys")
         conversation = k.rows("conversations")[0]
@@ -112,3 +112,63 @@ def test_t24_t28_upgrade_dialogue_rolls_back_and_preserves_history(tmp_path, rec
             record_property(
                 "upgrade", dict(source=PRIOR, before=before, after=after, old_client=old.status_code)
             )
+
+
+def test_t24_t30_upgrade_13_receipts_reviews_and_append(tmp_path, record_property):
+    from tests.test_m4_conversation_projects import append, apply, prepare, review
+    from tests.test_m4_intakes import read as read_intake
+
+    prior = "5c16384768d62f9b2824380762d9fa4f42fa644c"
+    with empty() as (db, schema):
+        seed(tmp_path, schema, prior, "legacy_commission.py")
+        before = state(db)
+        assert before["revision"] == "0007"
+
+        def fail(conn, cursor, query, params, ctx, many):
+            if query.startswith("UPDATE alembic_version"):
+                conn.exec_driver_sql("SELECT 1/0")
+
+        event.listen(db, "before_cursor_execute", fail)
+        with pytest.raises(DBAPIError):
+            migrate(db)
+        event.remove(db, "before_cursor_execute", fail)
+        assert state(db) == before
+        with db.begin() as c:
+            c.exec_driver_sql(
+                """INSERT INTO resources VALUES ('_m2_calls','waiting',1,'{"state":"reserved"}','{}','test')"""
+            )
+        with pytest.raises(RuntimeError, match="Drain"):
+            migrate(db)
+        with db.begin() as c:
+            c.exec_driver_sql("DELETE FROM resources WHERE kind='_m2_calls' AND id='waiting'")
+        assert state(db) == before
+        migrate(db)
+        after = state(db)
+        assert after == before | dict(revision="0008", views=0)
+        k = Kernel(db, Settings(tmp_path / "files", tmp_path / "receiver", m4=True))
+        a, thread = prepare(k)
+        [old] = k.rows("applications")
+        first = old["data"]
+        assert "operation" not in first and first["graph_revision"] == 1
+        with pair(k) as client:
+            assert client.get("snapshot").status_code == 200
+            client.headers["X-CSRF-Token"] = client.get("session/csrf").json()["csrf_token"]
+            assert (
+                write(
+                    client, "space.create", {"name": "old"}, headers={"X-Closure-Contract": "1.3.0"}
+                ).status_code
+                == 400
+            )
+        pending = next(i for i in k.rows("intakes") if i["data"]["state"] == "review")
+        assert apply(k, a, read_intake(k, a, pending["id"]))["operation"] == "create"
+        extra = apply(k, a, review(k, a, thread, append(k, first)))
+        assert extra["project_id"] == first["project_id"] and extra["graph_revision"] == 2
+        assert extra["operation"] == "append" and k.row("applications", old["id"]) == old
+        assert len(k.rows("projects")) == 2 and len(k.rows("applications")) == 3
+        with pytest.raises(RuntimeError, match="Preserve conversation"):
+            migrate(db, down=True)
+        assert state(db)["revision"] == "0008" and not k.rows("turns")
+        record_property(
+            "commission_upgrade",
+            dict(prior=prior, before=before, after=after, legacy=True, pending=True, append=True),
+        )

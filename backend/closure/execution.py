@@ -248,6 +248,8 @@ def claim(tx: Tx, p):
         data, meta = run["data"], run["meta"]
         if data["state"] != "queued" or data["runtime_id"] not in offered:
             continue
+        if "task_ids" in worker["meta"] and data["task_id"] not in worker["meta"]["task_ids"]:
+            continue
         trust = "gateway" if data["segment_kind"] == "dispatch" else "business"
         if not decision.live_worker(worker, tx.now, meta["project_id"], data["runtime_id"], trust):
             continue

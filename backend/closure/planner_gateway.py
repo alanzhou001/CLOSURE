@@ -4,7 +4,7 @@ from copy import deepcopy
 import json
 import re
 
-from . import dialogue, intakes, model_access, proposals
+from . import dialogue, intakes, model_access, project_changes, proposals
 from .core import DomainError, digest, fail, ref, require
 from .kernel import validate
 from .verification import _unique
@@ -23,6 +23,7 @@ def packet(tx, row, conn):
     draft = m["draft"]
     require(d["state"] in ("draft", "clarifying"), "INVALID_TRANSITION")
     intakes.check_source(tx, d["source"], owner=m["owner_id"])
+    intakes.check_destination(d["source"], draft)
     space, recipient, executor, file = intakes.references(tx, draft, complete=True)
     require(recipient and conn["data"].get("managed"), "SCOPE_DENIED", "请先指定接收人及受控模型连接。")
     require(
@@ -45,7 +46,7 @@ def packet(tx, row, conn):
         contact={k: recipient["data"][k] for k in ("name", "role")},
         receiver=draft["receiver"],
         goal=draft["goal"],
-        project_name=draft["project_name"],
+        project_name="" if "target" in draft else draft["project_name"],
         question=m.get("question"),
         clarification=draft["clarification"],
         feedback=m.get("comment"),
@@ -55,6 +56,10 @@ def packet(tx, row, conn):
         maximum=draft["limit"],
         methods=[c["name"] for c in candidates if c["eligible"]],
     )
+    if "target" in draft:
+        content["mode"] = "append_tasks_only"
+    if m.get("clarifications"):
+        content["prior_clarifications"] = m["clarifications"]
     messages = [
         dict(role="system", content=PROMPT),
         dict(
@@ -78,6 +83,8 @@ def packet(tx, row, conn):
         body=digest(body),
         draft=d["draft_digest"],
     )
+    if "target" in draft:
+        fence["target"] = project_changes.project_baseline(tx, draft)
     return dict(
         intake_id=row["id"],
         version=row["version"],
@@ -234,6 +241,12 @@ def accept(tx, turn, answer):
     draft = deepcopy(m["draft"])
     value = parse_response(answer)
     if "question" in value:
+        if m.get("question") and intakes.inline(row["data"]["source"]):
+            history = m.get("clarifications", [])
+            require(len(history) < 64, "INVALID_INPUT", "澄清记录已满，请整理委托目标后另起方案。")
+            m["clarifications"] = [*history, dict(question=m["question"], answer=draft["clarification"])]
+            draft["clarification"] = ""
+            intakes.record(tx, row, draft, "clarifying")
         m.update(question=value["question"], asked_with=draft["clarification"])
         m.pop("last_error", None)
         intakes.change(tx, row, "clarifying")
@@ -247,13 +260,15 @@ def accept(tx, turn, answer):
         executor = next(
             (t["assignee_id"] for t in draft["tasks"] if t["assignee_id"]), draft["identity_id"]
         )
+        if "target" in draft:
+            executor = draft["target"]["executor_id"]
         for t in value["tasks"]:
             t["assignee_id"] = executor
         if prior_id := row["data"]["proposal_id"]:
             # Reject invalid model actions even if a later merge would have hidden them.
             proposed = {
                 **draft,
-                "project_name": value["project_name"],
+                "project_name": draft["project_name"] if "target" in draft else value["project_name"],
                 **{k: value[k] for k in ("tasks", "criteria", "limit")},
             }
             validate("IntakeDraft", proposed)

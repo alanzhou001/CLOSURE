@@ -94,6 +94,7 @@ class Tx:
         self._new = set()
         self._guards = []
         self.pending_inputs = {}
+        self.publish_input = None
         self._events = []
         self.id_map = {}
         self.trace_id = uid()
@@ -108,6 +109,13 @@ class Tx:
 
     def guard(self, callback):
         self._guards.append(callback)
+
+    def finish(self):
+        self.hook("before_commit")
+        # No file for a preview or a failed SQL/command/guard check. Publish one
+        # immutable source before the database can expose its reference.
+        if self.publish_input:
+            self.publish_input()
 
     def hook(self, name):
         if fn := self.settings.hooks.get(name):

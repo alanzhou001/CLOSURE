@@ -8208,5 +8208,176 @@
       "candidates": []
     },
     "valid": true
+  },
+  {
+    "name": "chat-append/draft",
+    "definition": "IntakeOpen",
+    "valid": true,
+    "data": {
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "coordinator",
+        "identity_id": "00000000-0000-4000-8000-000000000003",
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": "",
+        "target": {
+          "project_id": "00000000-0000-4000-8000-000000000001",
+          "mission_id": "00000000-0000-4000-8000-000000000002",
+          "project_version": 1,
+          "graph_revision": 0,
+          "criteria_version": 1,
+          "executor_id": null,
+          "after_task_ids": [],
+          "mappings": []
+        }
+      },
+      "source": {
+        "conversation_id": "00000000-0000-4000-8000-000000000002",
+        "source_turn_id": null,
+        "identity_id": "00000000-0000-4000-8000-000000000003",
+        "prepared_at": null,
+        "thread_version": 1
+      }
+    }
+  },
+  {
+    "name": "chat-append/reject-graph_revision",
+    "definition": "IntakeOpen",
+    "valid": false,
+    "data": {
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "coordinator",
+        "identity_id": "00000000-0000-4000-8000-000000000003",
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": "",
+        "target": {
+          "project_id": "00000000-0000-4000-8000-000000000001",
+          "mission_id": "00000000-0000-4000-8000-000000000002",
+          "project_version": 1,
+          "graph_revision": -1,
+          "criteria_version": 1,
+          "executor_id": null,
+          "after_task_ids": [],
+          "mappings": []
+        }
+      },
+      "source": {
+        "conversation_id": "00000000-0000-4000-8000-000000000002",
+        "source_turn_id": null,
+        "identity_id": "00000000-0000-4000-8000-000000000003",
+        "prepared_at": null,
+        "thread_version": 1
+      }
+    },
+    "error": {
+      "pointer": "/draft/target/graph_revision",
+      "keyword": "minimum"
+    }
+  },
+  {
+    "name": "chat-append/reject-after_task_ids",
+    "definition": "IntakeOpen",
+    "valid": false,
+    "data": {
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "coordinator",
+        "identity_id": "00000000-0000-4000-8000-000000000003",
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": "",
+        "target": {
+          "project_id": "00000000-0000-4000-8000-000000000001",
+          "mission_id": "00000000-0000-4000-8000-000000000002",
+          "project_version": 1,
+          "graph_revision": 0,
+          "criteria_version": 1,
+          "executor_id": null,
+          "after_task_ids": [
+            "00000000-0000-4000-8000-000000000001",
+            "00000000-0000-4000-8000-000000000001"
+          ],
+          "mappings": []
+        }
+      },
+      "source": {
+        "conversation_id": "00000000-0000-4000-8000-000000000002",
+        "source_turn_id": null,
+        "identity_id": "00000000-0000-4000-8000-000000000003",
+        "prepared_at": null,
+        "thread_version": 1
+      }
+    },
+    "error": {
+      "pointer": "/draft/target/after_task_ids",
+      "keyword": "uniqueItems"
+    }
+  },
+  {
+    "name": "chat-append/reject-project_id",
+    "definition": "IntakeOpen",
+    "valid": false,
+    "data": {
+      "draft": {
+        "goal": "",
+        "project_name": "",
+        "space_id": null,
+        "space_name": "",
+        "receiver": "coordinator",
+        "identity_id": "00000000-0000-4000-8000-000000000003",
+        "material": null,
+        "reference": null,
+        "valid_until": null,
+        "criteria": [],
+        "tasks": [],
+        "limit": 4,
+        "clarification": "",
+        "target": {
+          "project_id": "not-a-project",
+          "mission_id": "00000000-0000-4000-8000-000000000002",
+          "project_version": 1,
+          "graph_revision": 0,
+          "criteria_version": 1,
+          "executor_id": null,
+          "after_task_ids": [],
+          "mappings": []
+        }
+      },
+      "source": {
+        "conversation_id": "00000000-0000-4000-8000-000000000002",
+        "source_turn_id": null,
+        "identity_id": "00000000-0000-4000-8000-000000000003",
+        "prepared_at": null,
+        "thread_version": 1
+      }
+    },
+    "error": {
+      "pointer": "/draft/target/project_id",
+      "keyword": "format"
+    }
   }
 ]

@@ -5,17 +5,19 @@ import type {IntakeDraft as Draft,IntakeOpen} from './contract.generated'
 import {Button,Field,Fields,Options,useApp,ErrorNotice} from './ui'
 import {date,localDate,short} from './model'
 import {attachment} from './Chat'
+import {Destination,MissionLinks,TargetSummary} from './ProjectTarget'
 
-export type Initial={id?:string,person?:string,space?:string,goal?:string,source?:IntakeOpen['source'],proposal?:string}
+export type Initial={id?:string,person?:string,space?:string,goal?:string,source?:IntakeOpen['source'],
+  projectName?:string,target?:Draft['target'],material?:Draft['material']}
 type Edit={doc:Draft,patch:(change:Partial<Draft>)=>void}
 type Task=Draft['tasks'][number]
 export const methods:Record<string,string>={stats:'均值统计',report:'可追溯报告',text_stats:'文本计数',checklist:'人工核对清单'}
 export const scopes:Record<Draft['receiver'],string>={manual:'手工拟案',coordinator:'总协调者',space:'空间负责人',agent:'指定智能体'}
 export function blank(initial:Initial,chief?:string,contact?:string|null):Draft{
   const id=initial.person??contact??null
-  return {goal:initial.goal??'',project_name:'',space_name:initial.space?'':'个人工作区',space_id:initial.space??null,
-    receiver:id?initial.space&&contact===id?'space':id===chief?'coordinator':'agent':'manual',identity_id:id,
-    limit:4,material:null,reference:null,valid_until:null,criteria:[],tasks:[],clarification:''}
+  return {goal:initial.goal??'',project_name:initial.projectName??'',space_name:initial.space?'':'个人工作区',space_id:initial.space??null,
+    receiver:initial.source?.prepared_at===null?'coordinator':id?initial.space&&contact===id?'space':id===chief?'coordinator':'agent':'manual',identity_id:id,
+    ...(initial.target?{target:initial.target}:{}),limit:4,material:initial.material??null,reference:null,valid_until:null,criteria:[],tasks:[],clarification:''}
 }
 
 function Material({doc:d,patch}:Edit){
@@ -61,7 +63,7 @@ function Material({doc:d,patch}:Edit){
   </div>
 }
 
-export function Brief({doc:d,patch,question,feedback}:{question?:string|null,feedback?:string|null}&Edit){
+export function Brief({doc:d,patch,question,feedback,direct}:{question?:string|null,feedback?:string|null,direct?:boolean}&Edit){
   const {model}=useApp()
   const people=model.all('identities')
   const chief=people.find(p=>p.data.coordinator)
@@ -80,7 +82,9 @@ export function Brief({doc:d,patch,question,feedback}:{question?:string|null,fee
     <Field name="委托目标" hint="先写下希望交付的结果。内容不完整也能存为本地草稿。">
       <textarea aria-label="委托目标" rows={3} maxLength={2048} placeholder="例如，核对这份样本，给出可追溯的统计报告。" value={d.goal} onChange={e=>patch({goal:e.target.value})}/>
     </Field>
+    {d.target&&<Destination doc={d} patch={patch}/>}
     <Fields>
+      {!d.target&&<>
       <Field name="所属空间"><select aria-label="所属空间" value={d.space_id??''} onChange={e=>{
         const target=model.find('spaces',e.target.value)
         patch({space_id:target?.id??null,...(d.receiver==='space'?{identity_id:target?.data.contact_id??null}:{})})
@@ -90,15 +94,16 @@ export function Brief({doc:d,patch,question,feedback}:{question?:string|null,fee
       {!d.space_id?<Field name="新空间名称"><input value={d.space_name} maxLength={240} onChange={e=>patch({space_name:e.target.value})}/></Field>:
         <div className="route-note"><small>空间负责人</small><b>{space?.data.contact_id?name(space.data.contact_id):'未指定'}</b></div>}
       <Field name="项目名称"><input value={d.project_name} maxLength={240} placeholder="可由负责人建议" onChange={e=>patch({project_name:e.target.value})}/></Field>
+      </>}
       <Field name="本地执行次数上限" hint="每项本地任务占用一次，执行不调用模型。">
         <input type="number" min={1} max={64} value={d.limit||''} onChange={e=>patch({limit:Number(e.target.value)})}/>
       </Field>
     </Fields>
-    <div className="plan-routes" role="group" aria-label="拟案方式">
+    {!direct&&<div className="plan-routes" role="group" aria-label="拟案方式">
       {Object.entries(scopes).map(([mode,text])=><button key={mode} type="button" aria-pressed={d.receiver===mode}
         disabled={mode==='coordinator'&&!chief||mode==='space'&&!space?.data.contact_id||mode==='agent'&&!people.length}
         onClick={()=>select(mode as Draft['receiver'])}>{text}</button>)}
-    </div>
+    </div>}
     {d.receiver==='agent'&&<Field name="指定接收人"><select value={d.identity_id??''} onChange={e=>patch({identity_id:e.target.value||null})}>
       <Options items={people} placeholder="请选择" display={p=>name(p.id)}/>
     </select></Field>}
@@ -127,10 +132,11 @@ export function Tasks({doc:d,patch}:Edit){
   const people=model.all('identities')
   const update=(i:number,change:Partial<Task>)=>patch({tasks:d.tasks.map((t,j)=>j===i?{...t,...change}:t)})
   const assign=(v:string)=>patch({tasks:d.tasks.map(t=>({...t,assignee_id:v||null}))})
+  const local=(...args:Parameters<typeof single>):Task=>({...single(...args),assignee_id:d.target?.executor_id??null})
   const preset=(both:boolean)=>patch(both?{
-    tasks:[single('A','stats','计算样本数、总和与均值',['C1']),single('B','report','引用 A 的样本数、总和与均值生成报告',['C2'],['A'])],
+    tasks:[local('A','stats','计算样本数、总和与均值',['C1']),local('B','report','引用 A 的样本数、总和与均值生成报告',['C2'],['A'])],
     criteria:[{key:'C1',text:'计算正确'},{key:'C2',text:'报告可追溯'}],
-  }:{tasks:[single('A','text_stats','统计行数和字符数并核对文件摘要',['C1'])],criteria:[{key:'C1',text:'文本计数正确'}]})
+  }:{tasks:[local('A','text_stats','统计行数和字符数并核对文件摘要',['C1'])],criteria:[{key:'C1',text:'文本计数正确'}]})
   return <div className="plan-pane">
     {!d.tasks.length&&!d.criteria.length&&<div className="plan-callout">
       <h3>从空白编排，或选用本地模板</h3>
@@ -146,15 +152,17 @@ export function Tasks({doc:d,patch}:Edit){
         tasks:d.tasks.map(t=>({...t,covers:t.covers.filter(c=>c!==key)}))})}><Trash2/></Button></div>)}
     <div className="split"><h3>任务与依赖 · {d.tasks.length}</h3>
       <Button disabled={d.tasks.length>=16} onClick={()=>patch({tasks:[...d.tasks,{...single(keyFor(d.tasks,'T'),'checklist',''),
-        assignee_id:d.tasks[0]?.assignee_id??null}]})}><Plus/>添加任务</Button></div>
-    {!!d.tasks.length&&<Field name="本项目执行人" hint="所有任务共用一个受限本地执行身份。模型连接、其他项目权限和工具授权不会转移。">
+        assignee_id:d.target?.executor_id??d.tasks[0]?.assignee_id??null}]})}><Plus/>添加任务</Button></div>
+    {d.target&&<p>本批执行人 · {d.target.executor_id?model.name('identities',d.target.executor_id):'新建受限本地身份'}。可在委托内容中调整。</p>}
+    {!d.target&&!!d.tasks.length&&<Field name="本项目执行人" hint="所有任务共用一个受限本地执行身份。模型连接、其他项目权限和工具授权不会转移。">
       <select value={d.tasks[0].assignee_id??''} onChange={e=>assign(e.target.value)}>
         <Options items={people} placeholder="批准时建立本地执行身份" display={p=>model.name('identities',p.id)}/>
       </select>
     </Field>}
     {d.tasks.map((t,i)=><article key={t.key} className="plan-task">
       <div className="split"><code>{t.key}</code><Button tone="icon" aria-label={'删除任务 '+t.key}
-        onClick={()=>patch({tasks:d.tasks.filter((_,j)=>j!==i).map(r=>({...r,depends_on:r.depends_on.filter(k=>k!==t.key)}))})}><Trash2/></Button></div>
+        onClick={()=>patch({tasks:d.tasks.filter((_,j)=>j!==i).map(r=>({...r,depends_on:r.depends_on.filter(k=>k!==t.key)})),
+          ...(d.target?{target:{...d.target,mappings:d.target.mappings.filter(m=>m.task_key!==t.key)}}:{})})}><Trash2/></Button></div>
       <Fields>
         <Field name={'任务内容 '+t.key}><input maxLength={400} value={t.objective} onChange={e=>update(i,{objective:e.target.value})}/></Field>
         <Field name={'执行方法 '+t.key}><select value={t.method} onChange={e=>update(i,{method:e.target.value})}>
@@ -170,6 +178,7 @@ export function Tasks({doc:d,patch}:Edit){
         <label className="check" key={c.key}><input type="checkbox" aria-label={t.key+' 覆盖 '+c.key} checked={t.covers.includes(c.key)}
           onChange={()=>update(i,{covers:next(t.covers,c.key)})}/>{c.key}</label>)}
         {!d.criteria.length&&<small>请先添加标准</small>}</div>
+      {d.target&&<MissionLinks doc={d} patch={patch} task={t.key}/>}
     </article>)}
     <small>本地执行上限为 {d.limit} 次。无法自动验证的标准交由人工复核。送审后可退回修改或另存新版。</small>
   </div>
@@ -180,6 +189,7 @@ export function Document({doc:d}:{doc:Draft}){
   const assignee=d.tasks.find(t=>t.assignee_id)?.assignee_id
   return <div className="plan-pane">
     <div><h2>{d.project_name}</h2><p className="body-text">{d.goal}</p></div>
+    {d.target&&<TargetSummary target={d.target}/>}
     <div className="plan-facts">
       <div><small>空间</small><strong>{d.space_id?model.name('spaces',d.space_id):'新建 · '+d.space_name}</strong></div>
       <div><small>接收人</small><strong>{d.identity_id?model.name('identities',d.identity_id):'手工拟案'}</strong></div>
@@ -193,7 +203,7 @@ export function Document({doc:d}:{doc:Draft}){
     {d.criteria.map(c=><div className="criterion-line" key={c.key}><code>{c.key}</code><b>{c.text}</b></div>)}
     <h3>任务依赖与验收映射</h3>
     {d.tasks.map(t=><div className="plan-task" key={t.key}><strong>{t.key} · {t.objective}</strong>
-      <small>{methods[t.method]} · 前置 {t.depends_on.join('、')||'无'} · 覆盖 {t.covers.join('、')||'前置任务'}</small>
+      <small>{methods[t.method]} · 前置 {t.depends_on.join('、')||d.target?.after_task_ids.map(id=>short(id)).join('、')||'无'} · 覆盖 {t.covers.join('、')||'前置任务'}</small>
     </div>)}
   </div>
 }

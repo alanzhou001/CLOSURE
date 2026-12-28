@@ -64,10 +64,14 @@ def run():
         "web/package-lock.json",
         "docs/results/m4-trial.json",
         "scripts/m4_planning_live.py",
+        "scripts/m4_conversation_live.py",
+        "tests/legacy_commission.py",
         "web/scripts/e2e.py",
         "web/tests/m4_fixture.py",
         *sorted(Path("web/tests").glob("*.ts")),
         "web/live/planning.paid.ts",
+        "web/live/conversation.paid.ts",
+        "web/live/planning.config.ts",
         *sorted(Path("tests").glob("test_m4_*.py")),
         "migrations/versions/0001_core.py",
         "migrations/versions/0002_schedule.py",
@@ -76,6 +80,7 @@ def run():
         "migrations/versions/0005_connections.py",
         "migrations/versions/0006_conversations.py",
         "migrations/versions/0007_commissions.py",
+        "migrations/versions/0008_conversation_projects.py",
         *sorted(Path("contracts").glob("*.json")),
         *Path("examples/m1-reproduction").glob("*.*"),
     ]
@@ -138,6 +143,7 @@ def run():
                 "scripts/m3_capture.py",
                 "scripts/m4_live.py",
                 "scripts/m4_planning_live.py",
+                "scripts/m4_conversation_live.py",
                 "scripts/verify_m4.py",
                 "web/tests/m4_fixture.py",
                 "web/tests/m3_fixture.py",
@@ -202,6 +208,8 @@ def run():
         "T29 single-turn routing",
         "T30",
         "T30 delegation",
+        "T30 conversation",
+        "T30 conversation local",
     ]
     check_browser(work, data, root, tag, rev, save)
 
@@ -233,7 +241,7 @@ def check_m4(work):
         and all(upgrade[x]["tickets"] == 0 for x in ("after", "legacy_locked", "restored"))
         and upgrade["before"]["watermark"] == upgrade["after"]["watermark"]
         and upgrade["before"]["revision"] == "0002"
-        and upgrade["after"]["revision"] == "0007"
+        and upgrade["after"]["revision"] == "0008"
         and upgrade["before"]["records"]
         == upgrade["after"]["records"]
         == upgrade["legacy_locked"]["records"]
@@ -314,6 +322,17 @@ def check_m4(work):
         "approve",
         "applied",
         "local-verified",
+        "chat-start",
+        "chat-question",
+        "chat-version",
+        "chat-new",
+        "chat-append-target",
+        "chat-append-consent",
+        "chat-append-result",
+        "chat-review-1440-zoom",
+        "chat-stale",
+        "chat-rebase",
+        *[f"chat-review-{w}" for w in WIDTHS],
         *[f"editor-{w}" for w in WIDTHS],
         *[f"{kind}-{w}" for w in WIDTHS for kind in ("home", "models", "chat", "map", "settings")],
     ]:
@@ -371,6 +390,51 @@ def check_commissions(work):
         effects=0,
     ):
         raise RuntimeError("Missing managed chat to local execution proof")
+    if read("t30-conversation") != dict(
+        status="passed",
+        transport="mock",
+        sameThread=True,
+        probes=1,
+        dialogue=1,
+        planning=5,
+        projects=1,
+        applications=2,
+        verified=4,
+        graph=2,
+        effects=0,
+        lostResponse=True,
+        roundTrip=True,
+    ):
+        raise RuntimeError("Missing in-conversation project and append receipts")
+    if read("t30-chat-local") != dict(
+        status="passed",
+        sameThread=True,
+        modelCalls=0,
+        projects=2,
+        appends=2,
+        staleBlocked=True,
+        reviewedAgain=True,
+        graph=[1, 3],
+    ):
+        raise RuntimeError("Missing private, offline re-review evidence")
+    rows = json.loads((work.parent.parent / "T30" / work.name / "assertions.json").read_text())
+    [upgrade] = [r["commission_upgrade"] for r in rows if "commission_upgrade" in r]
+    [append] = [r["conversation_append"] for r in rows if "conversation_append" in r]
+    if not (
+        upgrade["before"]["revision"] == "0007"
+        and upgrade["after"]["revision"] == "0008"
+        and upgrade["before"]["records"] == upgrade["after"]["records"]
+        and all(upgrade[k] for k in ("pending", "legacy", "append"))
+        and append["proofs"] == 2
+        and len(append["changes"]) == 2
+        and append["original"]["project_id"] == append["receipt"]["project_id"]
+        and append["original"]["operation"] == "create"
+        and append["receipt"]["operation"] == "append"
+        and append["prior"]["mappings"] == append["graph"]["mappings"]
+        and len(append["graph"]["nodes"]) == 4
+        and len(append["graph"]["edges"]) == 3
+    ):
+        raise RuntimeError("Invalid upgrade or additive graph proof")
     if read("t30") != dict(
         status="passed",
         readRecovery=2,
@@ -407,7 +471,7 @@ def check_commissions(work):
     if (
         len(upgrades) != 1
         or upgrades[0]["before"]["revision"] != "0006"
-        or upgrades[0]["after"] != upgrades[0]["before"] | dict(revision="0007", views=0)
+        or upgrades[0]["after"] != upgrades[0]["before"] | dict(revision="0008", views=0)
         or upgrades[0]["old_client"] != 400
     ):
         raise RuntimeError("Missing T24/T28 dialogue cutover proof")

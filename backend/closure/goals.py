@@ -643,6 +643,16 @@ def _revise(tx, p, expected, *, delegating=False):
         del retired[key]
     require((previous & held) <= restored, "INVALID_INPUT", "已退回的节点须恢复原责任")
     project["meta"]["retired_responsibilities"] = retired
+    # An additive revision cannot invalidate the inputs or queue position of an
+    # unchanged task. An edge into an existing node is a revision, not an append.
+    append_only = (
+        bool(added)
+        and not remove
+        and not removed_edges
+        and not previous
+        and all(dst in added for _, dst in edges - set(_edges(graph)))
+        and all(_checks(before, tid) == _checks(mapping, tid) for tid in retained)
+    )
     for ident in order:
         incoming = {a for a, b in edges if b == ident}
         if ident in added:
@@ -668,6 +678,12 @@ def _revise(tx, p, expected, *, delegating=False):
             _carry(tx, task, revision)
         else:
             require(data["criteria_version"] == version and not data["stale"], "SNAPSHOT_STALE")
+            if (
+                append_only
+                and data["state"] in ("ready", "pending")
+                and not task["meta"].get("recovery_point_id")
+            ):
+                continue
             if data["execution_rounds"]:
                 require(same_dependencies and same_checks, "INVALID_INPUT", "改动已执行节点须建后继")
             if data["state"] in ("ready", "running", "verifying") or task["meta"].get(
