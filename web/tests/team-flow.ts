@@ -1,3 +1,4 @@
+import {readFileSync} from 'node:fs'
 import {expect,type Page} from '@playwright/test'
 import {read,nav,button} from './desk'
 import {prepare,enterChat,composer} from './chat-flow'
@@ -291,6 +292,30 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   const [record]=read('applications')
   for(const kind of ['projects','applications','teams','graphs'] as const)expect(read(kind)).toHaveLength(1)
   const runs=read('runs')
+  let timings:unknown
+  if(!live){
+    await delivery.locator('summary').filter({hasText:'额度与记录'}).click()
+    const event=p.waitForEvent('download')
+    await click('导出匿名排队时序')
+    const file=await event
+    expect(file.suggestedFilename()).toBe('timings.json')
+    const raw=readFileSync(await file.path(),'utf8')
+    const [version,rows]=JSON.parse(raw) as [number,[number[],number,number,number,number,number,number][]]
+    timings=[version,rows]
+    expect(version).toBe(1)
+    expect(rows).toHaveLength(runs.length)
+    expect(runs.some(run=>raw.includes(run.id))).toBeFalsy()
+    expect(rows.filter(r=>r[4]===1)).toHaveLength(trial.wrongRows?1:0)
+    for(const [i,row] of rows.entries()){
+      const [parents,ready,start,end,flag]=row
+      expect(row).toHaveLength(7)
+      expect([0,1]).toContain(flag)
+      expect(ready).toBeGreaterThanOrEqual(i?rows[i-1][1]:0)
+      expect(start).toBeGreaterThanOrEqual(ready)
+      expect(end).toBeGreaterThanOrEqual(start)
+      expect(parents.every(j=>j>=0&&j<i&&rows[j][3]<=ready)).toBe(true)
+    }
+  }
   const turns=read('turns')
   const executed=turns.filter(t=>t.data.purpose==='execution')
   if(route==='coordinator'){
@@ -319,7 +344,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   expect(read('intakes')[0].data.receiver).toBe(route)
   expect(record.data.delivery_state).toBe('accepted')
   expect(errors).toEqual([])
-  return {route,reference,checkpoint,planned,requests:turns.length,executed:executed.length,
+  return {route,reference,checkpoint,timings,planned,requests:turns.length,executed:executed.length,
     providers:[...new Set(executed.map(t=>t.data.provider))],application:record.id,project:read('projects')[0].id,
     proposals:read('proposals').map(p=>p.id),runs:runs.map(r=>r.id),turns:turns.map(t=>t.id),until,
     transport:live?'live':'mock',redo:!!redo,single:!!single,revoke:!!trial.revoke,human:!!trial.human}

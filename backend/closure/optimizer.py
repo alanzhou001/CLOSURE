@@ -390,12 +390,13 @@ def trace(rows):
         ):
             raise ValueError("clock")
         if (inbound, outbound) != (None, None) and any(
-            type(n) is not int or n < 0 for n in (inbound, outbound)
+            type(n) is not int or not 0 <= n <= 10**9 for n in (inbound, outbound)
         ):
             raise ValueError("tokens")
         links = [indices[p] for p in parents]
         indices[key] = len(indices)
-        payload.append([links, ready, start, end, failed, inbound, outbound])
+        # SwarmLab checks the JSON type. A boolean is not the numeric flag 0 or 1.
+        payload.append([links, ready, start, end, int(failed), inbound, outbound])
         waits.append(start - ready)
         paths.append(end - start + max((paths[i] for i in links), default=0))
         if end > start:
@@ -404,8 +405,16 @@ def trace(rows):
     for _, delta in sorted(events):
         level += delta
         peak = max(peak, level)
-    return [1, payload], {
+    if not payload:
+        raise ValueError("empty capture")
+    # Dispatch may prioritize a later arrival. Sort by readiness, not lease order.
+    # Equal times retain the validated topological order, including zero-duration parents.
+    order = sorted(range(len(payload)), key=lambda i: payload[i][1])
+    index = {original: new for new, original in enumerate(order)}
+    for row in payload:
+        row[0] = [index[parent] for parent in row[0]]
+    return [1, [payload[i] for i in order]], {
         "peak": peak,
         "service_path_us": max(paths, default=0),
-        "p95_wait_us": sorted(waits)[(len(waits) * 95 - 1) // 100] if waits else 0,
+        "p95_wait_us": sorted(waits)[(len(waits) * 95 - 1) // 100],
     }

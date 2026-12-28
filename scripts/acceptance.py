@@ -245,10 +245,22 @@ def check_m5(work):
         ):
             raise RuntimeError(f"Missing {name} verification")
         results[name] = len(evidence)
+    def check_export(sample, expected_failures=0):
+        version, data = sample["timings"]
+        if (
+            version != 1
+            or len(data) != len(sample["runs"])
+            or any(len(row) != 7 or type(row[4]) is not int or row[4] not in (0, 1) for row in data)
+            or sum(row[4] for row in data) != expected_failures
+            or [r[1] for r in data] != sorted(r[1] for r in data)
+        ):
+            raise RuntimeError("Invalid anonymous timing download")
+
     ids = set()
     rows = []
     for name in ("coordinator", "space", "agent", "manual"):
         item = json.loads((work / f"t33-{name}-ui.json").read_text())
+        check_export(item)
         count = 6 if name == "coordinator" else 4
         if not (
             item["status"] == "passed"
@@ -303,6 +315,8 @@ def check_m5(work):
         and (work / "m4-team-retry-notice.png").stat().st_size > 1000
     ):
         raise RuntimeError("Missing T33/T38 automatic correction and spent retry notice")
+    check_export(human)
+    check_export(retried, expected_failures=1)
     study = json.loads((work / "t39-study-ui.json").read_text())
     if not (
         study["status"] == "passed"
