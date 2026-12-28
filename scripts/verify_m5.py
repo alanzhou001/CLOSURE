@@ -526,6 +526,7 @@ def verify_chain(path, scenario, entries, calls, offline):
 
 
 def report(root, offline, revision, *, partial=False):
+    check(len(revision) == 40 and all(c in "0123456789abcdef" for c in revision), "Revision")
     card()
     check((root / "attempts.jsonl").is_file(), "No ledger")
     rows = journal(root)
@@ -569,6 +570,10 @@ def report(root, offline, revision, *, partial=False):
             )
             continue
         check(build["version"] == VERSION, "Different contract")
+        if name not in ("engineering", "research"):
+            cohort = read(root / f"samples-{revision}.json")
+            sample = {"changed": "c", "delegation": "b"}.get(name, "a")
+            check(read(path / "trial.json")["sample"] == cohort[sample], "Unexpected trial input")
         try:
             data = verify_chain(path, name, entries, calls, offline)
         except Exception as exc:
@@ -586,7 +591,7 @@ def report(root, offline, revision, *, partial=False):
             check(len({scenarios[k][field] for k in ROUTES}) == size, "Four-entry mismatch " + field)
     if {"manual", "changed", "single", "delegation"} <= set(scenarios):
         demo = scenarios["manual"]
-        seed = read(root / "samples.json")
+        seed = read(root / f"samples-{revision}.json")
         check(
             demo["source"] == scenarios["single"]["source"] != scenarios["changed"]["source"]
             and demo["scope"] == scenarios["single"]["scope"] == scenarios["changed"]["scope"]

@@ -314,7 +314,9 @@ def attempt(root, path, name, offline, case):
 
         trial.update(prepare_case(name, case))
     else:
-        seed = root / "samples.json"
+        # A new candidate must not see a prior candidate's fixed inputs. Budgets
+        # and the dispatch journal, in contrast, span all candidates.
+        seed = root / f"samples-{rev}.json"
         if not seed.exists():
             write(seed, generate())
         trial["sample"] = read(seed)[{"changed": "c", "delegation": "b"}.get(name, "a")]

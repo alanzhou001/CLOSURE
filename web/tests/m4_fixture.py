@@ -44,6 +44,9 @@ async def respond(req):
             from tests.test_teamwork import offline_observations
             answer=dict(receipt=item['receipt'],value=item['value'],**offline_observations(item),
                         finding="首组变化为 "+item['value']+"，以已核对表格为准。"+item["feedback"])
+            if os.getenv('CLOSURE_TEAM_ENTRY')=='retry' and item['method']=='synthesis' and not item['feedback']:
+                # A real trial confused a missing pair with a completely empty group.
+                answer['signals']=['empty','up/full']
         return httpx.Response(200,content=data(frames(json.dumps(answer,ensure_ascii=False),model=body["model"])))
     if text.startswith('只回复更正后的分组列'):
         name=re.search(r'分组列改为 ([a-z0-9_]+)',str(messages))[1]

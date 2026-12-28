@@ -13,7 +13,7 @@ from hashlib import sha256
 
 from .core import digest, require
 
-REVISION = 2
+REVISION = 3
 METHODS = {
     "compare": "分组差异逐行复算",
     "synthesis": "说明与授权上游数值一致",
@@ -389,16 +389,18 @@ def finding_messages(method, objective, result, anchor, receipt, feedback):
     rows = group_rows(method, evidence)
     if rows:
         rules = (
-            " Include a fourth key signals. Evaluate each difference row in order, omitting unselected "
-            "alternatives. signals is an array of " + str(len(rows)) + " strings. For each row with n>0 "
-            "join the direction (up if delta positive, down if negative, flat if zero) and coverage "
-            "(full if missing=0, gap otherwise) with a slash. For n=0 use empty. "
-            "Allowed codes: up/full, up/gap, down/full, down/gap, flat/full, flat/gap, empty. "
-            "The app displays checked per-group statements, values and labels with your answer. "
-            "In finding discuss ONLY the overall method and limitations in Chinese, without group names, "
-            "group-specific claims, numbers or quantities. Explain why missing pairs are omitted, "
-            "how duplicates are handled and why the effect of last-row corrections cannot be quantified. "
-            "Do not infer which group was corrected."
+            " Start with the signals field. Work ONLY from rows_for_signals, in order, one code for "
+            "each of its "
+            + str(len(rows))
+            + " rows. Ignore numbers in prose. Check each row separately. "
+            "If valid_pairs is positive: use up for a positive delta, down for a negative delta, flat "
+            "for a zero delta. Append /full if missing_pairs is zero, /gap if missing_pairs is positive. "
+            "Use empty only if valid_pairs equals zero. Return signals as an array of strings. "
+            "The app displays checked values and labels. In finding discuss ONLY the overall method "
+            "and limitations in Chinese. No group names, group-specific claims, numbers or quantities. "
+            "Explain why missing pairs are omitted and how the last record for an ID replaces earlier "
+            "entries. An aggregate alone cannot quantify the change from corrections. Do not infer "
+            "which group was corrected or claim the original file or earlier rows no longer exist."
         )
     elif method == "study":
         rules = (
@@ -420,6 +422,12 @@ def finding_messages(method, objective, result, anchor, receipt, feedback):
         "receipt": receipt,
         "value": anchor,
     }
+    if rows:
+        # Flatten only the authorized rows, with their original measurements.
+        # The projection contains no expected classifications.
+        data["rows_for_signals"] = [
+            dict(valid_pairs=row["n"], missing_pairs=row["missing"], delta=row["delta"]) for row in rows
+        ]
     return [
         {
             "role": "system",

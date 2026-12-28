@@ -867,3 +867,25 @@ def test_t30_t31_t36_t37_ceo_team_append_reuses_project_but_not_terminal_rights(
     assert json.loads(updated["tasks"][0]["output"])["value"] == "3030"
     decide(k, owner, updated)
     assert len(calls) == 10 and len(k.rows("applications")) == 2 and len(k.rows("conversations")) == 1
+
+
+@pytest.mark.parametrize("method", ["compare", "synthesis"])
+def test_t31_t35_signal_inputs_are_just_selected_measurements(method):
+    raw = "id,g,old,new,u\n1,A,1,2,kg\n2,B,,1,g\n3,B,30,10,g\n4,C,,12,g\n5,D,1,1,g\n"
+    data = tools.difference(raw, ["id", "g", "old", "new", "u"])
+    keep = dict(method="compare", data=data)
+    skip = dict(method="compare", selection=dict(selected=False), data=data)
+    evidence = data if method == "compare" else dict(references=[skip, keep, skip])
+    args = tools.finding_messages(method, "解释差异", evidence, "1000", "test", "")
+    packet = tools.unpack(args[1]["content"])
+    assert packet["rows_for_signals"] == [
+        dict(valid_pairs=1, missing_pairs=0, delta="1000"),
+        dict(valid_pairs=1, missing_pairs=1, delta="-20"),
+        dict(valid_pairs=0, missing_pairs=1, delta="0"),
+        dict(valid_pairs=1, missing_pairs=0, delta="0"),
+    ]
+    assert packet["evidence"] == evidence and "signals" not in packet
+    assert "up/full" not in args[1]["content"] and "down/gap" not in args[1]["content"]
+    for other in ("study", "memo"):
+        text = tools.finding_messages(other, "", {}, "0", "test", "")[1]["content"]
+        assert "rows_for_signals" not in tools.unpack(text)

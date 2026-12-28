@@ -159,7 +159,6 @@ def run():
                 "scripts/m5_guard.py",
                 "scripts/m5_cases.py",
                 "scripts/verify_m5.py",
-        "scripts/verify_schedule.py",
                 "scripts/schedule_benchmark.py",
                 "scripts/verify_schedule.py",
                 "web/tests/m4_fixture.py",
@@ -289,6 +288,19 @@ def check_m5(work):
         and (work / "m4-team-human-required.png").stat().st_size > 1000
     ):
         raise RuntimeError("Missing T33 independent manual review")
+    retried = json.loads((work / "t33-retry-ui.json").read_text())
+    if not (
+        retried["status"] == "passed"
+        and retried["transport"] == "mock"
+        and retried["planned"] == 0
+        and retried["executed"] == 6
+        and len(set(retried["runs"])) == 3
+        and retried["checkpoint"]["corrected"] < retried["checkpoint"]["accepted"]
+        and retried["reference"] == rows[0]
+        and retried["project"] not in ids | {human["project"]}
+        and (work / "m4-team-retry-notice.png").stat().st_size > 1000
+    ):
+        raise RuntimeError("Missing T33/T38 automatic correction and spent retry notice")
     return results
 
 

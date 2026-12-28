@@ -92,7 +92,7 @@ export function WorkPolicy({doc:d,patch}:Edit){
           <Spend value={o.max_micro_usd} set={max_micro_usd=>set({max_micro_usd})}/>
           <Field name="执行授权截止"><input aria-label="执行授权截止" type="datetime-local" value={localDate(o.until)}
             onChange={e=>{if(e.target.value)set({until:new Date(e.target.value).toISOString()})}}/></Field>
-          <Field name="每项任务的返工上限"><select value={o.retries} onChange={e=>set({retries:Number(e.target.value)})}>
+          <Field name="每项任务的返工上限" hint="自动重做和你退回修改共用次数。"><select value={o.retries} onChange={e=>set({retries:Number(e.target.value)})}>
             <option value="0">不重试</option><option value="1">最多再做一次</option></select></Field>
         </Fields>
         {names.length>=5&&<details open className="work-source">
@@ -225,7 +225,7 @@ export function Schedule({work,draft}:{work:WorkPlan,draft:Draft}){
       <p>{config.study.source} · {config.study.dictionary}</p><pre>{config.study.table}</pre>
       <small>本地核对已封存的引文摘录与版本，不联网复核网页。原值、差值和引用将随已核验的成果发给报告成员。</small></details>}
     {config.delegate&&<span className="work-person"><Check/> 一次委派，子任务核验通过后只恢复一次</span>}
-    <small>每项最多返工 {config.retries} 次 · 授权截止 {date(work.until)}</small>
+    <small>每项最多返工 {config.retries} 次，自动重做和手动退回共用 · 授权截止 {date(work.until)}</small>
     {!!work.excluded.length&&<details><summary>不可用的路线 · {work.excluded.length}</summary>
       {work.excluded.map((a,i)=><p key={i}>{a.name} · {a.route==='primary'?'主':'备'} · {a.reason}</p>)}</details>}
   </section>

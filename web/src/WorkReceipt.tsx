@@ -107,12 +107,21 @@ function Decision({e,record:r}:{e:Editor,record:WorkRecord}){
   const locked=e.busy||e.offline||!!e.uncertain
   const revisable=r.tasks.filter(t=>t.can_return)
   const ready=r.state==='submitted'&&!r.gaps.length
+  const spent=r.tasks.filter(t=>t.rounds>1&&!t.can_return).map(t=>t.key)
   if(['stopped','accepted'].includes(r.state)||e.receipt?.data.delivery_state==='accepted')return null
-  if(!selected)return <div className="actions">
+  if(!selected)return <>
+    {ready&&!!spent.length&&<p className="notice warning" role="status">
+      任务 {spent.join('、')} 的返工次数已用完。自动重做和手动退回共用次数，涉及这些任务的修改需要重新送审。
+    </p>}
+    {ready&&!spent.length&&!revisable.length&&<p className="notice warning" role="status">
+      本版已无法退回。请核对返工次数、授权期限和额度，需要修改请重新送审。
+    </p>}
+    <div className="actions">
     {ready&&<Button tone="primary" disabled={locked||!!e.paused} onClick={()=>set('accept')}><Check/>验收成果</Button>}
     {ready&&!!revisable.length&&<Button disabled={locked||!!e.paused} onClick={()=>{pick(revisable[0].task_id);set('return')}}><RotateCcw/>退回返工</Button>}
     <Button disabled={locked} tone="quiet" onClick={()=>set('stop')}><Square/>停止执行</Button>
-  </div>
+    </div>
+  </>
   return <div className="work-decision">
     <strong>{titles[selected]} · v{r.version}</strong>
     {selected==='return'&&<Field name="退回的任务" hint="只重做该任务及其受影响的后继，沿用本次已批准的模型和上限。返工意见会发给该任务的模型。">

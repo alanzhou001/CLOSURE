@@ -5,7 +5,7 @@ import {addKey,allow,connect,assign} from './model-flow'
 import {ask,capture,dlg} from './plan-flow'
 
 type Route='coordinator'|'agent'|'space'|'manual'
-export type Trial={route:Route,csv:string,reference:string[][],live?:boolean,single?:boolean,redo?:boolean,revoke?:boolean,human?:boolean}
+export type Trial={route:Route,csv:string,reference:string[][],live?:boolean,single?:boolean,redo?:boolean,revoke?:boolean,human?:boolean,wrongRows?:boolean}
 const nano='gpt-5.4-nano-2026-03-17'
 
 async function layout(p:Page,stage:string){
@@ -22,8 +22,8 @@ async function layout(p:Page,stage:string){
 }
 export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   const {route,live,single,redo,reference,csv}=trial
-  const proofName=trial.human?'human':route
-  if(trial.human)expect(live).toBeFalsy()
+  const proofName=trial.human?'human':trial.wrongRows?'retry':route
+  if(trial.human||trial.wrongRows)expect(live).toBeFalsy()
   const columns=csv.split('\n')[0].split(',')
   const group=columns[1]
   const goal='按 '+group+' 列做分组差异表和一页说明。按编号取末次修正，缺失另计，克与千克统一为克再求新减旧之和。说明中用结构化表格列出各组样本数、缺失数和差值。正文只解释整体口径、缺失处理和修正的影响，不列数字或组名。只用分组差异逐行复算和说明与授权上游数值一致这两项标准。'
@@ -238,6 +238,24 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   const table=delivery.locator('tbody')
   await table.evaluate(el=>el.scrollIntoView({block:'center'}))
   await capture(p,'team-'+proofName+'-table')
+  if(trial.wrongRows){
+    await expect(delivery).toContainText('任务 B 的返工次数已用完')
+    await expect(delivery).toContainText('修订依据')
+    await expect(button(p,'退回返工')).toHaveCount(0)
+    const failed=read('reviews').filter(x=>x.data.status==='fail')
+    expect(failed).toHaveLength(1)
+    const checked=read('runs')
+    expect(checked).toHaveLength(3)
+    const task=failed[0].data.request.task_id
+    const rejected=failed[0].data.request.target_run_id
+    expect(checked.filter(x=>x.data.task_id===task)).toHaveLength(2)
+    expect(checked.some(x=>x.id===rejected&&x.data.task_id===task)).toBe(true)
+    const notice=delivery.getByText(/的返工次数已用完/)
+    await notice.scrollIntoViewIfNeeded()
+    await expect(notice).toBeInViewport()
+    mark('corrected')
+    await capture(p,'team-retry-notice')
+  }
   if(redo){
     await click('退回返工')
     await f.getByLabel('退回的任务').selectOption({index:1})
@@ -246,6 +264,9 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
     await expect(delivery).toContainText('修订依据',{timeout:120_000})
     await wait()
     await expect(delivery).toContainText('执行 2 轮')
+    await expect(delivery).toContainText('的返工次数已用完')
+    await expect(button(p,'退回返工')).toHaveCount(0)
+    await delivery.getByText(/的返工次数已用完/).scrollIntoViewIfNeeded()
     mark('revised')
     await capture(p,'team-'+proofName+'-revised')
   }
@@ -275,7 +296,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
       expect(calls.length).toBeLessThanOrEqual(2)
       if(run.data.state==='succeeded')expect(calls).toHaveLength(2)
     }
-  }else expect(executed).toHaveLength(redo?6:4)
+  }else expect(executed).toHaveLength(redo||trial.wrongRows?6:4)
   expect(turns.every(t=>t.data.receipt&&t.data.dispatched&&t.data.state==='completed')).toBeTruthy()
   expect(new Set(executed.map(t=>t.data.provider)).size).toBe(single?1:2)
   expect(read('intakes')[0].data.receiver).toBe(route)
