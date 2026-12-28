@@ -21,6 +21,7 @@ from scripts.m5_guard import (
     journal,
     totals,
 )
+from scripts.m5_series import difference
 from scripts.verify_m5 import reconcile, ui_attempts
 
 
@@ -55,6 +56,80 @@ def test_t34_t41_concurrent_guard_includes_unknown_and_failed_attempts(tmp_path)
         reconcile(tmp_path, rows, True)
     with pytest.raises(DomainError, match="IDEMPOTENCY"):
         journal(tmp_path, rows[0])
+
+
+def test_t34_t41_metered_rejected_plan_is_not_a_success(tmp_path):
+    record = entry(NANO, 0) | dict(connection=digest("planner"))
+    call = record | dict(
+        state="failed",
+        reason="SCOPE_DENIED",
+        ledger="confirmed",
+        matched=True,
+        input_tokens=708,
+        output_tokens=548,
+        reported_model=NANO,
+        receipt="rejected-response",
+        started_at="2026-01-01T00:00:00Z",
+        ended_at="2026-01-01T00:00:04Z",
+    )
+
+    def bill(passed):
+        (tmp_path / "usage.json").write_text(json.dumps(dict(calls=[call], projects=1, ledger_entries=1)))
+        return reconcile(tmp_path, [record], passed)[0]
+
+    result = bill(False)
+    assert result["settled"] == 1 and result["unresolved"] == 0
+    assert result["estimated_micro"] == result["conservative_micro"] == 827
+    with pytest.raises(RuntimeError, match="Unapproved response"):
+        bill(True)
+    for key, bad in [
+        ("reported_model", FLASH),
+        ("reason", "TIMEOUT"),
+        ("receipt", ""),
+        ("input_tokens", -1),
+        ("request", "drift"),
+    ]:
+        previous = call[key]
+        call[key] = bad
+        with pytest.raises(RuntimeError):
+            bill(False)
+        call[key] = previous
+
+
+def test_t34_t41_shared_account_never_subtracts_a_changed_call_or_earlier_project():
+    def workspace(n):
+        return {
+            "usage": dict(
+                projects=n,
+                ledger_entries=n,
+                calls=[dict(work=digest(str(i)), receipt=f"r{i}") for i in range(n)],
+            ),
+            "resources": dict(
+                turns=[dict(id=str(i)) for i in range(n)],
+                projects=[dict(id=f"p{i}", state="accepted") for i in range(n)],
+                connections=[dict(id="verified", version=2)],
+            ),
+        }
+
+    first, second = workspace(1), workspace(2)
+    delta, bill = difference(first, second)
+    assert bill["projects"] == bill["ledger_entries"] == len(bill["calls"]) == 1
+    assert bill["calls"][0]["receipt"] == "r1" and delta["projects"][0]["id"] == "p1"
+    assert len(second["usage"]["calls"]) == len(second["resources"]["projects"]) == 2
+    for key, attr, value in (
+        ("projects", "state", "tampered"),
+        ("connections", "version", 3),
+        ("turns", "id", "substitute"),
+    ):
+        changed = workspace(2)
+        changed["resources"][key][0][attr] = value
+        with pytest.raises(RuntimeError, match="Changed previous"):
+            difference(first, changed)
+    for i in range(2):
+        changed = workspace(2)
+        changed["usage"]["calls"][i]["work"] = digest("substitute")
+        with pytest.raises(RuntimeError, match="Changed previous|Unattributed"):
+            difference(first, changed)
 
 
 def test_t34_guard_fails_closed_before_send(tmp_path):

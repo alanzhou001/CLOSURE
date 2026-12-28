@@ -55,7 +55,16 @@ def reconcile(path, entries, passed):
             )
             check(
                 c["reported_model"] == c["model"]
-                and c["state"] == "completed"
+                and (
+                    c["state"] == "completed"
+                    # A provider can return a metered response which the
+                    # workbench rejects. Keep its cost, never count it as a pass.
+                    or (
+                        not passed
+                        and c["state"] == "failed"
+                        and c["reason"] in ("SCOPE_DENIED", "INVALID_INPUT", "BUDGET_EXCEEDED")
+                    )
+                )
                 and c["provider"] == SOURCES[c["model"]][0],
                 "Unapproved response",
             )
@@ -444,8 +453,8 @@ def verify_chain(path, scenario, entries, calls, offline):
             check(
                 len(answers) == 3
                 and all(
-                    t["data"]["provider"] == "openai"
-                    and t["data"]["connection_id"] == work["assignments"][1]["connection_id"]
+                    t["data"]["connection_id"]
+                    == work["assignments"][int(t["data"]["purpose"] == "dialogue")]["connection_id"]
                     for t in turns.values()
                     if t["data"]["purpose"] in ("dialogue", "planning")
                 )
@@ -541,6 +550,12 @@ def verify_chain(path, scenario, entries, calls, offline):
                 and code_case.passed(second["evidence"]["tests"]),
                 "Engineering evidence",
             )
+    if (path / "series.json").exists() or (path / "workspace.json").exists():
+        from scripts.m5_series import verify
+
+        summary["series"] = verify(path)
+    else:
+        check(sum(c["purpose"] == "probe" for c in calls) == 2, "Missing connection checks")
     return summary
 
 

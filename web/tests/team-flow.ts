@@ -100,9 +100,8 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   const send=async()=>{
     if(route==='coordinator'){
       const choice=f.getByLabel('本次拟案连接')
-      const backup=choice.locator('option').filter({hasText:'备用 · 报告组'})
-      await expect(backup).toHaveCount(1)
-      await choice.selectOption({value:(await backup.getAttribute('value'))!})
+      // The previous chat's explicit backup never follows the owner into planning.
+      await expect(choice.locator('option:checked')).toContainText('主 · 数据组')
     }
     await ask(p,f)
     await expect(button(p,'核对建项范围')).toBeEnabled({timeout:60_000})
@@ -297,7 +296,8 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   if(route==='coordinator'){
     const chosen=turns.filter(t=>['dialogue','planning'].includes(t.data.purpose))
     expect(chosen).toHaveLength(5)
-    expect(chosen.every(t=>t.data.model===nano)).toBeTruthy()
+    expect(chosen.filter(t=>t.data.purpose==='dialogue').every(t=>t.data.model===nano)).toBeTruthy()
+    expect(chosen.filter(t=>t.data.purpose==='planning').every(t=>t.data.provider==='deepseek')).toBeTruthy()
     expect(executed.some(t=>t.data.provider==='deepseek')).toBeTruthy()
   }
   if(live){

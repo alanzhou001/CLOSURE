@@ -48,7 +48,31 @@ def wait_for(get, ready, seconds=70):
     raise RuntimeError("Owner observation timed out")
 
 
-def setup(user, trial):
+def setup(user, trial, profile=None):
+    # A later project in the same paid test account reuses only the two
+    # verified connections. No second account, probe replay or ledger reset.
+    if profile:
+        current = user.get("models")["connections"]
+        check(
+            {s["connection_id"] for s in current} == set(profile["links"])
+            and all(s["usable"] and not s["held_calls"] and not s["held_micro_usd"] for s in current),
+            "Previous account was replaced or still busy",
+        )
+        if trial["route"] != "engineering":
+            return profile["people"], profile["until"]
+        engineers = []
+        for i, (label, role) in enumerate([("砺行", "工程开发"), ("清鉴", "代码审阅")]):
+            person = user.command("identity.create", dict(name=label, role=role, coordinator=False))[
+                "resource"
+            ]
+            user.command(
+                "identity.route",
+                dict(identity_id=person["id"], primary_id=profile["links"][1 - i], backup_id=None),
+                person["version"],
+            )
+            engineers.append(person["id"])
+        return engineers, profile["until"]
+
     route = trial["route"]
     end = datetime.now(UTC) + timedelta(hours=1)
     billing = user.command(
@@ -100,7 +124,11 @@ def setup(user, trial):
             ),
             p["version"],
         )
-    return [p["id"] for p in people], stamp(end - timedelta(minutes=10))
+    ids = [p["id"] for p in people]
+    until = stamp(end - timedelta(minutes=10))
+    if profile is not None:
+        profile.update(people=ids, links=links, until=until)
+    return ids, until
 
 
 def draft(trial, people, until):
@@ -165,7 +193,7 @@ def draft(trial, people, until):
     return data
 
 
-def run_case(env, path, trial):
+def run_case(env, path, trial, profile=None):
     user = Client(env["CLOSURE_ORIGIN"])
     try:
         user.pair(
@@ -173,7 +201,7 @@ def run_case(env, path, trial):
                 [sys.executable, "-m", "closure", "issue"], env=env, text=True
             ).strip()
         )
-        people, until = setup(user, trial)
+        people, until = setup(user, trial, profile)
         body = draft(trial, people, until)
         intake = user.command("intake.open", dict(draft=body, source=None))["resource"]["id"]
 
@@ -209,6 +237,17 @@ def run_case(env, path, trial):
             execution_digest=item["execution_digest"],
             **{k: item["data"][k] for k in ("digest", "baseline", "graph_revision")},
         )
+        if changes := item.get("budget_changes"):
+            # Additional local work units, never a change to either API cap.
+            check(
+                profile is not None
+                and len(changes) == 1
+                and changes[0]["scope"] == "global"
+                and 0 < changes[0]["old_limit"] < changes[0]["new_limit"] <= 24
+                and changes[0]["new_limit"] - changes[0]["old_limit"] <= body["limit"],
+                "Unapproved local work adjustment",
+            )
+            args["budget_changes"] = changes
         started = time.monotonic()
         key = uid()
 
@@ -251,10 +290,15 @@ def run_case(env, path, trial):
             delivery["version"],
         )
         final = lookup()["delivery"]
-        check(
-            final["state"] == "accepted" and user.resources("missions")[0]["data"]["complete"],
-            "No signoff",
-        )
+        [application] = [
+            record for record in user.resources("applications") if record["id"] == final["application_id"]
+        ]
+        [mission] = [
+            record
+            for record in user.resources("missions")
+            if record["id"] == application["data"]["mission_id"]
+        ]
+        check(final["state"] == "accepted" and mission["data"]["complete"], "No signoff")
         write(
             path / "owner.json",
             dict(

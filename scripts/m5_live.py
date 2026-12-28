@@ -2,7 +2,7 @@
 
 import argparse
 from collections import defaultdict
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import fcntl
 import json
 import os
@@ -24,6 +24,7 @@ from closure.knowledge import read_file
 from closure.providers import read_key
 from scripts.m4_live import check, collect, git, read, write
 from scripts.m5_guard import LEDGER, Guard, card, generate, journal, totals, CAP, LIMIT
+from scripts.m5_series import Series, SERIES
 from tests.private_pg import private_pg
 
 UI = ("coordinator", "space", "agent", "manual", "single", "changed")
@@ -176,7 +177,7 @@ def serve():
 
 
 @contextmanager
-def controller(pg, home, path, offline, log, case=None):
+def controller(pg, home, path, offline, log, case=None, series=None):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
@@ -236,7 +237,11 @@ def controller(pg, home, path, offline, log, case=None):
             time.sleep(0.1)
         else:
             raise RuntimeError("No controller")
-        check(not any(collect(pg.url).values()), "Expected empty instance")
+        prior = collect(pg.url)
+        if series and series.previous:
+            check(prior == series.previous["usage"], "Workspace changed on restart")
+        else:
+            check(not any(prior.values()), "Expected empty instance")
         yield env
     finally:
         child.terminate()
@@ -247,7 +252,7 @@ def controller(pg, home, path, offline, log, case=None):
             child.wait()
 
 
-def snapshot(pg, home, path):
+def snapshot(pg, home, path, series=None):
     result = collect(pg.url)
     engine = connect(pg.url)
     keep = {
@@ -295,11 +300,13 @@ def snapshot(pg, home, path):
                 resources[kind].append(item)
     finally:
         engine.dispose()
+    if series:
+        resources, result = series.capture(path, resources, result)
     write(path / "chain.json", resources)
     write(path / "usage.json", result)
 
 
-def attempt(root, path, name, offline, case):
+def attempt(root, path, name, offline, case, series=None):
     rev = git("rev-parse", "HEAD")
     write(path / "build.json", dict(revision=rev, version=VERSION, offline=offline, scenario=name))
     trial = dict(
@@ -322,12 +329,18 @@ def attempt(root, path, name, offline, case):
         trial["sample"] = read(seed)[{"changed": "c", "delegation": "b"}.get(name, "a")]
     write(path / "trial.json", trial)
     with (
-        private_pg() as pg,
-        tempfile.TemporaryDirectory(prefix="team-", dir="/private/tmp") as tmp,
+        nullcontext(series.pg) if series else private_pg() as pg,
+        (
+            nullcontext(series.home)
+            if series
+            else tempfile.TemporaryDirectory(prefix="team-", dir="/private/tmp")
+        ) as tmp,
         (path / "runner.log").open("x") as log,
     ):
         home = Path(tmp)
-        with controller(pg, home, path, offline, log, case if name == "engineering" else None) as env:
+        with controller(
+            pg, home, path, offline, log, case if name == "engineering" else None, series
+        ) as env:
             try:
                 if name in UI:
                     code = subprocess.call(
@@ -342,12 +355,12 @@ def attempt(root, path, name, offline, case):
                 else:
                     from scripts.m5_cases import run_case
 
-                    run_case(env, path, trial)
+                    run_case(env, path, trial, series.profile if series else None)
             finally:
-                snapshot(pg, home, path)
+                snapshot(pg, home, path, series)
 
 
-def locked(root, name, offline, case):
+def locked(root, name, offline, case, series=None):
     card()
     if not offline:
         check(
@@ -369,7 +382,7 @@ def locked(root, name, offline, case):
     print(path.relative_to(ROOT), flush=True)
     success = False
     try:
-        attempt(root, path, name, offline, case)
+        attempt(root, path, name, offline, case, series)
         success = True
     finally:
         after = journal(root)
@@ -392,13 +405,13 @@ def main():
     scope = parser.add_mutually_exclusive_group(required=True)
     scope.add_argument("--offline", action="store_true")
     scope.add_argument(SCOPE, dest="live", action="store_true")
-    parser.add_argument(
-        "scenario", choices=UI + ("delegation", "fault", "fallback", "research", "engineering")
-    )
+    parser.add_argument("scenario", choices=UI + (*SERIES, "fallback", "series"))
     parser.add_argument("--public-case", type=Path)
+    parser.add_argument("--engineering-case", type=Path)
     args = parser.parse_args()
     check(
-        bool(args.public_case) == (args.scenario in ("research", "engineering")),
+        bool(args.public_case) == (args.scenario in ("research", "engineering", "series"))
+        and bool(args.engineering_case) == (args.scenario == "series"),
         "Missing or unexpected input",
     )
     root = LEDGER if args.live else ROOT / ".evidence/m5-rehearsal"
@@ -406,7 +419,23 @@ def main():
     check(root.resolve() == root and root.stat().st_mode & 0o077 == 0, "Use a private evidence directory")
     with (root / "run.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        locked(root, args.scenario, args.offline, args.public_case and args.public_case.resolve())
+        if args.scenario != "series":
+            locked(root, args.scenario, args.offline, args.public_case and args.public_case.resolve())
+            return
+        from scripts.m5_cases import prepare_case
+        from scripts.verify_m5 import report
+
+        inputs = dict(research=args.public_case.resolve(), engineering=args.engineering_case.resolve())
+        for name, source in inputs.items():
+            check(args.offline or source.is_relative_to(root / "inputs"), "Unreviewed case")
+            prepare_case(name, source)
+        rev = git("rev-parse", "HEAD")
+        with private_pg() as pg, tempfile.TemporaryDirectory(prefix="series-", dir="/private/tmp") as tmp:
+            series = Series(pg, Path(tmp))
+            for name in SERIES:
+                check(git("rev-parse", "HEAD") == rev, "Revision changed during series")
+                locked(root, name, args.offline, inputs.get(name), series)
+                report(root, args.offline, rev, partial=True)
 
 
 if __name__ == "__main__":

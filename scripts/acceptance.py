@@ -158,6 +158,7 @@ def run():
                 "scripts/m5_live.py",
                 "scripts/m5_guard.py",
                 "scripts/m5_cases.py",
+                "scripts/m5_series.py",
                 "scripts/verify_m5.py",
                 "scripts/schedule_benchmark.py",
                 "scripts/verify_schedule.py",
