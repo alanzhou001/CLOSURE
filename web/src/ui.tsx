@@ -93,6 +93,7 @@ export function Info({ rows }: {rows: Array<[string, ReactNode]>}) {
 export function Modal({ title, children, wide }: {title: string, children: ReactNode, wide?: boolean}) {
   const ref = useRef<HTMLDialogElement>(null)
   const {close} = useApp()
+  const [leaving,setLeaving]=useState<''|'dirty'|'uncertain'>('')
   useLayoutEffect(() => {
     const element = ref.current!
     const source = document.activeElement
@@ -102,15 +103,26 @@ export function Modal({ title, children, wide }: {title: string, children: React
       if(source instanceof HTMLElement&&source.isConnected)source.focus({preventScroll:true})
     }
   }, [])
-  const dismiss=()=>{if(!ref.current?.querySelector('form[aria-busy=true]'))close()}
+  const dismiss=()=>{
+    if(ref.current?.querySelector('form[aria-busy=true]'))return
+    const form=ref.current?.querySelector<HTMLFormElement>('form[data-guard-close=true]')
+    if(form)setLeaving(form.dataset.uncertain==='true'?'uncertain':'dirty')
+    else close()
+  }
   return <dialog ref={ref} aria-label={title} className={wide ? 'modal full' : 'modal'} onCancel={e=>{
     e.preventDefault()
+    if(leaving){setLeaving('');return}
     const back=ref.current?.querySelector<HTMLButtonElement>('[data-modal-back]')
     if(back?.getClientRects().length)back.click()
     else dismiss()
   }}>
-    <div className="modal-head"><h2>{title}</h2><Button tone="icon" aria-label="关闭窗口" onClick={dismiss}><X/></Button></div>
-    <div className="modal-body">{children}</div>
+    {leaving?<div className="modal-head guard-close" role="alert">
+      <b>{leaving==='uncertain'?
+        '提交结果待核对。关闭后请从委托记录核实，避免重复提交。':'关闭会丢失未保存的方案修改。'}</b>
+      <div className="actions"><Button autoFocus tone="soft" onClick={()=>setLeaving('')}>继续编辑</Button>
+        <Button tone="danger" onClick={close}>仍然关闭</Button></div>
+    </div>:<div className="modal-head"><h2>{title}</h2><Button tone="icon" aria-label="关闭窗口" onClick={dismiss}><X/></Button></div>}
+    <div className="modal-body" inert={!!leaving}>{children}</div>
   </dialog>
 }
 

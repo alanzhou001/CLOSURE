@@ -233,6 +233,9 @@ def check_contracts(root, docs):
             'missing grant action')
     kinds = {b['properties']['kind']['const'] for b in defs['Resource']['oneOf']}
     require(len(kinds)==len(defs['Resource']['oneOf'])==32+len(M4_VIEWS) and M4_VIEWS<=kinds,'resource kinds')
+    listed = re.search(r'当前的 (\d+) 个资源种类为 ([a-z_、]+)。', docs)
+    require(listed and int(listed[1])==len(kinds)==len(listed[2].split('、'))
+            and set(listed[2].split('、'))==kinds,'04 resource list drift')
     for scheme, name in [('ownerSession','closure_session'),('m4OwnerSession','closure_m4_session')]:
         entry = api['components']['securitySchemes'][scheme]
         require(entry['in']=='cookie' and entry['name']==name and entry['type']=='apiKey',scheme)

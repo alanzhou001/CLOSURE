@@ -9,6 +9,7 @@ import {Button,Field,Info,Section,Pill,ErrorNotice,useApp} from './ui'
 import {price,Receipt} from './Connections'
 import {Brief,Tasks,Document,methods,scopes,type Initial} from './PlanFields'
 import {useIntake} from './useIntake'
+import {ReadEvidence} from './evidence'
 import './intakes.css'
 
 type Editor=ReturnType<typeof useIntake>
@@ -220,6 +221,32 @@ function FromChat({e,chat}:{e:Editor,chat:ChatPanel}){
   </details>
 }
 
+function ReceiptTask({task}:{task:View<'tasks'>}){
+  const {model}=useApp()
+  const t=task.data
+  const passed=t.state==='succeeded'&&!t.stale
+  const review=passed&&model.all('reviews').filter(r=>r.data.status==='pass'&&
+    r.data.request.task_id===task.id&&r.data.request.criteria_version===t.criteria_version).at(-1)
+  const run=review&&model.find('runs',review.data.request.target_run_id)
+  // A review also names inputs from earlier batches. Show only this accepted run's own outputs.
+  const outputs=review&&run&&run.data.task_id===task.id&&run.data.state==='succeeded'?
+    review.data.request.evidence.filter(item=>{
+      if(item.kind!=='artifact'||!run.data.result_refs.some(ref=>
+        ref.kind===item.kind&&ref.id===item.id&&ref.version===item.version))return false
+      const file=model.find('artifacts',item.id)
+      return file?.version===item.version&&file.data.run_id===run.id&&file.data.project_id===t.project_id&&
+        file.data.available&&!file.data.stale&&file.data.sha256===item.sha256
+    }):[]
+  return <div className="chat-receipt-task">
+    <div className="entry"><Pill state={t.stale?'stale':t.state}/><span className="entry-body">{title(task)}
+      <small>{short(task.id)}{t.blocked_reason?' · '+t.blocked_reason:''}</small></span></div>
+    {outputs.length>0?<details className="chat-output">
+      <summary>本任务成果 · {outputs.length} 份</summary>
+      {outputs.map(item=><ReadEvidence key={item.id+':'+item.version} evidence={item}/>)}
+    </details>:passed&&<small>暂时没有可核验的成果文件。</small>}
+  </div>
+}
+
 function Applied({e,chat}:{e:Editor,chat?:ChatPanel}){
   const r=e.receipt
   const {model,focus,go,close,inspect}=e.app
@@ -238,9 +265,7 @@ function Applied({e,chat}:{e:Editor,chat?:ChatPanel}){
       ['批准时间',date(a.applied_at)],['审批摘要',a.digest],['关联记录',a.trace_id]]}/>
     {a.task_ids.map(id=>{
       const t=model.find('tasks',id)
-      if(chat&&t)return <div className="entry" key={id}>
-        <Pill state={t.data.stale?'stale':t.data.state}/><span className="entry-body">{title(t)}
-          <small>{short(t.id)}{t.data.blocked_reason?' · '+t.data.blocked_reason:''}</small></span></div>
+      if(chat&&t)return <ReceiptTask key={id} task={t}/>
       return t&&<button className="entry" key={id} onClick={()=>{close();focus(a.project_id);go('运行');inspect(t)}}>
         <Pill state={t.data.state}/><span className="entry-body">{title(t)}</span><ChevronRight/></button>
     })}
@@ -262,6 +287,14 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
   const outdated=drifted(app.model,doc.target)&&step!=='receipt'
   const operation=append?'追加':'建项'
   const requiresBudget=!!review?.budget_changes?.length
+  const unsaved=e.dirty||!!e.comment||!!e.uncertain
+  const guardUnload=!!chat&&unsaved
+  useEffect(()=>{
+    if(!guardUnload)return
+    const warn=(ev:BeforeUnloadEvent)=>{ev.preventDefault();ev.returnValue=true}
+    window.addEventListener('beforeunload',warn)
+    return ()=>window.removeEventListener('beforeunload',warn)
+  },[guardUnload])
   useEffect(()=>{
     if(row&&chat)chat.saved(row.intake_id,row.draft)
   },[row?.intake_id])
@@ -277,7 +310,8 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
   const choices=[e.person?.data.primary_id,e.person?.data.backup_id].map(id=>app.model.find('connections',id))
   const plan=doc.receiver!=='manual'&&!e.reviewing
   const status=step==='send'?'发送预览':step==='confirm'?'确认'+operation:step==='receipt'?operation+'回执':previewing?'送审预览':row?label(row.data.state):'新草稿'
-  return <form className="intake-editor" aria-busy={e.busy} data-step={step} data-unsaved={e.dirty||!!e.comment||!!e.uncertain}
+  return <form className="intake-editor" aria-busy={e.busy} data-step={step} data-unsaved={unsaved}
+    data-guard-close={guardUnload}
     data-intake={row?.intake_id} data-uncertain={!!e.uncertain}
     aria-label={append?'追加任务方案':'建项方案'} ref={e.root} onSubmit={ev=>ev.preventDefault()}>
     {direct&&chat&&!lock&&!outdated&&!expired&&<ChatReply e={e} chat={chat}/>}

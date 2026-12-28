@@ -329,6 +329,7 @@ def check_m4(work):
         "chat-append-target",
         "chat-append-consent",
         "chat-append-result",
+        "chat-report",
         "chat-review-1440-zoom",
         "chat-stale",
         "chat-rebase",

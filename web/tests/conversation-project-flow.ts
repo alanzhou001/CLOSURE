@@ -40,6 +40,28 @@ export async function conversationProjects(p:Page,baseURL?:string,guarded=false)
   }
   const f=panel(p)
   const click=(n:string)=>button(p,n).click()
+  const readReport=async(expected:string,save=false)=>{
+    const outputs=f.locator('.chat-output')
+    await expect(outputs).toHaveCount(2)
+    const report=outputs.last()
+    await report.locator('summary').click()
+    await expect(report.locator('.evidence')).toHaveCount(1)
+    if(!guarded&&save){
+      await p.route('**/api/v1/artifact/*/content',route=>route.fulfill({
+        status:200,contentType:'text/plain',body:'wrong-batch-content',
+      }),{times:1})
+      await report.getByRole('button',{name:'验证并查看'}).click()
+      await expect(report).toContainText('文件与证据摘要不一致')
+      await expect(report).not.toContainText('wrong-batch-content')
+      await expect(report.locator('pre,.verified')).toHaveCount(0)
+    }
+    await report.getByRole('button',{name:'验证并查看'}).click()
+    await expect(report.locator('.verified')).toHaveText('SHA-256 一致')
+    await expect(report.locator('pre')).toHaveText(expected)
+    await report.locator('pre').evaluate(el=>el.scrollIntoView({block:'center'}))
+    if(save)await capture(p,'chat-report')
+    await checkThread()
+  }
   const expectPlan=async()=>{
     await expect(button(p,'核对建项范围')).toBeEnabled({timeout:60000})
     await expect(f).toContainText('计算正确')
@@ -127,6 +149,7 @@ export async function conversationProjects(p:Page,baseURL?:string,guarded=false)
   const old=read('graphs')[0].data
   await checkThread()
   await capture(p,'chat-new')
+  await readReport('n=3, sum=12, mean=4.0')
   await click('回到讨论')
   await expect(f).toBeHidden()
   await expect(p.locator('.chat-project')).toContainText('已批准 · 本批验收 2 / 2')
@@ -183,6 +206,7 @@ export async function conversationProjects(p:Page,baseURL?:string,guarded=false)
   await expect(approved(p)).toHaveCount(2,{timeout:40000})
   await checkThread()
   await capture(p,'chat-append-result')
+  await readReport('n=2, sum=22, mean=11.0',true)
   const receipts=read('applications')
   const extra=receipts.find(r=>r.data.operation==='append')!
   expect(receipts).toHaveLength(2)
@@ -211,6 +235,7 @@ export async function conversationProjects(p:Page,baseURL?:string,guarded=false)
   await expect(p.locator('.chat-project').last()).toContainText('追加')
   await p.getByLabel('本次私聊的委托').selectOption(original.data.intake_id)
   await expect(f).toContainText('方案 v2 已批准并建项')
+  await readReport('n=3, sum=12, mean=4.0')
   await checkThread()
   await click('继续向这个项目追加任务')
   await expect(f.getByLabel('委托目标')).toHaveValue('')

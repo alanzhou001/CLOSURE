@@ -65,7 +65,7 @@ export function useChatProjects({thread,person,history,canStart,text,file,consum
     node.scrollTop=0
     dialog?.scrollTo({top:0})
     node.focus({preventScroll:true})
-  },[hasPanel,serial])
+  },[hasPanel,serial,replacing,notice])
   if(!thread||!person||thread.data.space_id||(!chief&&!records.length))return {active:false,chief:false}
   function fresh(useComposer=true):Initial{
     const supplied=useComposer&&!!(text.trim()||file)
@@ -82,6 +82,7 @@ export function useChatProjects({thread,person,history,canStart,text,file,consum
   }
   function resume(id:string){
     if(!records.some(r=>r.id===id))return
+    if(id===activeId){show();return}
     open({kind:'existing',initial:{id}})
   }
   const legacy=(initial:Initial)=>{

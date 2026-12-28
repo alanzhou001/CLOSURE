@@ -94,11 +94,11 @@ export function useIntake(initial:Initial){
     return ()=>{current=false;window.clearTimeout(timer)}
   },[watch,workspace,id,offline])
   useEffect(()=>{
-    if(offline||active.current||dirty||uncertain||watch||!id||!stale||!row||step==='confirm'||step==='send')return
+    if(offline||active.current||dirty||comment||uncertain||watch||!id||!stale||!row||step==='confirm'||step==='send')return
     let activeRead=true
     void workspace.api.intake(id).then(q=>{if(activeRead)show(q)}).catch(e=>{if(activeRead)setError(explain(e))})
     return ()=>{activeRead=false}
-  },[stale,id,workspace,dirty,watch,uncertain,offline,step,busy])
+  },[stale,id,workspace,dirty,comment,watch,uncertain,offline,step,busy])
   function patch(change:Partial<Draft>){
     if('identity_id' in change)setRoute('')
     setDoc(current=>({...current,...change}))

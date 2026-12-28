@@ -43,6 +43,13 @@
 .chat-plan .btn,.target-box .btn,.chat-plan .pill{white-space:normal;overflow-wrap:anywhere}
 .chat-plan .entry{cursor:default;padding:12px 0;line-height:1.6}
 .chat-plan .entry span{min-width:0}
+.chat-receipt-task+.chat-receipt-task{border-top:1px solid var(--line)}
+.chat-output summary{color:var(--accent);cursor:pointer;font-size:13px}
+.chat-output .evidence{margin-top:9px}
+.chat-output .split{flex-wrap:wrap;gap:6px}
+.chat-output .mono{overflow-wrap:anywhere}
+.modal-head.guard-close{flex-wrap:wrap;gap:10px;z-index:20}
+.guard-close .actions{gap:8px;flex-wrap:wrap}
 .chat-plan .budget-diff{border-color:#806b45;background:#30281b}
 .budget-diff b{color:#f0bc7e}
 .chat-plan .chat-plan-head .btn{flex-shrink:0}

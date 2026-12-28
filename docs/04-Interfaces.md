@@ -149,7 +149,7 @@ owner 在有效人审指派下用 GET /reviews/{review_id}/evidence/{id} 加必�
 
 ## 5　读模型与断线恢复
 
-`Resource` 是按 kind 鉴别的联合类型。当前的 32 个资源种类为 spaces、missions、projects、teams、agents、agent_specs、templates、graphs、tasks、runs、decisions、reviews、messages、knowledge、knowledge_versions、snapshots、artifacts、budgets、approvals、effects、reconciliations、reservations、capabilities、grants、workers、system、health、outbox、schedules、occurrences、delegations、blackboard。API 路径使用复数资源名，事件及引用使用 Ref.kind 中的实体名。owner 资源按授权范围读取，列表按 created_at 与稳定 ID 排序，cursor 绑定查询条件和授权代次。limit 默认 50，最大 200。受控文件与检索内容不能通过通用事件披露。
+`Resource` 是按 kind 鉴别的联合类型。当前的 41 个资源种类为 spaces、missions、projects、teams、agents、agent_specs、templates、graphs、tasks、runs、decisions、reviews、messages、knowledge、knowledge_versions、snapshots、artifacts、budgets、approvals、effects、reconciliations、reservations、capabilities、grants、workers、system、health、outbox、schedules、occurrences、delegations、blackboard、identities、participations、model_accounts、connections、conversations、turns、intakes、proposals、applications。API 路径使用复数资源名，事件及引用使用 Ref.kind 中的实体名。owner 资源按授权范围读取，列表按 created_at 与稳定 ID 排序，cursor 绑定查询条件和授权代次。limit 默认 50，最大 200。受控文件与检索内容不能通过通用事件披露。
 
 `GET /snapshot` 首次在同一一致读中确定投影、scope、view_id、as_of_cursor。临时固定各页内容及顺序，后续用原 view_id 和 next_cursor 作为 cursor，逐页重验身份。最后一页 next_cursor 为空，coverage 说明完整性。撤权即清空旧缓存，视图过期返回 410 重建，不能用新事务中不同时间的分页拼成同一快照。Run 的 snapshot_id 不参与 UI 翻页。
 
