@@ -194,8 +194,15 @@ export function ManagedTemplates({doc:d,patch}:Edit){
 
 export function Schedule({work,draft}:{work:WorkPlan,draft:Draft}){
   const config=draft.orchestration!
+  const manual=draft.tasks.flatMap(t=>draft.criteria.filter(c=>t.covers.includes(c.key)&&
+    (t.method==='memo'||c.text.trim()!==standards[t.method])).map(c=>t.key+' · '+c.text))
   return <section className="work-config enabled" aria-label="建议分工">
     <div className="split"><h3><Network/> 建议分工</h3><b>{work.calls} 次以内 · {price(work.micro)}</b></div>
+    {!!manual.length&&<div className="plan-callout" aria-label="需要人工复核的标准" role="group">
+      <b>这些标准需要人工复核</b>
+      {manual.map((text,i)=><p key={i}>{text}</p>)}
+      <small>执行后将等待指定评审人逐项确认，再交给你验收。</small>
+    </div>}
     <div className="work-axis"><span>{modes[work.objective as keyof typeof modes]} · {work.optimal?'已证最优排程':'可行排程'}</span>
       <span><Timer/> 估计 {(work.makespan_ms/1000).toFixed(1)} 秒</span></div>
     {work.assignments.map(a=><article className="work-role" key={a.key}>

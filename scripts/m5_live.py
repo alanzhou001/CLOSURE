@@ -27,7 +27,7 @@ from scripts.m5_guard import LEDGER, Guard, card, generate, journal, totals, CAP
 from tests.private_pg import private_pg
 
 UI = ("coordinator", "space", "agent", "manual", "single", "changed")
-SCOPE = "--allow-isolated-public-each-60-max-usd-0.80"
+SCOPE = "--allow-isolated-public-each-80-max-usd-0.80"
 
 
 def simulated():
@@ -83,11 +83,14 @@ def simulated():
             if "allowed" in packet:
                 result = crew_tools.compact(packet["allowed"])
             else:
+                from tests.test_teamwork import offline_observations
+
                 result = crew_tools.compact(
                     dict(
                         value=packet["value"],
                         receipt=packet["receipt"],
                         finding="已核对 " + packet["value"] + "。" + packet["feedback"],
+                        **offline_observations(packet),
                     )
                 )
         rid = "synthetic-" + uid()

@@ -65,6 +65,22 @@ def test_t43_crosscheck_exhaustive():
             assert plan == solve(jobs, **args)
 
 
+def test_t43_critical_tail_respects_same_worker_and_shared_calendar():
+    # The nearest finish for the first job is suboptimal when it forces a handoff.
+    tasks = [
+        Job("a", (), (Mode("other", "x", 1, 1), Mode("expert", "y", 4, 1))),
+        Job("b", ("a",), (Mode("expert", "y", 3, 1, shared=("reader",)),)),
+        Job("c", (), (Mode("other", "x", 4, 1, shared=("reader",)),)),
+    ]
+    args = dict(ceiling=3, limits={"x": (6, 3), "y": (6, 3)}, transfer=7, objective="speed")
+    p = solve(tasks, deadline=7, **args)
+    assert p.optimal and p.makespan == 7
+    assert p.assignments()["a"].mode.worker == "expert"
+    assert p.assignments()["c"].end == p.assignments()["b"].start == 4
+    with pytest.raises(NoSchedule, match="infeasible"):
+        solve(tasks, deadline=6, **args)
+
+
 def test_t43_greedy_trap_and_partial_search():
     expert = Mode("expert", "primary", 1, 5)
     other = Mode("general", "other", 9, 3)

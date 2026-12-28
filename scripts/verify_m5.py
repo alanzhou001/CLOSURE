@@ -166,6 +166,105 @@ def final_pair(c, app, dispatched):
     return sources, outputs
 
 
+def ui_attempts(c, app, turns, scenario):
+    """An extra model call is permitted only inside a distinct, explained attempt."""
+    m = app["meta"]
+    causes = Counter()
+    linked = []
+    reviews = {r["data"]["request"]["target_run_id"]: r["data"]["status"] for r in c["reviews"]}
+    roles = m["work"]["assignments"]
+    for role in roles:
+        tid = m["mapping"][role["key"]]
+        task = next(t for t in c["tasks"] if t["id"] == tid)
+        prior = task["data"]["supersedes_id"]
+        if prior:
+            check(
+                scenario == "coordinator"
+                and any(h.get("replaced") == {prior: tid} and h["why"] == RETURN for h in m["history"]),
+                "Missing supersession",
+            )
+        runs = [r for r in c["runs"] if r["data"]["task_id"] in (tid, prior)]
+        check(
+            1 <= len(runs) <= 2
+            and runs[-1]["id"] == task["meta"]["accepted_run_id"]
+            and len({r["id"] for r in runs}) == len(runs),
+            "Duplicate or unaccepted final run",
+        )
+        spent = 0
+        for i, run in enumerate(runs):
+            meta, data = run["meta"], run["data"]
+            ids = meta["turn_ids"]
+            involved = [turns[key] for key in ids]
+            spent += len(ids)
+            linked.extend(ids)
+            steps = [t["meta"]["step"] for t in involved]
+            check(
+                meta["method"] == role["method"]
+                and steps in (["request"], ["request", "report"])
+                and all(
+                    t["data"]["run_id"] == run["id"]
+                    and t["data"]["application_id"] == app["id"]
+                    and t["data"]["purpose"] == "execution"
+                    and all(
+                        t["data"][k] == role[k]
+                        for k in ("connection_id", "connection_version", "model", "provider")
+                    )
+                    for t in involved
+                ),
+                "Unapproved attempt",
+            )
+            if i + 1 == len(runs):
+                check(data["state"] == "succeeded" and len(steps) == 2, "Incomplete work")
+                break
+            other = runs[i + 1]
+            check(parse(meta["ended_at"]) <= parse(other["meta"]["started_at"]), "Overlapping retry")
+            if data["state"] == "failed":
+                check(
+                    data["error_code"] == "INVALID_INPUT"
+                    and not data["result_refs"]
+                    and run["id"] not in reviews
+                    and data["attempt"] < other["data"]["attempt"],
+                    "Unexplained or unresolved retry",
+                )
+                causes["invalid_response"] += 1
+            elif reviews.get(run["id"]) == "fail":
+                check(
+                    data["state"] == "succeeded"
+                    and any(x.get("task_id") == tid and x["why"] for x in m["history"]),
+                    "Missing verifier feedback",
+                )
+                causes["verification"] += 1
+            else:
+                check(
+                    scenario == "coordinator"
+                    and reviews.get(run["id"]) == "pass"
+                    and role["method"] == "synthesis"
+                    and data["task_id"] == prior
+                    and other["data"]["task_id"] == tid
+                    and any(
+                        d["action"] == "return"
+                        and d["task_id"] == prior
+                        and d["comment"] == RETURN
+                        and parse(meta["ended_at"])
+                        <= parse(d["at"])
+                        <= parse(other["meta"]["started_at"])
+                        for d in m["decisions"]
+                    ),
+                    "Duplicate work without a return",
+                )
+                causes["owner_return"] += 1
+        check(spent <= role["calls"] and spent * PER_CALL <= role["micro"], "Role budget")
+    expected = {k for k, t in turns.items() if t["data"]["purpose"] == "execution"}
+    check(
+        len(linked) == len(expected)
+        and set(linked) == expected
+        and causes["owner_return"] == int(scenario == "coordinator")
+        and len(c["runs"]) == len(roles) + sum(causes.values()),
+        "Extra execution or missing return",
+    )
+    return dict(causes)
+
+
 def verify_chain(path, scenario, entries, calls, offline):
     c = read(path / "chain.json")
     trial = read(path / "trial.json")
@@ -215,7 +314,12 @@ def verify_chain(path, scenario, entries, calls, offline):
     failed = [
         r["data"]["request"]["target_run_id"] for r in c["reviews"] if r["data"]["status"] == "fail"
     ]
-    check(len(failed) == int(scenario == "fault"), "Unexpected check failure")
+    browser = scenario in (*ROUTES, "changed", "single")
+    causes = ui_attempts(c, app, turns, scenario) if browser else {}
+    check(
+        len(failed) == int(scenario == "fault") + causes.get("verification", 0),
+        "Unexpected check failure",
+    )
     sources, outputs = final_pair(c, app, dispatched)
     first, second = outputs
     if "sample" in trial:
@@ -228,6 +332,12 @@ def verify_chain(path, scenario, entries, calls, offline):
             rows == sample["reference"] and second["value"] == first["value"] == rows[0][3],
             "Wrong grouped result",
         )
+        expected = []
+        for _, n, missing, delta, _ in sample["reference"]:
+            sign = "up" if int(delta) > 0 else "down" if int(delta) < 0 else "flat"
+            coverage = "gap" if int(missing) else "full"
+            expected.append(sign + "/" + coverage if int(n) else "empty")
+        check(first["signals"] == second["signals"] == expected, "Wrong row or missingness")
         check(
             draft["material"]["text"] == sample["csv"]
             and queue["columns"] == sample["columns"]
@@ -242,7 +352,8 @@ def verify_chain(path, scenario, entries, calls, offline):
         for run, output in zip(sources, outputs, strict=True):
             response = turns[run["meta"]["turn_ids"][-1]]["meta"]["answer"]
             check(
-                crew_tools.unpack(response) == {k: output[k] for k in ("receipt", "finding", "value")},
+                crew_tools.unpack(response)
+                == {k: output[k] for k in ("receipt", "finding", "value", "signals") if k in output},
                 "Answer changed after dispatch",
             )
     execution = [x for x in calls if x["purpose"] == "execution"]
@@ -259,6 +370,7 @@ def verify_chain(path, scenario, entries, calls, offline):
             "Two providers must perform distinct work",
         )
     summary = dict(
+        rework_causes=causes,
         execution_calls=len(execution),
         execution_micro=cost,
         providers=providers,
@@ -297,7 +409,10 @@ def verify_chain(path, scenario, entries, calls, offline):
             and ui["planned"]
             == sum(x["purpose"] == "planning" for x in calls)
             == (0 if route == "manual" else 2)
-            and ui["executed"] == len(execution) == (6 if scenario == "coordinator" else 4)
+            and ui["executed"] == len(execution)
+            and ui["executed"] == sum(len(r["meta"]["turn_ids"]) for r in runs)
+            and 4 <= ui["executed"] <= 8
+            and not ui.get("human")
             and work["calls"] == 8
             and work["micro"] == 40000,
             "UI authority or billed planning",

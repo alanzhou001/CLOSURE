@@ -11,7 +11,7 @@ import {Schedule,tools} from './WorkPolicy'
 type Editor=ReturnType<typeof useIntake>
 type Task=WorkRecord['tasks'][number]
 type Action=DeliveryDecision['action']
-type Proof={value:string,finding:string,receipt:string,evidence:{
+type Proof={value:string,finding:string,receipt:string,signals?:string[],evidence:{
   rows?:{group:string,n:number,missing?:number,delta?:string,unit?:string,estimate?:string}[],
   duplicates?:number,corrections?:number,script?:string,source?:string,locator?:string,dictionary?:string,
   comparison?:{group:string,reference:string,delta:string,reproduced:boolean}[],citation?:string,tolerance?:string,
@@ -31,6 +31,12 @@ function download(name:string,text:string){
   const a=document.createElement('a')
   a.href=uri;a.download=name;a.click()
   window.setTimeout(()=>URL.revokeObjectURL(uri),3000)
+}
+const observations:Record<string,string>={
+  'up/full':'上升，配对完整','up/gap':'上升，有缺失',
+  'down/full':'下降，配对完整','down/gap':'下降，有缺失',
+  'flat/full':'无变化，配对完整','flat/gap':'无变化，有缺失',
+  empty:'无完整配对，无法计算',
 }
 function Deliverable({task}:{task:Task}){
   if(!task.output)return null
@@ -60,7 +66,11 @@ function Deliverable({task}:{task:Task}){
     {data.diff&&<details open><summary>隔离补丁</summary><pre>{data.diff}</pre></details>}
     {data.tests!==undefined&&<details><summary>回归证据</summary><pre>{JSON.stringify(data.tests,null,2)}</pre></details>}
     {data.verdict&&<b>{{approve:'独立复查通过',candidate:'隔离候选',reject:'独立复查未通过'}[data.verdict]??data.verdict}</b>}
-    {!!task.figures.length&&<div><b>说明所据数值 · 来自本次核验行</b>{task.figures.map((v,i)=><p key={i}>{v}</p>)}</div>}
+    {task.current&&data.rows&&result.signals&&<div className="work-observations">
+      {data.rows.map((v,i)=><span key={v.group}>{v.group} 组 · {observations[result.signals![i]]}</span>)}
+    </div>}
+    {!!task.figures.length&&<div><b>说明所据数值 · 来自本次核验行</b>
+      {task.figures.map((v,i)=><p key={i}>{v}{result.signals&&' · '+observations[result.signals[i]]}</p>)}</div>}
     <div><small>成员说明 · 回执 {result.receipt} · 引用值 {result.value}</small><p>{result.finding}</p></div>
     <Button tone="quiet" onClick={()=>download('result-'+task.task_id+'.json',task.output!)}><Download/>下载原始成果</Button>
   </>
@@ -126,10 +136,13 @@ export function WorkReceipt({e,append}:{e:Editor,append?:()=>void}){
   const {model}=e.app
   const done=r.tasks.filter(t=>t.current).length
   const work=e.review!.work!
+  const reviews=model.all('reviews').filter(v=>v.data.status==='pending'&&v.data.reviewer_kind==='human')
+  const manual=r.tasks.filter(t=>reviews.some(v=>v.data.request.task_id===t.task_id))
   return <section className="work-delivery" aria-label="团队交付" data-state={r.state}>
     <div className="work-outcome">
       <div className="split"><h3>{e.doc.project_name}</h3>
-        <Pill state={r.state==='accepted'?'succeeded':r.state==='submitted'?'review':r.state}>{stateNames[r.state]}</Pill></div>
+        <Pill state={r.state==='accepted'?'succeeded':r.state==='submitted'||manual.length?'review':r.state}>
+          {manual.length?'等待人工复核':stateNames[r.state]}</Pill></div>
       <div className="work-steps"><span>方案已批准</span><ArrowRight/><span>独立核验 {done} / {r.tasks.length}</span>
         <ArrowRight/><span>{r.state==='accepted'?'已签收':'由你验收'}</span></div>
       <div className="work-progress"><i style={{width:100*done/Math.max(1,r.tasks.length)+'%'}}/></div>
@@ -141,11 +154,16 @@ export function WorkReceipt({e,append}:{e:Editor,append?:()=>void}){
       </div>
       <small>仅含本批执行。费用按未缓存单价估算，未决请求按单次上界占额。拟案费用另列。</small>
       {r.gaps.map(g=><small key={g}>{g.split(' · ').map(x=>reasons[x]??x).join(' · ')}</small>)}
+      {manual.map(t=><Button key={t.task_id} onClick={()=>{
+        const target=document.getElementById('review-'+t.task_id)
+        target?.focus({preventScroll:true})
+        target?.scrollIntoView({block:'start'})
+      }}>查看任务 {t.key} 的人工复核项<ArrowRight/></Button>)}
       {!!r.summary&&<details open={r.state==='submitted'}><summary>负责人汇总 · 来自核验通过的成员说明</summary><p>{r.summary}</p></details>}
     </div>
     {r.tasks.map(t=>{
       const slot=work.assignments.find(a=>a.key===t.key)!
-      const review=model.all('reviews').find(v=>v.data.request.task_id===t.task_id&&v.data.status==='pending'&&v.data.reviewer_kind==='human')
+      const review=reviews.find(v=>v.data.request.task_id===t.task_id)
       return <article key={t.task_id} className="work-proof">
         <div className="split"><span className="work-person"><span className="work-node">{t.key.slice(0,2)}</span>
           <strong>{slot.name}</strong> · {tools[t.method]}</span><Pill state={t.state}>{t.current?'已核验':t.state==='succeeded'?'凭据失效':label(t.state)}</Pill></div>
@@ -153,7 +171,7 @@ export function WorkReceipt({e,append}:{e:Editor,append?:()=>void}){
         {t.reason&&<p>{reasons[t.reason]??t.reason}</p>}
         {t.feedback&&<p>修订依据 · {t.feedback}</p>}
         <Deliverable task={t}/>
-        {review&&<HumanReview key={review.id} e={e} review={review}/>}
+        {review&&<div id={'review-'+t.task_id} tabIndex={-1}><HumanReview key={review.id} e={e} review={review}/></div>}
         <details><summary>核对身份、用量与证据</summary>
           <Info rows={[['身份',t.identity_id],['任务',t.task_id],['执行',t.run_id??'待领取'],
             ['排队',millis(t.wait_ms)],['执行用时',millis(t.service_ms)],['工具耗时',t.tool_us+' µs'],
@@ -184,7 +202,7 @@ export function WorkReceipt({e,append}:{e:Editor,append?:()=>void}){
         ['排队时长 P95',millis(r.timing.p95_wait_us/1000)],['最长依赖链执行用时',millis(r.timing.service_path_us/1000)]]}/>}
       {r.trace&&<Button onClick={()=>download('timings.json',r.trace!)}><Download/>导出匿名排队时序</Button>}
     </details>
-    {r.decisions.map(d=><p key={d.digest}>{date(d.at)} · {titles[d.action as Action]} · {d.comment}</p>)}
+    {r.decisions.map(d=><p key={d.digest}>{date(d.at)} · {titles[d.action as Action]}{d.comment&&' · '+d.comment}</p>)}
     <Decision key={r.application_id+(['submitted','accepted'].includes(r.state)?r.digest:'')} e={e} record={r}/>
     <div className="actions"><Button tone="quiet" disabled={e.busy||e.offline} onClick={e.reload}><RefreshCw/>核对最新进度</Button>
       {append&&r.state==='accepted'&&<Button tone="soft" onClick={append}>继续向这个项目追加任务<ArrowRight/></Button>}</div>

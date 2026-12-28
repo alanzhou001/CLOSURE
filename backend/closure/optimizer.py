@@ -113,6 +113,46 @@ def _ranks(jobs, transfer):
     return ranks
 
 
+def _critical_tails(jobs, ranks, transfer, capacity):
+    """Admissible finish-time bounds independent of the heuristic ranks.
+
+    For each possible worker at a node, relax the calendars, budgets and
+    conflicts and minimize each child's remaining chain with a same-worker
+    or transferred handoff. Every successor is mandatory, hence the maximum.
+    Resource workload supplies a second bound even for independent jobs.
+    """
+    children = {j.key: [] for j in jobs}
+    for job in jobs:
+        for parent in job.parents:
+            children[parent].append(job.key)
+    tails, earliest, minimum, load = {}, {}, {}, {}
+    for job in sorted(jobs, key=lambda j: ranks[j.key]):
+        key = job.key
+        earliest[key] = {}
+        fixed = set(job.modes[0].resources())
+        for mode in job.modes:
+            fixed.intersection_update(mode.resources())
+            worker = mode.worker
+            if (key, worker) not in tails:
+                tails[key, worker] = max(
+                    (
+                        min(earliest[k].get(worker, minimum[k] + transfer), minimum[k] + transfer)
+                        for k in children[key]
+                    ),
+                    default=0,
+                )
+            span = mode.ms + tails[key, worker]
+            earliest[key][worker] = min(earliest[key].get(worker, span), span)
+        minimum[key] = min(earliest[key].values())
+        for resource in fixed:
+            load[resource] = load.get(resource, 0) + min(m.ms for m in job.modes)
+    bound = max(minimum.values())
+    for key, amount in load.items():
+        slots = capacity.get(key, 1)
+        bound = max(bound, (amount + slots - 1) // slots)
+    return tails, bound
+
+
 def solve(
     jobs: list[Job],
     *,
@@ -170,6 +210,7 @@ def solve(
         raise NoSchedule("separation")
     conflicts = {k: {b if k == a else a for a, b in different if k in (a, b)} for k in keys}
     ranks = _ranks(jobs, transfer)
+    tails, span_bound = _critical_tails(jobs, ranks, transfer, capacity)
     average_span = sum(median_low([m.ms for m in j.modes]) for j in jobs)
     average_cost = max(1, sum(median_low([m.estimated_cost for m in j.modes]) for j in jobs))
     cheap = {j.key: min(m.micro for m in j.modes) for j in jobs}
@@ -208,7 +249,13 @@ def solve(
             return
         lower_cost = cost + sum(cheap[j.key] for j in remaining)
         lower_estimate = estimate + sum(expected[j.key] for j in remaining)
-        lower = score(mismatch + sum(fit[j.key] for j in remaining), time, lower_estimate)
+        horizon = max(
+            span_bound,
+            max((s.end + tails[s.key, s.mode.worker] for s in placed.values()), default=time),
+        )
+        if deadline is not None and horizon > deadline:
+            return
+        lower = score(mismatch + sum(fit[j.key] for j in remaining), horizon, lower_estimate)
         if lower_cost > ceiling or (best is not None and lower >= best):
             return
         if not remaining:
@@ -224,7 +271,8 @@ def solve(
         if policy != "fifo":
             ready.sort(key=lambda j: (-ranks[j.key], position[j.key]))
         roster = {s.mode.worker for s in placed.values()}
-        for j in ready:
+        frontier = []
+        for j in ready if policy == "search" else ready[:1]:
             choices = []
             for m in j.modes:
                 if max_workers is not None and len(roster) >= max_workers and m.worker not in roster:
@@ -237,10 +285,22 @@ def solve(
                 slot = _place(j, m, placed, capacity, transfer)
                 if deadline is not None and slot.end > deadline:
                     continue
-                metric = score(m.mismatch, slot.end, m.estimated_cost)
+                metric = score(m.mismatch, slot.end + tails[j.key, m.worker], m.estimated_cost)
                 if policy in ("heft", "fifo"):
                     metric = (m.mismatch, slot.end, m.estimated_cost)
                 choices.append((metric, m.worker, m.route, slot))
+            if not choices:
+                return
+            frontier.append((j, choices))
+            # An additional placement cannot free an already occupied slot,
+            # replenish a route or make a conflicting worker eligible.
+            horizon = max(horizon, min(s.end + tails[j.key, s.mode.worker] for _, _, _, s in choices))
+        if deadline is not None and horizon > deadline:
+            return
+        optimistic = score(mismatch + sum(fit[j.key] for j in remaining), horizon, lower_estimate)
+        if best is not None and optimistic >= best:
+            return
+        for j, choices in frontier:
             for _, _, _, slot in sorted(choices, key=lambda item: item[:3]):
                 m = slot.mode
                 calls, amount = balance[m.route]
@@ -256,8 +316,6 @@ def solve(
                 )
                 if cutoff or policy != "search":
                     return
-            if policy != "search" or not choices:
-                return
 
     for policy in ("fifo", "heft", "search") if strategy == "search" else (strategy,):
         explore(jobs, {}, limits, 0, 0, 0, 0, policy)

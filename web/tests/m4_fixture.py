@@ -41,7 +41,8 @@ async def respond(req):
         if "allowed" in item:
             answer=item["allowed"]
         else:
-            answer=dict(receipt=item['receipt'],value=item['value'],
+            from tests.test_teamwork import offline_observations
+            answer=dict(receipt=item['receipt'],value=item['value'],**offline_observations(item),
                         finding="首组变化为 "+item['value']+"，以已核对表格为准。"+item["feedback"])
         return httpx.Response(200,content=data(frames(json.dumps(answer,ensure_ascii=False),model=body["model"])))
     if text.startswith('只回复更正后的分组列'):

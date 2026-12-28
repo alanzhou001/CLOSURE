@@ -21,7 +21,7 @@ from scripts.m5_guard import (
     journal,
     totals,
 )
-from scripts.verify_m5 import reconcile
+from scripts.verify_m5 import reconcile, ui_attempts
 
 
 def entry(model, n):
@@ -46,11 +46,11 @@ def test_t34_t41_concurrent_guard_includes_unknown_and_failed_attempts(tmp_path)
             return False
 
     with ThreadPoolExecutor(max_workers=5) as pool:
-        assert sum(pool.map(send, [(m, i) for i in range(CAP + 4) for m in (FLASH, NANO)])) == 120
+        assert sum(pool.map(send, [(m, i) for i in range(CAP + 4) for m in (FLASH, NANO)])) == 160
     rows = journal(tmp_path)
-    assert totals(rows) == dict(attempts=120, deepseek=60, openai=60, reserved_micro_usd=600000)
+    assert totals(rows) == dict(attempts=160, deepseek=80, openai=80, reserved_micro_usd=800000)
     bill, _ = reconcile(tmp_path, rows, False)
-    assert bill["conservative_micro"] == 600000 and bill["unresolved"] == 120
+    assert bill["conservative_micro"] == 800000 and bill["unresolved"] == 160
     with pytest.raises(RuntimeError):
         reconcile(tmp_path, rows, True)
     with pytest.raises(DomainError, match="IDEMPOTENCY"):
@@ -99,3 +99,58 @@ def test_t31_t41_two_distinct_inputs_and_blind_correction():
             [r["group"], str(r["n"]), str(r["missing"]), r["delta"], r["unit"]] for r in table["rows"]
         ] == sample["reference"]
     assert c["reference"][0][3] != a["reference"][0][3] != b["reference"][0][3]
+
+
+def test_t33_t41_retry_requires_authority_receipts_and_failed_predecessor():
+    """A second invocation may not be disguised as a model-format retry."""
+    access = dict(connection_id="x", connection_version=3, model=FLASH, provider="deepseek")
+    assignment = dict(key="a", method="compare", calls=4, micro=4 * PER_CALL, **access)
+    app = dict(id="p", meta=dict(work=dict(assignments=[assignment]), mapping={"a": "t"}))
+    task = dict(id="t", data=dict(supersedes_id=None), meta=dict(accepted_run_id="new"))
+    runs = []
+    turns = {}
+    for n, run in enumerate(["old", "new"]):
+        ids = [run + step for step in ("request", "report")]
+        runs.append(
+            dict(
+                id=run,
+                data=dict(
+                    task_id="t",
+                    state="succeeded" if n else "failed",
+                    error_code=None if n else "INVALID_INPUT",
+                    result_refs=["output"] if n else [],
+                    attempt=n + 1,
+                ),
+                meta=dict(
+                    method="compare",
+                    turn_ids=ids,
+                    started_at=f"2026-01-01T00:0{2 * n}:00Z",
+                    ended_at=f"2026-01-01T00:0{2 * n + 1}:00Z",
+                ),
+            )
+        )
+        for key, step in zip(ids, ["request", "report"], strict=True):
+            turns[key] = dict(
+                meta=dict(step=step),
+                data=dict(run_id=run, application_id="p", purpose="execution", **access),
+            )
+    c = dict(tasks=[task], runs=runs, reviews=[])
+    assert ui_attempts(c, app, turns, "manual") == {"invalid_response": 1}
+    for record, field, invalid, reason in [
+        (turns["oldreport"]["data"], "connection_version", 2, "Unapproved attempt"),
+        (turns["oldrequest"]["data"], "run_id", "new", "Unapproved attempt"),
+        (runs[0]["data"], "error_code", "TIMEOUT", "Unexplained or unresolved"),
+        (runs[0]["data"], "result_refs", ["leak"], "Unexplained or unresolved"),
+        (runs[0]["meta"], "ended_at", runs[1]["meta"]["ended_at"], "Overlapping"),
+        (assignment, "calls", 3, "Role budget"),
+        (assignment, "micro", 4 * PER_CALL - 1, "Role budget"),
+        (task["meta"], "accepted_run_id", "old", "unaccepted"),
+    ]:
+        real = record[field]
+        record[field] = invalid
+        with pytest.raises(RuntimeError, match=reason):
+            ui_attempts(c, app, turns, "manual")
+        record[field] = real
+    turns["orphan"] = turns["oldrequest"]
+    with pytest.raises(RuntimeError, match="Extra execution"):
+        ui_attempts(c, app, turns, "manual")

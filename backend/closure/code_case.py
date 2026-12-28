@@ -55,7 +55,9 @@ def expression(source):
         module = ast.parse(source)
     except (SyntaxError, RecursionError, ValueError) as exc:
         raise ValueError("invalid syntax") from exc
-    [fn] = module.body
+    if len(module.body) != 1:
+        raise ValueError("one definition required")
+    fn = module.body[0]
     if (
         not isinstance(fn, ast.FunctionDef)
         or fn.decorator_list
@@ -80,7 +82,9 @@ def expression(source):
     names = tuple(a.arg for a in args.args)
     if len(set(names)) != len(names) or set(names) & set(FUNCS):
         raise ValueError("invalid names")
-    [stmt] = fn.body
+    if len(fn.body) != 1:
+        raise ValueError("one return statement required")
+    stmt = fn.body[0]
     if not isinstance(stmt, ast.Return) or stmt.value is None or len(list(ast.walk(stmt))) > 100:
         raise ValueError("one bounded return expression required")
 

@@ -5,7 +5,7 @@ import {addKey,allow,connect,assign} from './model-flow'
 import {ask,capture,dlg} from './plan-flow'
 
 type Route='coordinator'|'agent'|'space'|'manual'
-export type Trial={route:Route,csv:string,reference:string[][],live?:boolean,single?:boolean,redo?:boolean,revoke?:boolean}
+export type Trial={route:Route,csv:string,reference:string[][],live?:boolean,single?:boolean,redo?:boolean,revoke?:boolean,human?:boolean}
 const nano='gpt-5.4-nano-2026-03-17'
 
 async function layout(p:Page,stage:string){
@@ -22,10 +22,12 @@ async function layout(p:Page,stage:string){
 }
 export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   const {route,live,single,redo,reference,csv}=trial
+  const proofName=trial.human?'human':route
+  if(trial.human)expect(live).toBeFalsy()
   const columns=csv.split('\n')[0].split(',')
   const group=columns[1]
-  const goal='按 '+group+' 列做分组差异表和一页说明。按编号取末次修正，缺失另计，克与千克统一为克再求新减旧之和。说明中写出各组样本数、缺失数和差值，解释修正对结果的影响。'
-  const comment='缩短执行授权时间，保留原来两项任务和标准。说明须指出无法计算的行。'
+  const goal='按 '+group+' 列做分组差异表和一页说明。按编号取末次修正，缺失另计，克与千克统一为克再求新减旧之和。说明中用结构化表格列出各组样本数、缺失数和差值。正文只解释整体口径、缺失处理和修正的影响，不列数字或组名。只用分组差异逐行复算和说明与授权上游数值一致这两项标准。'
+  const comment='缩短执行授权时间，保留原来两项任务和标准。说明须注明缺失配对无法计算。'
   const sample={name:'sample.csv',mimeType:'text/csv',buffer:Buffer.from(csv)}
   const click=(n:string)=>button(p,n).click()
   const start=Date.now()
@@ -92,7 +94,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   await f.getByLabel('模型请求上限').fill('8')
   await f.getByLabel('执行费用上限 · 美元').fill('0.04')
   await expect(f.getByLabel('差异表分组')).toHaveValue(group)
-  await capture(p,'team-'+route+'-input')
+  await capture(p,'team-'+proofName+'-input')
   const send=async()=>{
     await ask(p,f)
     await expect(button(p,'核对建项范围')).toBeEnabled({timeout:60_000})
@@ -100,6 +102,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   if(route==='manual'){
     await click('标准与任务')
     await click('差异表与说明')
+    if(trial.human)await f.getByLabel('验收标准 C2').fill('确认说明已注明数据局限')
     await click('预览手工方案')
     await click('提交方案审核')
   }else await send()
@@ -126,6 +129,9 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   await expect(schedule).toContainText('分组差异')
   await expect(schedule).toContainText('依据交接写说明')
   await expect(schedule).toContainText('出域范围')
+  const manualGate=schedule.getByRole('group',{name:'需要人工复核的标准'})
+  if(trial.human)await expect(manualGate).toContainText('确认说明已注明数据局限')
+  else await expect(manualGate).toHaveCount(0)
   if(!single){
     await expect(schedule).toContainText('青桐')
     await expect(schedule).toContainText('观澜')
@@ -133,7 +139,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   }
   if(!live&&route==='coordinator')await layout(p,'review')
   await schedule.locator('h3').evaluate(el=>el.scrollIntoView({block:'center'}))
-  await capture(p,'team-'+route+'-proposal')
+  await capture(p,'team-'+proofName+'-proposal')
   const proposals=read('proposals').sort((a,b)=>a.data.number-b.data.number)
   expect(proposals.map(x=>x.data.state)).toEqual(['returned','pending'])
   for(const kind of ['projects','runs','tasks'] as const)expect(read(kind)).toHaveLength(0)
@@ -186,10 +192,26 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
     expect(read('turns')).toHaveLength(2)
     mark('reapproved')
   }
-  await capture(p,'team-'+route+'-consent')
+  await capture(p,'team-'+proofName+'-consent')
   mark('approved')
   await approve.dblclick()
   const delivery=p.getByRole('region',{name:'团队交付'})
+  if(trial.human){
+    await expect(delivery).toContainText('等待人工复核',{timeout:60000})
+    await expect(delivery).not.toHaveAttribute('data-state','submitted')
+    await expect(button(p,'验收成果')).toHaveCount(0)
+    await click('查看任务 B 的人工复核项')
+    await expect(delivery.locator('[id^=review-]')).toBeFocused()
+    await capture(p,'team-human-required')
+    await expect(button(p,'提交独立评审')).toBeDisabled()
+    await delivery.getByLabel('评审理由').fill('已逐项核对授权输入、说明与缺失情况。')
+    await expect(button(p,'提交独立评审')).toBeDisabled()
+    const required=delivery.getByRole('checkbox',{name:/已依据以上版本核对/})
+    await expect(required).toHaveCount(2)
+    for(const checkbox of await required.all())await checkbox.check()
+    await click('提交独立评审')
+    mark('assessed')
+  }
   const state=()=>delivery.getAttribute('data-state')
   const wait=async()=>{
     await expect.poll(state,{timeout:180_000,intervals:[500,1000,2000]}).toMatch(/submitted|blocked|stale|stopped/)
@@ -202,6 +224,8 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
     await expect(delivery).toContainText('负责人汇总')
     await expect(delivery).toContainText('引用值 '+reference[0][3])
     await expect(delivery).toContainText('上游回执')
+    await expect(delivery).toContainText('上升，配对完整')
+    await expect(delivery).toContainText('有缺失')
   }
   await wait()
   mark('submitted')
@@ -213,7 +237,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   }
   const table=delivery.locator('tbody')
   await table.evaluate(el=>el.scrollIntoView({block:'center'}))
-  await capture(p,'team-'+route+'-table')
+  await capture(p,'team-'+proofName+'-table')
   if(redo){
     await click('退回返工')
     await f.getByLabel('退回的任务').selectOption({index:1})
@@ -223,7 +247,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
     await wait()
     await expect(delivery).toContainText('执行 2 轮')
     mark('revised')
-    await capture(p,'team-'+route+'-revised')
+    await capture(p,'team-'+proofName+'-revised')
   }
   expect(read('applications')[0].data.delivery_state).toBe('submitted')
   await click('验收成果')
@@ -232,13 +256,26 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   await click('确认验收成果')
   await expect(delivery).toHaveAttribute('data-state','accepted')
   mark('accepted')
-  await capture(p,'team-'+route+'-signed')
+  await capture(p,'team-'+proofName+'-signed')
   const [record]=read('applications')
   for(const kind of ['projects','applications','teams','graphs'] as const)expect(read(kind)).toHaveLength(1)
   const runs=read('runs')
   const turns=read('turns')
   const executed=turns.filter(t=>t.data.purpose==='execution')
-  expect(executed).toHaveLength(redo?6:4)
+  if(live){
+    // A rejected first reply is billable. Require a distinct attempt and
+    // reconcile its cause against the server evidence in verify_m5.
+    expect(runs.length).toBeGreaterThanOrEqual(redo?3:2)
+    expect(runs.length).toBeLessThanOrEqual(4)
+    expect(executed.length).toBeLessThanOrEqual(8)
+    expect(executed.length).toBeGreaterThanOrEqual(redo?6:4)
+    for(const run of runs){
+      const calls=executed.filter(t=>t.data.run_id===run.id)
+      expect(calls.length).toBeGreaterThan(0)
+      expect(calls.length).toBeLessThanOrEqual(2)
+      if(run.data.state==='succeeded')expect(calls).toHaveLength(2)
+    }
+  }else expect(executed).toHaveLength(redo?6:4)
   expect(turns.every(t=>t.data.receipt&&t.data.dispatched&&t.data.state==='completed')).toBeTruthy()
   expect(new Set(executed.map(t=>t.data.provider)).size).toBe(single?1:2)
   expect(read('intakes')[0].data.receiver).toBe(route)
@@ -247,5 +284,5 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   return {route,reference,checkpoint,planned,requests:turns.length,executed:executed.length,
     providers:[...new Set(executed.map(t=>t.data.provider))],application:record.id,project:read('projects')[0].id,
     proposals:read('proposals').map(p=>p.id),runs:runs.map(r=>r.id),turns:turns.map(t=>t.id),until,
-    transport:live?'live':'mock',redo:!!redo,single:!!single,revoke:!!trial.revoke}
+    transport:live?'live':'mock',redo:!!redo,single:!!single,revoke:!!trial.revoke,human:!!trial.human}
 }

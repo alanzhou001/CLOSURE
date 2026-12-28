@@ -117,17 +117,39 @@ def study(raw, spec):
     }
 
 
+def table_evidence(method, expected):
+    if method == "compare":
+        return [expected]
+    if method == "synthesis":
+        return [
+            ref["data"]
+            for ref in expected["references"]
+            if ref["method"] == "compare" and ref.get("selection", {}).get("selected", True)
+        ]
+    return []
+
+
+def check_signals(method, expected, result):
+    """Independently verify model decisions, including which row has missing data."""
+    signals = []
+    for table in table_evidence(method, expected):
+        for row in table["rows"]:
+            change = Fraction(row["delta"])
+            direction = "up" if change > 0 else "down" if change < 0 else "flat"
+            coverage = "gap" if row["missing"] else "full"
+            signals.append(direction + "/" + coverage if row["n"] else "empty")
+    if not signals:
+        return "signals" not in result
+    return result.get("signals") == signals
+
+
 def supported_numbers(finding, method, expected, columns=()):
     """Reject new figures in prose. The full table, units and row associations
     are checked in the structured result. Meaning remains subject to owner review."""
     import re
     import unicodedata
 
-    tables = (
-        [expected]
-        if method == "compare"
-        else [ref["data"] for ref in expected.get("references", []) if ref["method"] == "compare"]
-    )
+    tables = table_evidence(method, expected)
     if not tables:
         return True
     permitted = set()
@@ -144,6 +166,22 @@ def supported_numbers(finding, method, expected, columns=()):
         lambda m: " " if m[0] in labels else m[0],
         unicodedata.normalize("NFKC", finding),
     )
+    # The summary discusses method and limitations. Only the structured,
+    # row-checked statements may attribute an observation to a particular group.
+    for t in tables:
+        for row in t["rows"]:
+            group = unicodedata.normalize("NFKC", row["group"]).strip()
+            if not group:
+                return False
+            name = re.escape(group)
+            if group.isascii() and not group.isdecimal():
+                pattern = rf"(?<![A-Za-z_0-9]){name}(?![A-Za-z_0-9])"
+            else:
+                pattern = rf"(?:{name}\s*组|组\s*{name})"
+            if re.search(pattern, text, re.IGNORECASE):
+                return False
+    if re.search(r"(?:第\s*[一二三四五六七八九十0-9]+|甲|乙|丙|丁)\s*组", text):
+        return False
     figures = re.findall(r"[+-]?\d+(?:[.]\d+)?", text)
     return all(n in permitted for n in figures)
 
@@ -155,7 +193,7 @@ def verify(raw, *, method, policy, source, inbox, receipt, case=None):
     try:
         result = unpack(raw.decode("utf-8"))
         if (
-            set(result) != {"receipt", "method", "revision", "evidence", "value", "finding"}
+            set(result) - {"signals"} != {"receipt", "method", "revision", "evidence", "value", "finding"}
             or not receipt
             or receipt != result["receipt"]
             or method != result["method"]
@@ -186,8 +224,12 @@ def verify(raw, *, method, policy, source, inbox, receipt, case=None):
         elif method in ("patch", "inspect"):
             from .engineering import verify_case
 
-            return verify_case(method, source, inbox, result, case, policy["engineering"])
+            return "signals" not in result and verify_case(
+                method, source, inbox, result, case, policy["engineering"]
+            )
         else:
+            return False
+        if not check_signals(method, expected, result):
             return False
         if not supported_numbers(result["finding"], method, expected, policy.get("columns", ())):
             return False

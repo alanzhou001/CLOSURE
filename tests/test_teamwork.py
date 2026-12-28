@@ -40,6 +40,19 @@ def work(k, text=EXAMPLE, **changes):
     return d
 
 
+def offline_observations(item):
+    """An offline model double. Paid runs use only the provider's original answer."""
+    from decimal import Decimal
+
+    codes = []
+    for row in tools.group_rows(item["method"], item["evidence"]):
+        delta = Decimal(row["delta"])
+        kind = "up" if delta > 0 else "down" if delta < 0 else "flat"
+        flag = "full" if not row["missing"] else "gap"
+        codes.append(f"{kind}/{flag}" if row["n"] else "empty")
+    return dict(signals=codes) if codes else {}
+
+
 def fixture(
     k, root, mp, *, wrong=0, intercept=None, providers=("deepseek-flash", model_access.NANO), **extra
 ):
@@ -68,6 +81,7 @@ def fixture(
                         value=value,
                         receipt=req["receipt"],
                         finding="合成说明，引用 " + value + " " + req["feedback"],
+                        **offline_observations(req),
                     )
                 )
         return httpx.Response(200, content=data(frames(answer, model=p["model"])))
@@ -689,7 +703,9 @@ def test_t31_t32_nonempty_fabricated_prose_figure_with_valid_receipt():
 
     policy = dict(columns=EXAMPLE.splitlines()[0].split(","))
     evidence = tools.difference(EXAMPLE, policy["columns"])
-    report = dict(finding="本组差值为 1030 g。", value="1030", receipt="original")
+    report = dict(
+        finding="本组差值为 1030 g。", value="1030", receipt="original", signals=["up/full", "empty"]
+    )
 
     def verify(**changes):
         return crosscheck.verify(
@@ -704,6 +720,12 @@ def test_t31_t32_nonempty_fabricated_prose_figure_with_valid_receipt():
     assert verify()
     assert not verify(finding="本组差值为 ９８７６５ g。")
     assert not verify(finding="本组差值为 -1030 g。")
+    assert not verify(signals=["up/gap", "empty"])
+    assert not verify(signals=["empty", "up/full"])
+    assert not verify(signals=["down/full", "empty"])
+    assert not verify(finding="X组有缺失记录")
+    assert not verify(finding="但Ｘ 组中无法计算的行来自缺失项。")
+    assert not verify(finding="甲组因记录缺失被排除。")
     assert not verify(value="10")
     evidence["rows"][0]["missing"] += 1
     assert not verify()
@@ -720,7 +742,7 @@ def test_t31_t32_header_digits_are_not_quantities_or_an_escape_hatch(method):
     evidence = result if method == "compare" else dict(references=inbox)
 
     def accepted(finding):
-        report = dict(finding=finding, value="1030", receipt="original")
+        report = dict(finding=finding, value="1030", receipt="original", signals=["up/full", "empty"])
         return crosscheck.verify(
             tools.artifact(method, report, "original", evidence),
             method=method,
@@ -730,7 +752,7 @@ def test_t31_t32_header_digits_are_not_quantities_or_an_escape_hatch(method):
             receipt="original",
         )
 
-    assert accepted("按cohort_aa79b4分组，X 组差值为 1030 g。")
+    assert accepted("按cohort_aa79b4分组，本组差值为 1030 g。")
     for figure in ("cohort_aa79b49", "Xcohort_aa79b4", "cohort_aa79b4-999", "９９９g", "999", "99.9"):
         assert not accepted("按 cohort_aa79b4 分组，差值为 " + figure)
     assert not crosscheck.supported_numbers("999", "compare", result, ["999"])

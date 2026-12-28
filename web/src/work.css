@@ -7,6 +7,8 @@
 .work-axis,.work-stats{justify-content:space-between;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .work-stats>span{display:grid;gap:3px}
 .work-stats strong,.work-person strong{font-size:14px;color:var(--ink)}
+.work-observations{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:12px;color:var(--accent);line-height:1.65}
+.work-proof [id^="review-"]{scroll-margin-top:12px;border-radius:10px}
 .work-node{display:inline-grid;place-items:center;width:27px;height:27px;border:1px solid #36675c;border-radius:50%;color:var(--accent);background:var(--tint)}
 .work-node svg,.work-config svg,.work-delivery svg{width:15px;height:15px;vertical-align:middle;flex-shrink:0}
 .work-role,.work-outcome details,.work-config details[open]>.plan-pane,.work-members{gap:7px;padding-top:13px;border-top:1px solid var(--line)}

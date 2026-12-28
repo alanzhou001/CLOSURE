@@ -68,6 +68,7 @@ def run():
         "scripts/m4_conversation_live.py",
         *sorted(Path("scripts").glob("m5*.py")),
         "scripts/verify_m5.py",
+        "scripts/verify_schedule.py",
         "scripts/schedule_benchmark.py",
         *sorted(Path("web/live").glob("team*.ts")),
         *sorted(Path("tests").glob("test_m5*.py")),
@@ -158,7 +159,9 @@ def run():
                 "scripts/m5_guard.py",
                 "scripts/m5_cases.py",
                 "scripts/verify_m5.py",
+        "scripts/verify_schedule.py",
                 "scripts/schedule_benchmark.py",
+                "scripts/verify_schedule.py",
                 "web/tests/m4_fixture.py",
                 "web/tests/m3_fixture.py",
             ]
@@ -276,6 +279,16 @@ def check_m5(work):
                 raise RuntimeError("Missing T33 walkthrough")
     if any(r != [["A", "2", "0", "1010", "g"], ["B", "1", "1", "20", "g"]] for r in rows):
         raise RuntimeError("Mismatched T33 reference")
+    human = json.loads((work / "t33-human-ui.json").read_text())
+    if not (
+        human["human"]
+        and human["status"] == "passed"
+        and human["checkpoint"]["assessed"] < human["checkpoint"]["accepted"]
+        and human["reference"] == rows[0]
+        and human["project"] not in ids
+        and (work / "m4-team-human-required.png").stat().st_size > 1000
+    ):
+        raise RuntimeError("Missing T33 independent manual review")
     return results
 
 

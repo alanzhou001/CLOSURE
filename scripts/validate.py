@@ -282,7 +282,8 @@ def check_contracts(root, docs):
                                           for q in op['security'])) or '一次性材料'
             req=op.get('requestBody',{}).get('content',{}).get('application/json',{}).get('schema',{}).get('$ref','—').split('/')[-1]
             out=op['responses'].get('200',{}).get('content',{}).get('application/json',{}).get('schema',{}).get('$ref','').split('/')[-1]
-            if not out:out='204 + Cookie' if key=='pairOwner' else 'SSE Event' if key=='streamEvents' else 'bytes'
+            if not out:
+                out='204 + Cookie' if key=='pairOwner' else 'SSE Event' if key=='streamEvents' else 'bytes'
             table.append([method.upper(),path,key,roles,req,out])
     require(len(ops)==24+len(M4_READS) and M4_READS<=ops and read_tables(docs,r'^\| (GET|POST) \|')==table, '04 HTTP table drift')
     effect=api['paths']['/worker/effect']['post']
@@ -319,7 +320,8 @@ def check_docs(root):
             if not line.startswith('|'):
                 columns=None
                 continue
-            if columns is None:columns=line.count('|')
+            if columns is None:
+                columns=line.count('|')
             require(columns==line.count('|'),f'column mismatch {doc} {line[:60]}')
         for target in re.findall(r'\]\(([^)]+)\)',content):
             if target.startswith(('https://','http://','#','mailto:')):

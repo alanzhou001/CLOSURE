@@ -72,25 +72,26 @@ def test_t40_manifest_immutable_and_reproduces_failure(tmp_path):
 
 
 @pytest.mark.parametrize(
-    "expr",
+    "expr,reason",
     [
-        "1 if x>0 else open('unselected.txt')",
-        "x.__class__",
-        "x ** 10000",
-        "sum(x)",
-        "max(x, 'x')",
-        "True",
-        "f(x)",
-        "x; return x",
-        "x if x==0 else (lambda: 1)()",
-        "x + x\nimport os",
-        "x\\",
-        "abs(0,1)",
+        ("1 if x>0 else open('unselected.txt')", "unsupported expression"),
+        ("x.__class__", "unsupported expression"),
+        ("x ** 10000", "unsupported expression"),
+        ("sum(x)", "unsupported expression"),
+        ("max(x, 'x')", "bounded integer required"),
+        ("True", "bounded integer required"),
+        ("f(x)", "unsupported expression"),
+        ("x; return x", "one return statement required"),
+        ("x if x==0 else (lambda: 1)()", "unsupported expression"),
+        ("x + x\nimport os", "one definition required"),
+        ("x\\", "invalid syntax"),
+        ("abs(0,1)", "unsupported expression"),
     ],
 )
-def test_t40_ignores_hostile_repository_instructions(expr):
-    with pytest.raises(ValueError):
+def test_t40_ignores_hostile_repository_instructions(expr, reason):
+    with pytest.raises(ValueError) as rejected:
         code_case.expression(f"def scale(x):\n    return {expr}\n")
+    assert str(rejected.value) == reason
 
 
 def test_t34_t40_t41_separate_execution_and_review(kernel, tmp_path, monkeypatch):
