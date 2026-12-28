@@ -117,7 +117,7 @@ def study(raw, spec):
     }
 
 
-def supported_numbers(finding, method, expected):
+def supported_numbers(finding, method, expected, columns=()):
     """Reject new figures in prose. The full table, units and row associations
     are checked in the structured result. Meaning remains subject to owner review."""
     import re
@@ -135,7 +135,16 @@ def supported_numbers(finding, method, expected):
         permitted.update((str(t["corrections"]), str(t["duplicates"])))
         for row in t["rows"]:
             permitted.update(str(row[k]) for k in ("n", "missing", "delta"))
-    figures = re.findall(r"[+-]?\d+(?:[.]\d+)?", unicodedata.normalize("NFKC", finding))
+    # A supplied header like cohort_c194ea is a label, not two new measurements.
+    # Only exempt an exact, whole, non-numeric identifier from the approved schema.
+    # In particular, keep checking figures attached to unknown labels or units.
+    labels = {key for key in columns if re.fullmatch(r"[a-zA-Z][a-zA-Z_0-9]*", key)}
+    text = re.sub(
+        r"[a-zA-Z_0-9]+",
+        lambda m: " " if m[0] in labels else m[0],
+        unicodedata.normalize("NFKC", finding),
+    )
+    figures = re.findall(r"[+-]?\d+(?:[.]\d+)?", text)
     return all(n in permitted for n in figures)
 
 
@@ -180,7 +189,7 @@ def verify(raw, *, method, policy, source, inbox, receipt, case=None):
             return verify_case(method, source, inbox, result, case, policy["engineering"])
         else:
             return False
-        if not supported_numbers(result["finding"], method, expected):
+        if not supported_numbers(result["finding"], method, expected, policy.get("columns", ())):
             return False
         if result["value"] != anchor or digest(result["evidence"]) != digest(expected):
             return False

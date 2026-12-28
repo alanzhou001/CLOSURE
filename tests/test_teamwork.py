@@ -448,6 +448,47 @@ def test_t34_snapshot_mcp_has_no_file_selector_and_rechecks_after_revocation(mon
         mcp.read_snapshot(source, authorize=lambda *a: False)
 
 
+def test_t34_t39_snapshot_capacity_and_utf8_bytes():
+    from closure import knowledge, mcp_adapter as mcp, mcp_reader as reader
+
+    assert reader.SNAPSHOT_BYTES == knowledge.INTAKE_BYTES
+    source = "x\n" + "一\n" * 2047 + "a\n"
+    assert len(source.encode()) == reader.SNAPSHOT_BYTES
+    phases = []
+    rows, _ = mcp.read_snapshot(source, authorize=lambda step, sha: phases.append(step))
+    assert rows == [["x"]] + [["一"]] * 2047 + [["a"]]
+    assert phases == ["probe", "call", "result"]
+    with pytest.raises(mcp.MCPError, match="MCP_ARGUMENTS"):
+        mcp.read_snapshot(source + "a", authorize=lambda *_: pytest.fail("too large"))
+    with pytest.raises(mcp.MCPError, match="MCP_DENIED") as err:
+        mcp.read_snapshot(source, authorize=lambda step, sha: False if step == "result" else None)
+    assert err.value.sent
+
+
+def test_t34_snapshot_timeout_keeps_partial_send_and_never_replays(monkeypatch):
+    from closure import mcp_adapter as mcp
+    import time
+
+    proc = mcp._open(inline=True)
+    session = mcp._Session(proc, time.monotonic() + 3, None, inline=True)
+    sent = []
+
+    def short_write(fd, part):
+        sent.append(bytes(part))
+        if len(sent) == 2:
+            session.deadline = 0
+        return 32
+
+    try:
+        monkeypatch.setattr(mcp.os, "write", short_write)
+        with pytest.raises(mcp.MCPError, match="MCP_TIMEOUT") as err:
+            session._write("tools/call", dict(name="read_snapshot", arguments={"text": "v" * 8192}), 5)
+        assert err.value.sent and len(sent) == 2 and len(sent[0]) == len(sent[1]) == 512
+        assert sent[0][32:] == sent[1][:-32]
+    finally:
+        mcp._close(proc)
+
+
 def test_t36_limited_member_expiry_and_long_term_priority(kernel, tmp_path, monkeypatch):
     from closure import execution
 
@@ -666,6 +707,33 @@ def test_t31_t32_nonempty_fabricated_prose_figure_with_valid_receipt():
     assert not verify(value="10")
     evidence["rows"][0]["missing"] += 1
     assert not verify()
+
+
+@pytest.mark.parametrize("method", ["compare", "synthesis"])
+def test_t31_t32_header_digits_are_not_quantities_or_an_escape_hatch(method):
+    from closure import crosscheck
+
+    source = EXAMPLE.replace("batch", "cohort_aa79b4")
+    policy = dict(columns=source.splitlines()[0].split(","))
+    result = tools.difference(source, policy["columns"])
+    inbox = [dict(method="compare", data=result, value="1030")]
+    evidence = result if method == "compare" else dict(references=inbox)
+
+    def accepted(finding):
+        report = dict(finding=finding, value="1030", receipt="original")
+        return crosscheck.verify(
+            tools.artifact(method, report, "original", evidence),
+            method=method,
+            policy=policy,
+            source=source if method == "compare" else "",
+            inbox=[] if method == "compare" else inbox,
+            receipt="original",
+        )
+
+    assert accepted("按cohort_aa79b4分组，X 组差值为 1030 g。")
+    for figure in ("cohort_aa79b49", "Xcohort_aa79b4", "cohort_aa79b4-999", "９９９g", "999", "99.9"):
+        assert not accepted("按 cohort_aa79b4 分组，差值为 " + figure)
+    assert not crosscheck.supported_numbers("999", "compare", result, ["999"])
 
 
 @pytest.mark.parametrize("slot", ["reader", "context"])

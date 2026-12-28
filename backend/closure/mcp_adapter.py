@@ -22,7 +22,7 @@ SERVER = "closure-m1-reader"
 VERSION = "1.0.0"
 TOOL = "verify_csv"
 TOOL_DIGEST = "378f19d4337fd39630ae17a11ad049f288cc35d7eb8e668fba72ef7a88f7e2c1"
-SNAPSHOT_PIN = "0cc87abda35bea676e57b64da26d102940d702b2b8be5fbe807fc4ce96211761"
+SNAPSHOT_PIN = "577b9733521c55fc97dd770f1eb403651df74c155509c99423704142afdb1fb8"
 
 
 class MCPError(Exception):
@@ -91,8 +91,9 @@ def _close(proc):
 
 
 class _Session:
-    def __init__(self, proc, deadline, cancelled):
+    def __init__(self, proc, deadline, cancelled, *, inline=False):
         self.proc = proc
+        self.inline = inline
         self.deadline = deadline
         self.cancelled = cancelled
         self.seq = 0
@@ -113,7 +114,22 @@ class _Session:
             body["id"] = rid
         try:
             line = rfc8785.dumps(body) + b"\n"
-            # Bounded request frames fit in PIPE_BUF even on macOS. No partial retry.
+            # A snapshot has a dedicated reader and one writer. Limit each write
+            # to PIPE_BUF even on macOS. Never resend any byte after a short write.
+            if self.inline and method == "tools/call" and params.get("name") == "read_snapshot":
+                if len(line) > reader.MAX_FRAME:
+                    raise MCPError("MCP_FRAME", sent=self.sent)
+                pending = memoryview(line)
+                while pending:
+                    if not select.select([], [self.proc.stdin], [], min(self._remaining(), 0.025))[1]:
+                        continue
+                    count = os.write(self.proc.stdin.fileno(), pending[:512])
+                    if not count:
+                        raise MCPError("MCP_IO", sent=self.sent)
+                    self.sent = True
+                    pending = pending[count:]
+                return
+            # Retain the single atomic frame limit for the original pilot.
             if len(line) > 512:
                 raise MCPError("MCP_FRAME", sent=self.sent)
             count = os.write(self.proc.stdin.fileno(), line)
@@ -141,7 +157,10 @@ class _Session:
             if not chunk:
                 raise MCPError("MCP_IO", sent=self.sent)
             data.extend(chunk)
-            if len(data) > reader.MAX_FRAME:
+            # The inline reply includes both structured cells and their escaped
+            # text representation. Keep the original discovery and pilot bound.
+            limit = reader.MAX_FRAME * (3 if self.inline and self.sent else 1)
+            if len(data) > limit:
                 raise MCPError("MCP_FRAME", sent=self.sent)
             if b"\n" in chunk:
                 break
@@ -313,7 +332,7 @@ def read_snapshot(text: str, *, authorize: Callable[[str, str], None]):
     """One MCP process per authorized snapshot, without access to the store, ambient keys or paths."""
     from hashlib import sha256
 
-    if type(text) is not str or not 0 < len(text.encode()) <= 2048:
+    if type(text) is not str or not 0 < len(text.encode()) <= reader.SNAPSHOT_BYTES:
         raise MCPError("MCP_ARGUMENTS")
     sha = sha256(text.encode()).hexdigest()
 
@@ -324,7 +343,7 @@ def read_snapshot(text: str, *, authorize: Callable[[str, str], None]):
     gate("probe")
     proc = _open(inline=True)
     try:
-        session = _Session(proc, time.monotonic() + 5.0, None)
+        session = _Session(proc, time.monotonic() + 5.0, None, inline=True)
         _discover(session, "read_snapshot", SNAPSHOT_PIN)
         gate("call")
         parameters = {"name": "read_snapshot", "arguments": {"text": text, "sha256": sha}}

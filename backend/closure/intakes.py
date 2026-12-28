@@ -179,7 +179,7 @@ def material(tx, draft):
             issue("reference", "所选知识版本已失效，请重新选择。", "SNAPSHOT_STALE", "revision")
         file = dict(name="reference.txt", text=version["data"]["body"], sha256=pin["sha256"])
     try:
-        return knowledge.conversation_file(file)
+        return knowledge.conversation_file(file, intake=True)
     except DomainError as exc:
         issue(
             "reference" if pin else "material",

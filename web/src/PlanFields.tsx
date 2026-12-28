@@ -34,14 +34,15 @@ function Material({doc:d,patch}:Edit){
     if(!file)return
     setError('')
     try{
-      const material=await attachment(file)
+      const material=await attachment(file,8192)
       const names=header(material.text)
       patch({material,reference:null,...(d.orchestration?{orchestration:{...d.orchestration,columns:names.length>=5?names.slice(0,5):[]}}:{})})
     }
     catch(e){setError(e instanceof Error?e.message:'文件读取失败')}
   }
   return <div className="intake-input">
-    <div className="split"><h3>来源材料</h3><small>可稍后补充 · 最多 2,048 字节</small></div>
+    <div className="split"><h3>来源材料</h3><small>可稍后补充 · 最多 8,192 字节</small></div>
+    <p className="muted">超过 2,048 字节的材料，拟案时只发送文件名和大小，不发送文件正文。核对预览中的所选列名与目标。执行时按已批准的工具和范围处理。</p>
     <Fields>
       <Field name="本地文件" hint="UTF-8 文本、Markdown 或 CSV。只读所选文件。">
         <input type="file" accept=".txt,.csv,.md" onChange={e=>void choose(e)}/>

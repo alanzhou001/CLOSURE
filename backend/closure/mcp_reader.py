@@ -104,6 +104,7 @@ def _reply(rid, result=None, error=None):
     sys.stdout.buffer.flush()
 
 
+SNAPSHOT_BYTES = 8192
 SNAPSHOT = {
     "name": "read_snapshot",
     "description": "Parse one authorized UTF-8 CSV snapshot supplied inline. No path or URL.",
@@ -112,7 +113,7 @@ SNAPSHOT = {
         "additionalProperties": False,
         "required": ["text", "sha256"],
         "properties": {
-            "text": {"type": "string", "maxLength": 2048},
+            "text": {"type": "string", "maxLength": SNAPSHOT_BYTES},
             "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
         },
     },
@@ -124,7 +125,7 @@ def snapshot(args):
     if not isinstance(args, dict) or set(args) != {"text", "sha256"} or type(args["text"]) is not str:
         raise ValueError
     raw = args["text"].encode()
-    if not 0 < len(raw) <= 2048 or hashlib.sha256(raw).hexdigest() != args["sha256"]:
+    if not 0 < len(raw) <= SNAPSHOT_BYTES or hashlib.sha256(raw).hexdigest() != args["sha256"]:
         raise ValueError
     rows = list(csv.reader(io.StringIO(args["text"].lstrip("\ufeff"), newline=""), strict=True))
     if len(rows) < 2 or not rows[0] or any(len(r) != len(rows[0]) for r in rows):

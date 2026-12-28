@@ -75,6 +75,28 @@ def setup(k, tmp, mode="coordinator", *, override=None, clarified=False):
     return a, c, calls, create(k, a, full)
 
 
+def test_t29_t39_larger_material_is_not_extra_permission_to_send(kernel, tmp_path):
+    from tests.test_m4_intakes import file
+    from closure import knowledge
+
+    k = kernel
+    a, c, calls, i = setup(k, tmp_path)
+    row = read(k, a, i)
+    material = file("x\n" + "1\n" * 4095)
+    assert len(material["text"].encode()) == knowledge.INTAKE_BYTES
+    with pytest.raises(DomainError):
+        knowledge.conversation_file(material)
+    with pytest.raises(DomainError):
+        knowledge.conversation_file(file("列" * 2731), intake=True)
+    revised = row["draft"] | dict(material=material)
+    k.command("intake.save", dict(intake_id=i, draft=revised), row["version"], a)
+    quote = estimate(k, a, i, c)
+    assert len(calls) == 1
+    packet = json.loads(quote["messages"][-1]["content"])
+    assert packet["file"] == dict(name=material["name"], bytes=8192, body_omitted=True)
+    assert read(k, a, i)["draft"]["material"] == material
+
+
 def estimate(k, a, i, c):
     return check("PlanningQuote", k.atomic(lambda tx: planner_gateway.quote(tx, i, c), a))
 

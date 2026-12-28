@@ -47,6 +47,17 @@ def packet(tx, row, conn):
         )
     gate = dialogue.allowed(tx, conn, verified=True)
     candidates = proposals.candidates(tx, draft)
+    # The larger local intake does not enlarge the planner's raw-file allowance.
+    from .knowledge import CHAT_BYTES
+
+    attachment = None
+    if file:
+        size = len(file["text"].encode("utf-8"))
+        attachment = (
+            {k: file[k] for k in ("name", "text")}
+            if size <= CHAT_BYTES
+            else dict(name=file["name"], bytes=size, body_omitted=True)
+        )
     # No UUIDs, knowledge inventory, unrelated conversations, account or filesystem metadata.
     content = dict(
         contact={k: recipient["data"][k] for k in ("name", "role")},
@@ -56,7 +67,7 @@ def packet(tx, row, conn):
         question=m.get("question"),
         clarification=draft["clarification"],
         feedback=m.get("comment"),
-        file={k: file[k] for k in ("name", "text")} if file else None,
+        file=attachment,
         criteria=draft["criteria"],
         tasks=[{k: v for k, v in t.items() if k != "assignee_id"} for t in draft["tasks"]],
         maximum=draft["limit"],

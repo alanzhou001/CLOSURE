@@ -99,9 +99,9 @@ function FileCard({file,remove}:{file:Attachment,remove?:()=>void}){
   </div>
 }
 
-export async function attachment(file:File):Promise<Attachment>{
-  if(file.size>2048||file.size===0||!/[.](txt|md|csv)$/i.test(file.name)||file.name.length>100)
-    throw Error('请选择 1 至 2,048 字节的 TXT、Markdown 或 CSV 文件。')
+export async function attachment(file:File,limit:2048|8192=2048):Promise<Attachment>{
+  if(file.size>limit||file.size===0||!/[.](txt|md|csv)$/i.test(file.name)||file.name.length>100)
+    throw Error(`请选择 1 至 ${limit.toLocaleString('en-US')} 字节的 TXT、Markdown 或 CSV 文件。`)
   const data=await file.arrayBuffer()
   const text=new TextDecoder('utf-8',{fatal:true,ignoreBOM:true}).decode(data)
   if(!text.trim()||text.includes(String.fromCharCode(0)))throw Error('文件需包含有效的 UTF-8 文本。')

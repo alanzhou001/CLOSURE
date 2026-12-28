@@ -23,7 +23,7 @@ test('T26 • settings, hidden native credential flow, provider limits and assig
   await expect(card(page,'分析').getByRole('button',{name:'探测'})).toBeDisabled()
   await expect(page.getByText('已占用 3 / 8 次')).toBeVisible()
   await expect(page.locator('.account-overview')).toContainText('$0.033 / $0.100')
-  await expect(card(page,'日常')).toContainText('所有者私聊与拟案')
+  await expect(card(page,'日常')).toContainText('所有者私聊、拟案和逐案授权的执行')
   await assign(page,'青桐','日常','分析')
   await assign(page,'观澜','复核','日常')
   await card(page,'日常').getByRole('button',{name:'编辑'}).click()
