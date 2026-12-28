@@ -43,13 +43,13 @@ const traces = {
   effect_confirmed: 'AttemptState', approval_consumed: 'ApprovalState', abandoned_review: 'ReviewState',
 }
 
-test('all 152 definitions compile and 365 JSON cases agree, including the failing pointer and rule', () => {
+test('all 152 definitions compile and 369 JSON cases agree, including the failing pointer and rule', () => {
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema')
   assert.equal(Object.keys(schema.$defs).length, 152)
   Object.keys(schema.$defs).forEach(validator)
-  assert.equal(new Set(corpus.map(c => c.name)).size, 365)
-  assert.equal(corpus.length, 365)
-  assert.equal(corpus.filter(c => c.valid).length, 258)
+  assert.equal(new Set(corpus.map(c => c.name)).size, 369)
+  assert.equal(corpus.length, 369)
+  assert.equal(corpus.filter(c => c.valid).length, 259)
   for (const { name, valid, data, error, definition } of corpus) {
     const validate = validator(definition)
     assert.equal(validate(data), valid, name)
@@ -108,7 +108,7 @@ test('28 handoffs and 9 state traces meet the contract', () => {
   }
 })
 
-test('TypeScript accepts the 258 positive examples and all 28 handoffs as literal inputs', () => {
+test('TypeScript accepts the 259 positive examples and all 28 handoffs as literal inputs', () => {
   // Type-check in memory. Fixture bodies are never compiled into the app.
   const checks = [
     ...corpus.filter(c => c.valid),
