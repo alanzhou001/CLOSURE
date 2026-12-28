@@ -155,12 +155,13 @@ def draft(trial, people, until):
         methods = ["patch", "inspect"]
     else:
         text = trial["sample"]["csv"]
-        objectives = [goal(trial["sample"])] * 2
+        objective = goal(trial["sample"])
+        objectives = [objective, "依据上游成果写明结果和限制。" + objective]
         policy.update(columns=trial["sample"]["columns"])
         if name == "delegation":
             policy.update(delegate=True)
         if name == "fallback":
-            policy.update(pool=people[:1])
+            policy.update(pool=people[:1], mode="solo")
     data = dict(
         goal=objectives[0],
         space_id=None,

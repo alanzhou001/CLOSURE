@@ -181,14 +181,16 @@ class Guard:
 
     def check(self, payload):
         model = payload["model"]
+        require(model in SOURCES, "SCOPE_DENIED")
+        purpose = self._check(payload["messages"])
         require(
-            model in SOURCES
+            purpose
             and payload
-            == chat_gateway.request(payload["messages"], model=model, max_output=model_access.OUTPUT),
+            == model_access.managed_request(
+                payload["messages"], model, report=purpose.endswith("-report")
+            ),
             "SCOPE_DENIED",
         )
-        purpose = self._check(payload["messages"])
-        require(purpose, "SCOPE_DENIED")
         with self.lock:
             self.allowed[digest(payload)] = (model, purpose)
 

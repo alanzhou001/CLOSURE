@@ -100,7 +100,7 @@ def load(path):
         return Policy.model_validate(json.loads(f.read(), object_pairs_hook=unique))
 
 
-def request(messages, *, model=MODELS["deepseek"], max_output=OUTPUT):
+def request(messages, *, model=MODELS["deepseek"], max_output=OUTPUT, response_format=None):
     payload = {
         "model": model,
         "messages": messages,
@@ -116,6 +116,8 @@ def request(messages, *, model=MODELS["deepseek"], max_output=OUTPUT):
             payload.pop("temperature")
             payload["reasoning_effort"] = "none"
         payload["max_completion_tokens"] = payload.pop("max_tokens")
+    if response_format is not None:
+        payload["response_format"] = response_format
     require(
         len(json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode()) <= MAX_BODY,
         "BUDGET_EXCEEDED",

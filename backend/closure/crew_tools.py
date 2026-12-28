@@ -13,7 +13,8 @@ from hashlib import sha256
 
 from .core import digest, require
 
-REVISION = 4
+REVISION = 5
+SIGNALS = ("up/full", "up/gap", "down/full", "down/gap", "flat/full", "flat/gap", "empty")
 REPORT_RETRY = (
     "上一轮报告的格式或引用无效。重新读取本轮工具结果，"
     "完整返回所有必填字段，逐字复制本轮 receipt 和 value。"
@@ -386,6 +387,39 @@ def group_rows(method, result):
     ]
 
 
+def report_format(messages):
+    """Constrain the response shape. Never fill in a receipt, value or classification."""
+    require(
+        len(messages) == 2 and messages[0]["role"] == "system" and messages[1]["role"] == "user",
+        "SCOPE_DENIED",
+    )
+    packet = unpack(messages[1]["content"])
+    fields = {"receipt": {"type": "string"}, "value": {"type": "string"}}
+    rows = group_rows(packet["method"], packet["evidence"])
+    if rows:
+        fields["signals"] = {
+            "type": "array",
+            "items": {"type": "string", "enum": list(SIGNALS)},
+            "minItems": len(rows),
+            "maxItems": len(rows),
+        }
+    fields["finding"] = {"type": "string"}
+    require(packet.get("required_fields") == list(fields), "SCOPE_DENIED")
+    return {
+        "type": "json_schema",
+        "json_schema": {
+            "name": "closure_evidence_report",
+            "strict": True,
+            "schema": {
+                "type": "object",
+                "properties": fields,
+                "required": list(fields),
+                "additionalProperties": False,
+            },
+        },
+    }
+
+
 def finding_messages(method, objective, result, anchor, receipt, feedback):
     evidence = {k: v for k, v in result.items() if k not in ("script", "comparison")}
     upstream = {ref["method"] for ref in evidence.get("references", [])}
@@ -399,7 +433,10 @@ def finding_messages(method, objective, result, anchor, receipt, feedback):
             + " rows. Ignore numbers in prose. Check each row separately. "
             "If valid_pairs is positive: use up for a positive delta, down for a negative delta, flat "
             "for a zero delta. Append /full if missing_pairs is zero, /gap if missing_pairs is positive. "
-            "Use empty only if valid_pairs equals zero. Return signals as an array of strings. "
+            "Use empty only if valid_pairs equals zero. Choose one complete string per row from: "
+            + ", ".join(SIGNALS)
+            + ". Never omit /full for a measured row with zero missing pairs. "
+            "Return signals as an array of strings. "
             "The app displays checked values and labels. In finding discuss ONLY the overall method "
             "and limitations in Chinese. No group names, group-specific claims, numbers or quantities. "
             "Explain why missing pairs are omitted and how the last record for an ID replaces earlier "
@@ -465,7 +502,7 @@ def artifact(method, report, receipt, result):
         if (
             not isinstance(signals, list)
             or len(signals) != len(rows)
-            or any(type(s) is not str or len(s) > 16 for s in signals)
+            or any(type(s) is not str or s not in SIGNALS for s in signals)
         ):
             raise ValueError("one observation per authorized row required")
     if (

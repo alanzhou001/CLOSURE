@@ -231,3 +231,104 @@ def test_t33_t41_retry_requires_authority_receipts_and_failed_predecessor():
     turns["orphan"] = turns["oldrequest"]
     with pytest.raises(RuntimeError, match="Extra execution"):
         ui_attempts(c, app, turns, "manual")
+
+
+def test_t31_t32_t34_report_shape_cannot_supply_or_replace_an_answer(tmp_path):
+    from copy import deepcopy
+
+    from jsonschema import Draft202012Validator
+    from closure.crosscheck import check_signals
+
+    sample = generate()["a"]
+    guard = Guard(
+        tmp_path, "local", dict(sample=sample, route="manual"), lambda: defaultdict(list), lambda: []
+    )
+    policy = {"columns": sample["columns"]}
+    request = crew_tools.tool_request("compare", policy, sample["csv"], [])
+    evidence, value = crew_tools.run(request, "compare", policy, sample["csv"], [])
+    receipt = "7111976514ec1296"
+    messages = crew_tools.finding_messages("compare", goal(sample), evidence, value, receipt, "")
+    payload = model_access.managed_request(messages, NANO, report=True)
+    fmt = payload["response_format"]
+    assert fmt["type"] == "json_schema" and fmt["json_schema"]["strict"] is True
+    schema = fmt["json_schema"]["schema"]
+    Draft202012Validator.check_schema(schema)
+    validate = Draft202012Validator(schema).is_valid
+    assert schema["properties"]["receipt"] == schema["properties"]["value"] == {"type": "string"}
+    assert receipt not in str(schema) and value not in str(schema)
+    guard.check(payload)
+    correct = dict(
+        receipt=receipt, value=value, signals=["up/full", "down/gap"], finding="只核对完整配对。"
+    )
+    assert validate(correct) and check_signals("compare", evidence, correct)
+    for bad in [["up", "down/gap"], ["up/full"], ["up/full", "down/gap", "empty"]]:
+        result = dict(correct, signals=bad)
+        assert not validate(result)
+        with pytest.raises(ValueError):
+            crew_tools.artifact("compare", result, receipt, evidence)
+    wrong = dict(correct, signals=["down/full", "down/gap"])
+    assert validate(wrong) and not check_signals("compare", evidence, wrong)
+    assert not validate(correct | {"owner": "approved"})
+    for field in correct:
+        assert not validate({k: v for k, v in correct.items() if k != field})
+    changed = deepcopy(payload)
+    changed["response_format"]["json_schema"]["schema"]["properties"]["signals"]["items"]["enum"] = ["up"]
+    for forged in (changed, model_access.managed_request(messages, NANO)):
+        with pytest.raises(DomainError, match="SCOPE_DENIED"):
+            guard.check(forged)
+    assert "response_format" not in model_access.managed_request(chat_gateway.PROBE, NANO)
+    assert "response_format" not in model_access.managed_request(messages, FLASH, report=True)
+    assert "response_format" not in model_access.managed_request(messages, NANO)
+    summary = crew_tools.finding_messages("memo", "版本校验", {"excerpt": "abc"}, "3", receipt, "")
+    assert "signals" not in crew_tools.report_format(summary)["json_schema"]["schema"]["properties"]
+    with pytest.raises(DomainError) as over:
+        model_access.managed_request(
+            crew_tools.finding_messages(
+                "compare", "x" * chat_gateway.MAX_BODY, evidence, value, receipt, ""
+            ),
+            NANO,
+            report=True,
+        )
+    assert over.value.code == "BUDGET_EXCEEDED"
+
+
+def test_t35_t38_t41_joint_control_cannot_substitute_task_or_material(tmp_path):
+    from scripts.verify_m5 import paired_checks
+
+    seeds = generate()
+    paths, scenarios = {}, {}
+    for name, key in [("manual", "a"), ("fallback", "a"), ("fault", "c")]:
+        folder = tmp_path / name
+        folder.mkdir()
+        paths[name] = folder
+        sample = seeds[key]
+        (folder / "trial.json").write_text(json.dumps(dict(sample=sample)))
+        scenarios[name] = dict(
+            source=digest(sample),
+            answer=name,
+            providers=["openai"] if name == "fallback" else ["deepseek", "openai"],
+        )
+        task = dict(method="compare", objective="compare", covers=["C1"], depends_on=[])
+        note = dict(method="synthesis", objective="report", covers=["C2"], depends_on=["A"])
+        draft = dict(
+            goal="test",
+            criteria=["C1", "C2"],
+            tasks=[task, note],
+            orchestration=dict(columns=sample["columns"], max_calls=8, max_micro_usd=40000),
+        )
+        meta = dict(draft=draft, work=dict(assignments=[dict(tool="table"), dict(tool="handoff")]))
+        (folder / "chain.json").write_text(
+            json.dumps(dict(proposals=[dict(meta=meta)], applications=[dict(meta=meta)]))
+        )
+
+    assert paired_checks(paths, scenarios)["solo_and_reprobe"] == "fallback"
+    scenarios["fallback"]["source"] = "other"
+    with pytest.raises(RuntimeError, match="control drift"):
+        paired_checks(paths, scenarios)
+    scenarios["fallback"]["source"] = scenarios["manual"]["source"]
+    file = paths["fault"] / "chain.json"
+    original = json.loads(file.read_text())
+    original["proposals"][-1]["meta"]["draft"]["tasks"][1]["objective"] = "report changed"
+    file.write_text(json.dumps(original))
+    with pytest.raises(RuntimeError, match="Paired goals"):
+        paired_checks(paths, scenarios)

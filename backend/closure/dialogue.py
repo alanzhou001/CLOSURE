@@ -58,12 +58,12 @@ def catalog(tx):
     )
 
 
-def allowed(tx, conn, *, verified=False):
+def allowed(tx, conn, *, verified=False, report=False):
     d = conn["data"]
     if d.get("managed"):
         from .model_access import resolve
 
-        gate = resolve(tx, conn)
+        gate = resolve(tx, conn, report=report)
         if verified:
             require(d["verified"], "SCOPE_DENIED", "请先探测连接。")
         return gate
@@ -268,7 +268,7 @@ def _begin(tx, work, approved=None):
         messages = reconstruct(tx, row)
     else:
         messages = chat_gateway.PROBE
-    gate = allowed(tx, conn)
+    gate = allowed(tx, conn, report=d["purpose"] == "execution" and m["step"] == "report")
     body = getattr(gate, "request", chat_gateway.request)(messages)
     require(d["request_digest"] == digest(body), "STALE_VERSION")
     gate.validate(body)

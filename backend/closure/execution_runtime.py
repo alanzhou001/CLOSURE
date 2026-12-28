@@ -119,7 +119,7 @@ class ManagedRuntime:
                 "INVALID_TRANSITION",
             )
             conn = tx.get("connections", a["connection_id"])
-            gate = dialogue.allowed(tx, conn, verified=True)
+            gate = dialogue.allowed(tx, conn, verified=True, report=step == "report")
             payload = gate.request(messages)
             gate.validate(payload)
             d = conn["data"]

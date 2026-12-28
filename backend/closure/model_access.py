@@ -414,7 +414,7 @@ def command(tx, name, p, version):
     return tx.add("connections", data, {"key_version": secret})
 
 
-def resolve(tx, conn):
+def resolve(tx, conn, *, report=False):
     owner = account(tx)
     data = conn["data"]
     require(
@@ -430,7 +430,7 @@ def resolve(tx, conn):
         "SCOPE_DENIED",
         "凭据或价格已变化，请重新核对。",
     )
-    return Managed(tx.settings.models, owner, conn, model)
+    return Managed(tx.settings.models, owner, conn, model, report=report)
 
 
 def capacity(tx, conn, *, reservation=None):
@@ -445,8 +445,20 @@ def capacity(tx, conn, *, reservation=None):
         require(calls >= 1 and room >= cost, "BUDGET_EXCEEDED", "可用额度已为获批任务预留。")
 
 
+def managed_request(messages, model, *, report=False):
+    # Only the trusted run step selects this shape. No options are read from a
+    # browser request, material, tool response, delegate or model suggestion.
+    shape = None
+    if report and model == NANO:
+        from .crew_tools import report_format
+
+        shape = report_format(messages)
+    return request(messages, model=model, max_output=OUTPUT, response_format=shape)
+
+
 class Managed(Gateway):
-    def __init__(self, vault, owner, conn, model):
+    def __init__(self, vault, owner, conn, model, *, report=False):
+        self.report = report
         self.vault = vault
         self.max_output = OUTPUT
         self._transport = vault.transport
@@ -458,7 +470,7 @@ class Managed(Gateway):
         self.connection = digest(conn["id"])
 
     def request(self, messages):
-        return request(messages, model=self.policy.model, max_output=OUTPUT)
+        return managed_request(messages, self.policy.model, report=self.report)
 
     def validate(self, payload):
         require(payload == self.request(payload["messages"]), "SCOPE_DENIED")

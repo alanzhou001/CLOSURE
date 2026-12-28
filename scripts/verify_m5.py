@@ -11,7 +11,7 @@ from closure import crew_tools, code_case
 from closure.contract import ROOT, VERSION
 from closure.core import digest, fingerprint, parse
 from scripts.m4_live import check, read, git
-from scripts.m5_guard import LEDGER, SOURCES, PER_CALL, RETURN, journal, totals, card
+from scripts.m5_guard import LEDGER, NANO, SOURCES, PER_CALL, RETURN, journal, totals, card
 
 ROUTES = ("coordinator", "agent", "space", "manual")
 REQUIRED = (*ROUTES, "changed", "single", "fault", "delegation", "fallback", "research", "engineering")
@@ -323,6 +323,17 @@ def verify_chain(path, scenario, entries, calls, offline):
     turns = {t["id"]: t for t in c["turns"]}
     dispatched = {t["id"]: t["data"] for t in c["turns"] if t["data"]["purpose"] == "execution"}
     check({digest(t) for t in turns} == {x["work"] for x in entries}, "Lost turn")
+    reports = {
+        digest(tid)
+        for tid, t in turns.items()
+        if t["data"]["model"] == NANO
+        and t["data"]["purpose"] == "execution"
+        and t["meta"]["step"] == "report"
+    }
+    check(
+        {item["work"] for item in calls if "response_format" in item["fields"]} == reports,
+        "Structured reports used at an unexpected step",
+    )
     check(
         work["calls"] <= queue["max_calls"]
         and work["micro"] <= queue["max_micro_usd"]
@@ -501,8 +512,12 @@ def verify_chain(path, scenario, entries, calls, offline):
         if scenario == "fault":
             wrong = read(path / "fault.json")
             response = turns[runs[1]["meta"]["turn_ids"][-1]]["meta"]["answer"]
+            original = crew_tools.unpack(response)
             check(
-                digest(crew_tools.unpack(response)) == wrong["original"] != wrong["wrong"]
+                digest(original) == wrong["original"] != wrong["wrong"]
+                and original["value"] == second["value"]
+                and original["signals"] == second["signals"]
+                and original["receipt"] == wrong["receipt"] == runs[1]["meta"]["tool_receipt"]
                 and failed == [runs[1]["id"]]
                 and len(m["history"]) == 1
                 and [r["meta"]["method"] for r in runs] == ["compare", "synthesis", "synthesis"]
@@ -525,6 +540,10 @@ def verify_chain(path, scenario, entries, calls, offline):
                 read(path / "denied.json")["code"] == "SCOPE_DENIED"
                 and sorted(Counter(t["connection"] for t in calls).values()) == [1, 7]
                 and providers == ["openai"]
+                and queue["mode"] == "solo"
+                and len({r["identity_id"] for r in work["assignments"]}) == 1
+                and len({r["data"]["agent_id"] for r in sources}) == 1
+                and all(r["route"] == "backup" for r in work["assignments"])
                 and sum(t["meta"].get("step") == "reprobe" for t in turns.values()) == 2,
                 "Billing isolation",
             )
@@ -559,7 +578,48 @@ def verify_chain(path, scenario, entries, calls, offline):
     return summary
 
 
-def report(root, offline, revision, *, partial=False):
+def paired_checks(paths, scenarios):
+    """Two cross-checks on existing trials, with no extra run or charge counted."""
+    manual, fault, solo = (scenarios[k] for k in ("manual", "fault", "fallback"))
+    check(
+        manual["source"] == solo["source"] != fault["source"]
+        and manual["answer"] != fault["answer"]
+        and solo["providers"] == ["openai"]
+        and fault["providers"] == ["deepseek", "openai"],
+        "Paired control drift",
+    )
+
+    def settings(k):
+        chain = read(paths[k] / "chain.json")
+        draft = chain["proposals"][-1]["meta"]["draft"]
+        policy = draft["orchestration"]
+        sample = read(paths[k] / "trial.json")["sample"]
+        return (
+            draft["goal"],
+            draft["criteria"],
+            [(q["objective"], q["method"], q["covers"], q["depends_on"]) for q in draft["tasks"]],
+            policy["columns"],
+            policy["max_calls"],
+            policy["max_micro_usd"],
+            [r["tool"] for r in chain["applications"][0]["meta"]["work"]["assignments"]],
+        ), sample
+
+    common, a = settings("manual")
+    modified, c = settings("fault")
+    single, original = settings("fallback")
+    check(
+        common == modified == single
+        and original == a
+        and c["csv"].startswith(a["csv"])
+        and c["reference"][1:] == a["reference"][1:]
+        and c["reference"][0][3] != a["reference"][0][3]
+        and c["reference"][0][3] not in modified[2][1][0],
+        "Paired goals, input, authorization, task or evidence changed",
+    )
+    return dict(changed_input_and_verification_retry="fault", solo_and_reprobe="fallback")
+
+
+def report(root, offline, revision, *, partial=False, paired=False):
     check(len(revision) == 40 and all(c in "0123456789abcdef" for c in revision), "Revision")
     card()
     check((root / "attempts.jsonl").is_file(), "No ledger")
@@ -606,7 +666,7 @@ def report(root, offline, revision, *, partial=False):
         check(build["version"] == VERSION, "Different contract")
         if name not in ("engineering", "research"):
             cohort = read(root / f"samples-{revision}.json")
-            sample = {"changed": "c", "delegation": "b"}.get(name, "a")
+            sample = {"changed": "c", "fault": "c", "delegation": "b"}.get(name, "a")
             check(read(path / "trial.json")["sample"] == cohort[sample], "Unexpected trial input")
         try:
             data = verify_chain(path, name, entries, calls, offline)
@@ -618,7 +678,21 @@ def report(root, offline, revision, *, partial=False):
         start == len(rows) and len(receipts) == len(set(receipts)),
         "Unattributed calls or duplicate receipts",
     )
-    if not partial:
+    paired_proof = None
+    if paired:
+        check(
+            not partial and set(scenarios) == set(REQUIRED) - {"single", "changed"},
+            "Paired trials incomplete",
+        )
+        seed = read(root / f"samples-{revision}.json")
+        check(
+            seed["a"]["columns"] != seed["b"]["columns"]
+            and seed["a"]["reference"][0][3] != seed["b"]["reference"][0][3]
+            and seed["a"]["columns"] == seed["c"]["columns"],
+            "Distinct tables required",
+        )
+        paired_proof = paired_checks(paths, scenarios)
+    elif not partial:
         check(set(scenarios) == set(REQUIRED), "Missing verified run")
     if set(ROUTES) <= set(scenarios):
         for field, size in [("business", 4), ("scope", 1), ("source", 1)]:
@@ -654,6 +728,7 @@ def report(root, offline, revision, *, partial=False):
         cost_estimate_micro=estimates,
         upper_including_unknown_micro=held,
         scenarios=scenarios,
+        paired_checks=paired_proof,
         previous=failures,
     )
 
@@ -662,6 +737,11 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--offline", action="store_true")
     parser.add_argument("--partial", action="store_true")
+    parser.add_argument(
+        "--paired",
+        action="store_true",
+        help="Require nine projects and both joint controls. Does not certify the eleven independent trials.",
+    )
     parser.add_argument("--revision", default=git("rev-parse", "HEAD"))
     kwargs = parser.parse_args()
     output = report(
@@ -669,5 +749,6 @@ if __name__ == "__main__":
         kwargs.offline,
         kwargs.revision,
         partial=kwargs.partial,
+        paired=kwargs.paired,
     )
     print(json.dumps(output, ensure_ascii=False, indent=2))

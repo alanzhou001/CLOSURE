@@ -326,7 +326,7 @@ def attempt(root, path, name, offline, case, series=None):
         seed = root / f"samples-{rev}.json"
         if not seed.exists():
             write(seed, generate())
-        trial["sample"] = read(seed)[{"changed": "c", "delegation": "b"}.get(name, "a")]
+        trial["sample"] = read(seed)[{"changed": "c", "fault": "c", "delegation": "b"}.get(name, "a")]
     write(path / "trial.json", trial)
     with (
         nullcontext(series.pg) if series else private_pg() as pg,
