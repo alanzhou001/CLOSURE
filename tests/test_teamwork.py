@@ -805,6 +805,28 @@ def test_t32_t36_archive_releases_one_team_and_retains_accepted_proof(kernel, tm
     assert team(first)["state"] == "archived" and all(v["left_at"] for v in team(first)["members"])
     assert team(second)["state"] == "active" and all(not v["left_at"] for v in team(second)["members"])
     assert sum(r["data"]["enabled"] for r in k.rows("workers")) == 2
+
+    def retired(q):
+        app = view(q)
+        events = [
+            event
+            for event in k.events()
+            if event["type"] == "worker.changed"
+            and event["payload"]["state"] == "revoked"
+            and event["payload"]["refs"]
+            and event["payload"]["refs"][0]["id"] == app["application_id"]
+        ]
+        assert len({e["subject"]["id"] for e in events}) == len(events)
+        for event in events:
+            assert event["actor"]["kind"] == "kernel"
+            assert event["payload"]["reason"] == "TEAM_RETIRED"
+            batch, group = event["payload"]["refs"]
+            assert batch["kind"] == "application" and batch["version"] == app["version"]
+            assert group["kind"] == "team" and group["id"] == app["team_id"]
+            assert not k.row("workers", event["subject"]["id"])["data"]["enabled"]
+        return len(events)
+
+    assert retired(first) == 2 and retired(second) == 0
     assert len(calls) == 2
     with loopback(k):
         runner.tick(k, True)
@@ -821,6 +843,7 @@ def test_t32_t36_archive_releases_one_team_and_retains_accepted_proof(kernel, tm
     with loopback(k):
         runner.tick(k, True)
     assert view(second)["state"] == "accepted" and len(calls) == 6
+    assert retired(first) == 2 and retired(second) == 2
 
 
 def test_t30_t31_t36_t37_ceo_team_append_reuses_project_but_not_terminal_rights(

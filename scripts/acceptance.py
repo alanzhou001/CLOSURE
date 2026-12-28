@@ -245,6 +245,7 @@ def check_m5(work):
         ):
             raise RuntimeError(f"Missing {name} verification")
         results[name] = len(evidence)
+
     def check_export(sample, expected_failures=0):
         version, data = sample["timings"]
         if (

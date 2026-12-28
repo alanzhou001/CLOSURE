@@ -11,7 +11,7 @@ from closure import crew_tools, code_case
 from closure.contract import ROOT, VERSION
 from closure.core import digest, fingerprint, parse
 from scripts.m4_live import check, read, git
-from scripts.m5_guard import LEDGER, NANO, SOURCES, PER_CALL, RETURN, journal, totals, card
+from scripts.m5_guard import LEDGER, NANO, SOURCES, PER_CALL, RETURN, journal, totals, card, upper_micro, upper_total
 
 ROUTES = ("coordinator", "agent", "space", "manual")
 REQUIRED = (*ROUTES, "changed", "single", "fault", "delegation", "fallback", "research", "engineering")
@@ -42,7 +42,7 @@ def reconcile(path, entries, passed):
             len({c["receipt"] for c in calls}) == len(calls) and all(c["receipt"] for c in calls),
             "Missing or duplicate receipts",
         )
-    settled = unknown = cost = 0
+    settled = unknown = pending = cost = 0
     for entry in entries:
         c = by_work.get(entry["work"])
         if c and c["matched"] and c["ledger"] == "confirmed" and price(c) is not None:
@@ -70,7 +70,7 @@ def reconcile(path, entries, passed):
             )
             check(
                 all(type(c[k]) is int and c[k] >= 0 for k in ("input_tokens", "output_tokens"))
-                and 0 < price(c) <= PER_CALL,
+                and 0 < price(c) <= upper_micro(entry),
                 "Unreconciled cost",
             )
             check(c["receipt"] and parse(c["ended_at"]) >= parse(c["started_at"]), "Time or receipt")
@@ -78,12 +78,13 @@ def reconcile(path, entries, passed):
             cost += price(c)
         else:
             unknown += 1
+            pending += upper_micro(entry)
     check(not passed or not unknown, "Unknown usage in successful chain")
     return dict(
         settled=settled,
         unresolved=unknown,
         estimated_micro=cost,
-        conservative_micro=cost + unknown * PER_CALL,
+        conservative_micro=cost + pending,
     ), calls
 
 
@@ -725,6 +726,7 @@ def report(root, offline, revision, *, partial=False, paired=False):
         revision=revision,
         transport="simulated" if offline else "guarded",
         cumulative=totals(rows),
+        maximum_micro=upper_total(rows),
         cost_estimate_micro=estimates,
         upper_including_unknown_micro=held,
         scenarios=scenarios,

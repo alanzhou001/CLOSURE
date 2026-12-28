@@ -285,6 +285,7 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   await click('验收成果')
   await expect(button(p,'确认验收成果')).toBeDisabled()
   await f.getByRole('checkbox',{name:/我已核对各项成果/}).check()
+  const receipt=await delivery.elementHandle()
   await click('确认验收成果')
   await expect(delivery).toHaveAttribute('data-state','accepted')
   mark('accepted')
@@ -292,29 +293,32 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   const [record]=read('applications')
   for(const kind of ['projects','applications','teams','graphs'] as const)expect(read(kind)).toHaveLength(1)
   const runs=read('runs')
-  let timings:unknown
-  if(!live){
-    await delivery.locator('summary').filter({hasText:'额度与记录'}).click()
-    const event=p.waitForEvent('download')
-    await click('导出匿名排队时序')
-    const file=await event
-    expect(file.suggestedFilename()).toBe('timings.json')
-    const raw=readFileSync(await file.path(),'utf8')
-    const [version,rows]=JSON.parse(raw) as [number,[number[],number,number,number,number,number,number][]]
-    timings=[version,rows]
-    expect(version).toBe(1)
-    expect(rows).toHaveLength(runs.length)
-    expect(runs.some(run=>raw.includes(run.id))).toBeFalsy()
-    expect(rows.filter(r=>r[4]===1)).toHaveLength(trial.wrongRows?1:0)
-    for(const [i,row] of rows.entries()){
-      const [parents,ready,start,end,flag]=row
-      expect(row).toHaveLength(7)
-      expect([0,1]).toContain(flag)
-      expect(ready).toBeGreaterThanOrEqual(i?rows[i-1][1]:0)
-      expect(start).toBeGreaterThanOrEqual(ready)
-      expect(end).toBeGreaterThanOrEqual(start)
-      expect(parents.every(j=>j>=0&&j<i&&rows[j][3]<=ready)).toBe(true)
-    }
+  await delivery.locator('summary').filter({hasText:'额度与记录'}).click()
+  // The kernel now retires temporary workers. This must not tear down the
+  // owner's view while inspecting an accepted delivery.
+  await expect.poll(()=>read('workers').filter(w=>w.data.enabled).length).toBe(0)
+  const [file]=await Promise.all([p.waitForEvent('download'),click('导出匿名排队时序')])
+  expect(await receipt.evaluate(node=>node.isConnected)).toBe(true)
+  expect(file.suggestedFilename()).toBe('timings.json')
+  const raw=readFileSync(await file.path(),'utf8')
+  const [version,rows]=JSON.parse(raw) as [number,[number[],number,number,number,number,number,number][]]
+  const timings=[version,rows]
+  expect(version).toBe(1)
+  expect(rows).toHaveLength(runs.length)
+  expect(runs.some(run=>raw.includes(run.id))).toBeFalsy()
+  const refused=read('reviews').filter(review=>review.data.status==='fail')
+  const badRuns=new Set(refused.map(review=>review.data.request.target_run_id))
+  expect(rows.filter(r=>r[4]===1)).toHaveLength(runs.filter(run=>
+    badRuns.has(run.id)||!['succeeded','yielded'].includes(run.data.state)).length)
+  if(!live)expect(badRuns.size).toBe(trial.wrongRows?1:0)
+  for(const [i,row] of rows.entries()){
+    const [parents,ready,start,end,flag]=row
+    expect(row).toHaveLength(7)
+    expect([0,1]).toContain(flag)
+    expect(ready).toBeGreaterThanOrEqual(i?rows[i-1][1]:0)
+    expect(start).toBeGreaterThanOrEqual(ready)
+    expect(end).toBeGreaterThanOrEqual(start)
+    expect(parents.every(j=>j>=0&&j<i&&rows[j][3]<=ready)).toBe(true)
   }
   const turns=read('turns')
   const executed=turns.filter(t=>t.data.purpose==='execution')

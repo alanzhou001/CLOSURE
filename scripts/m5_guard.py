@@ -25,15 +25,42 @@ SOURCES = {
     FLASH: ("deepseek", "https://api.deepseek.com/chat/completions", 300000, 1200000),
     NANO: ("openai", "https://api.openai.com/v1/chat/completions", 200000, 1250000),
 }
-CAP, PER_CALL, LIMIT = 80, 5000, 800000
+CAP, PER_CALL, LIMIT = 100, 5000, 800000
+# Only the immutable probe is smaller by construction. No trial or caller can
+# declare an arbitrary request to be a probe or supply its own rate or size.
+PROBE_BYTES = 256
+FIXED_PROBES = {
+    name: digest(model_access.managed_request(chat_gateway.PROBE, name)) for name in SOURCES
+}
 REVISE = "缩短执行授权时间，保留原来两项任务和标准。说明须注明缺失配对无法计算。"
 RETURN = "请在说明末尾写明“未补齐缺失项”，保留各组数值和原始引用。"
 ROLES = {"青桐": "数据计算及科研复现", "观澜": "撰写报告与评审"}
 
 
+def upper_micro(row):
+    """Count even failed/unknown dispatches at the bounded input and maximum output."""
+    model = row["model"]
+    _, _, input_rate, output_rate = SOURCES[model]
+    size = PROBE_BYTES if row["request"] == FIXED_PROBES[model] else chat_gateway.MAX_BODY
+    # Keep the same 4096-token protocol allowance for every call. Round up
+    # separately. No discount for cache hits, off-peak prices or short replies.
+    return ((size + 4096) * input_rate + model_access.OUTPUT * output_rate + 999999) // 1000000
+
+
+def upper_total(rows):
+    return sum(upper_micro(r) for r in rows)
+
+
 def card():
     for name, (vendor, url, entry, exit_price) in SOURCES.items():
         actual = model_access.CATALOG[name]
+        probe = model_access.managed_request(chat_gateway.PROBE, name)
+        require(
+            FIXED_PROBES[name] == digest(probe)
+            and len(json.dumps(probe, ensure_ascii=True).encode()) <= PROBE_BYTES
+            and (chat_gateway.MAX_BODY, model_access.OUTPUT) == (8192, 1024),
+            "SCOPE_DENIED",
+        )
         maximum = (chat_gateway.MAX_BODY + 4096) * entry + model_access.OUTPUT * exit_price
         require(
             (
@@ -51,6 +78,7 @@ def card():
 
 
 def journal(root, entry=None):
+    card()
     path = Path(root) / "attempts.jsonl"
     require(not path.parent.is_symlink(), "SCOPE_DENIED")
     flags = os.O_APPEND | os.O_CREAT | os.O_RDWR
@@ -81,7 +109,7 @@ def journal(root, entry=None):
         require(len({r["work"] for r in rows}) == len(rows), "IDEMPOTENCY_CONFLICT")
         require(
             max(Counter(r["provider"] for r in rows).values(), default=0) <= CAP
-            and sum(r["ceiling_micro_usd"] for r in rows) <= LIMIT,
+            and upper_total(rows) <= LIMIT,
             "BUDGET_EXCEEDED",
         )
         if entry is not None:
@@ -92,6 +120,7 @@ def journal(root, entry=None):
 
 
 def totals(rows):
+    """Original per-workspace reservations. Keep old sealed prefix records readable."""
     return dict(
         attempts=len(rows),
         reserved_micro_usd=sum(r["ceiling_micro_usd"] for r in rows),

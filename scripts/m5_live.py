@@ -23,12 +23,12 @@ from closure.db import connect
 from closure.knowledge import read_file
 from closure.providers import read_key
 from scripts.m4_live import check, collect, git, read, write
-from scripts.m5_guard import LEDGER, Guard, card, generate, journal, totals, CAP, LIMIT
+from scripts.m5_guard import LEDGER, Guard, card, generate, journal, totals, upper_total, CAP, LIMIT
 from scripts.m5_series import Series, SERIES
 from tests.private_pg import private_pg
 
 UI = ("coordinator", "space", "agent", "manual", "single", "changed")
-SCOPE = "--allow-isolated-public-each-80-max-usd-0.80"
+SCOPE = "--allow-isolated-public-each-100-max-usd-0.80"
 
 
 def simulated():
@@ -375,7 +375,7 @@ def locked(root, name, offline, case, series=None):
         check(
             length <= len(before) and digest(before[:length]) == counts["prefix"], "Reconcile the ledger"
         )
-    check(len(before) < CAP * 2 and totals(before)["reserved_micro_usd"] < LIMIT, "No approval remaining")
+    check(len(before) < CAP * 2 and upper_total(before) < LIMIT, "No approval remaining")
     path = root / ("attempt-" + name + "-" + str(time.time_ns()))
     path.mkdir(mode=0o700)
     start = time.monotonic()
@@ -396,7 +396,7 @@ def locked(root, name, offline, case, series=None):
                 completed=success,
             ),
         )
-        print("simulated" if offline else "guarded", totals(after), flush=True)
+        print("simulated" if offline else "guarded", totals(after), "max micro-USD", upper_total(after), flush=True)
 
 
 def main():

@@ -9,6 +9,8 @@ import pytest
 from closure import chat_gateway, crew_tools, model_access
 from closure.core import DomainError, digest
 from scripts.m5_guard import (
+    FIXED_PROBES,
+    LIMIT,
     FLASH,
     NANO,
     SOURCES,
@@ -20,6 +22,8 @@ from scripts.m5_guard import (
     goal,
     journal,
     totals,
+    upper_micro,
+    upper_total,
 )
 from scripts.m5_series import difference
 from scripts.verify_m5 import reconcile, ui_attempts
@@ -47,15 +51,36 @@ def test_t34_t41_concurrent_guard_includes_unknown_and_failed_attempts(tmp_path)
             return False
 
     with ThreadPoolExecutor(max_workers=5) as pool:
-        assert sum(pool.map(send, [(m, i) for i in range(CAP + 4) for m in (FLASH, NANO)])) == 160
+        accepted = sum(pool.map(send, [(m, i) for i in range(CAP + 4) for m in (FLASH, NANO)]))
     rows = journal(tmp_path)
-    assert totals(rows) == dict(attempts=160, deepseek=80, openai=80, reserved_micro_usd=800000)
+    assert accepted == len(rows) < 2 * CAP
+    counts = totals(rows)
+    assert max(counts["deepseek"], counts["openai"]) <= CAP
+    assert LIMIT - 4916 < upper_total(rows) <= LIMIT
     bill, _ = reconcile(tmp_path, rows, False)
-    assert bill["conservative_micro"] == 800000 and bill["unresolved"] == 160
+    assert bill["conservative_micro"] == upper_total(rows) and bill["unresolved"] == accepted
     with pytest.raises(RuntimeError):
         reconcile(tmp_path, rows, True)
     with pytest.raises(DomainError, match="IDEMPOTENCY"):
         journal(tmp_path, rows[0])
+
+
+def test_t34_t41_upper_bound_requires_exact_probe_and_preserves_per_provider_caps(tmp_path):
+    card()
+    for model, full, fixed in ((FLASH, 4916, 2535), (NANO, 3738, 2151)):
+        other = FLASH if model == NANO else NANO
+        spoofed = entry(model, 0) | {"purpose": "probe", "request": FIXED_PROBES[other]}
+        assert upper_micro(spoofed) == full
+        for i in range(CAP):
+            row = entry(model, i) | {"request": FIXED_PROBES[model]}
+            assert upper_micro(row) == fixed
+            journal(tmp_path, row)
+        with pytest.raises(DomainError, match="BUDGET_EXCEEDED"):
+            journal(tmp_path, entry(model, CAP) | {"request": FIXED_PROBES[model]})
+    rows = journal(tmp_path)
+    assert len(rows) == 200
+    assert upper_total(rows) == 468600
+    assert totals(rows)["reserved_micro_usd"] == 200 * PER_CALL
 
 
 def test_t34_t41_metered_rejected_plan_is_not_a_success(tmp_path):

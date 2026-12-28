@@ -1,5 +1,6 @@
 import { Api, explain, refPath, RequestError } from './api'
 import type { Command, Event as Change, Resource, SnapshotView } from './contract.generated'
+import { retiredWorker } from './retirement'
 
 export interface SessionState {
   state: 'checking' | 'unpaired' | 'offline' | 'ready' | 'syncing'
@@ -132,8 +133,12 @@ export class Workspace {
         if (this.seen.has(event.event_id)) continue
         // A change in authorization can invalidate the entire projection.
         // Never keep a previous cached view visible while re-authenticating.
-        if (['grant.changed','worker.changed'].includes(event.type) && event.payload.state === 'revoked' ||
-            event.type === 'knowledge.changed' && /revok|撤销/.test([event.payload.state, event.payload.reason].join(' '))) {
+        // Automatic cleanup invalidates the worker, not the owner's credentials.
+        // Only an identified terminal batch may use the full snapshot path in apply().
+        const revoked = event.payload.state === 'revoked' && (event.type === 'grant.changed' ||
+          (event.type === 'worker.changed' && !retiredWorker(event, this.current.data)))
+        if (revoked || event.type === 'knowledge.changed' &&
+            /revok|撤销/.test([event.payload.state, event.payload.reason].join(' '))) {
           void this.connect()
           return
         }

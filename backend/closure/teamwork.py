@@ -471,6 +471,9 @@ def retire(tx, app):
         worker = tx.get("workers", wid)
         if worker["meta"].get("commission") == app["data"]["proposal_id"] and worker["data"]["enabled"]:
             tx.touch(worker)["data"]["enabled"] = False
+            # The owner has already closed this application. Keep the worker's
+            # revocation explicit, and bind its origin to this exact terminal batch.
+            tx.event("worker.changed", worker, "TEAM_RETIRED", [ref(app), ref(team)])
     for sid in {r["seat_id"] for r in roles}:
         seat = tx.get("participations", sid)
         agent = tx.get("agents", seat["data"]["agent_id"])
