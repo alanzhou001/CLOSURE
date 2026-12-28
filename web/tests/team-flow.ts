@@ -258,7 +258,10 @@ export async function teamFlow(p:Page,baseURL:string|undefined,trial:Trial){
   }
   if(redo){
     await click('退回返工')
-    await f.getByLabel('退回的任务').selectOption({index:1})
+    const targets=f.getByLabel('退回的任务')
+    const report=targets.locator('option').filter({hasText:'依据交接写说明'})
+    await expect(report).toHaveCount(1)
+    await targets.selectOption({value:(await report.getAttribute('value'))!})
     await f.getByLabel('返工要求').fill('请在说明末尾写明“未补齐缺失项”，保留各组数值和原始引用。')
     await click('确认退回返工')
     await expect(delivery).toContainText('修订依据',{timeout:120_000})

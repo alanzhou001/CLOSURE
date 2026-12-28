@@ -55,7 +55,7 @@ def setup(user, trial):
         "account.configure", dict(max_calls=24, max_micro_usd=120000, enabled=True, expires=stamp(end))
     )["resource"]
     handles = {x["provider"]: x["credential_ref"] for x in user.get("models")["keys"]}
-    providers = [FLASH, FLASH if route == "fallback" else NANO]
+    providers = [NANO, NANO] if route == "fallback" else [FLASH, NANO]
     if route == "engineering":
         providers.reverse()
     people = []

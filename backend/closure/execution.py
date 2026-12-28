@@ -547,6 +547,10 @@ def finish(tx, run, p):
         can_retry = task["data"]["execution_rounds"] < min(
             task["meta"]["max_attempts"], run["meta"]["limits"]["max_attempts"]
         )
+        if can_retry and run["meta"].get("mode") == "managed":
+            from .handback import rejected_report
+
+            rejected_report(tx, task, run)
         tx.touch(task)["data"].update(state="ready" if can_retry else "failed", blocked_reason=None)
         task["meta"]["ready_since"] = stamp(tx.now) if can_retry else None
     else:

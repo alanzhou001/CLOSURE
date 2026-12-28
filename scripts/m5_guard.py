@@ -298,6 +298,7 @@ class Guard:
         corrections = [
             "",
             RETURN,
+            crew_tools.REPORT_RETRY,
             "返工 · 交付与独立计算或证据规则不符。逐项核实工具的最新回执和原值，纠正被拒绝的结论。",
         ]
         if text not in goals or feedback not in corrections:

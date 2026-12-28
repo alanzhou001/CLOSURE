@@ -226,6 +226,16 @@ def ui_attempts(c, app, turns, scenario):
                     and data["attempt"] < other["data"]["attempt"],
                     "Unexplained or unresolved retry",
                 )
+                if steps[-1] == "report":
+                    check(
+                        any(
+                            h.get("event") == run["id"]
+                            and h.get("task_id") == tid
+                            and h.get("why") == crew_tools.REPORT_RETRY
+                            for h in m["history"]
+                        ),
+                        "Missing format feedback",
+                    )
                 causes["invalid_response"] += 1
             elif reviews.get(run["id"]) == "fail":
                 check(
@@ -496,7 +506,7 @@ def verify_chain(path, scenario, entries, calls, offline):
             check(
                 read(path / "denied.json")["code"] == "SCOPE_DENIED"
                 and sorted(Counter(t["connection"] for t in calls).values()) == [1, 7]
-                and providers == ["deepseek"]
+                and providers == ["openai"]
                 and sum(t["meta"].get("step") == "reprobe" for t in turns.values()) == 2,
                 "Billing isolation",
             )

@@ -38,6 +38,30 @@ def checked(tx, task, review, verdict):
         m["history"].append(dict(event=event, why=reason, at=stamp(tx.now), task_id=task["id"]))
 
 
+def rejected_report(tx, task, run):
+    """Only a confirmed, malformed report gets this retry hint. Never replay its text."""
+    from .crew_tools import REPORT_RETRY
+
+    ids = run["meta"].get("turn_ids")
+    if not ids or run["data"]["error_code"] != "INVALID_INPUT":
+        return
+    turn = tx.get("turns", ids[-1])
+    if (
+        turn["meta"]["step"] != "report"
+        or turn["data"]["state"] != "completed"
+        or turn["data"]["run_id"] != run["id"]
+        or run["data"]["result_refs"]
+        or run["id"] in task["meta"]["feedback_events"]
+    ):
+        return
+    app = tx.get("applications", task["meta"]["work_id"])
+    tx.private(task)["meta"]["feedback_events"].append(run["id"])
+    task["meta"]["feedback"] = REPORT_RETRY
+    tx.touch(app)["meta"]["history"].append(
+        dict(event=run["id"], why=REPORT_RETRY, at=stamp(tx.now), task_id=task["id"])
+    )
+
+
 def _can_return(tx, app, tid):
     task = tx.get("tasks", tid)
     m = app["meta"]

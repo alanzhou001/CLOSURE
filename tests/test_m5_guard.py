@@ -106,6 +106,7 @@ def test_t33_t41_retry_requires_authority_receipts_and_failed_predecessor():
     access = dict(connection_id="x", connection_version=3, model=FLASH, provider="deepseek")
     assignment = dict(key="a", method="compare", calls=4, micro=4 * PER_CALL, **access)
     app = dict(id="p", meta=dict(work=dict(assignments=[assignment]), mapping={"a": "t"}))
+    app["meta"]["history"] = [dict(event="old", task_id="t", why=crew_tools.REPORT_RETRY)]
     task = dict(id="t", data=dict(supersedes_id=None), meta=dict(accepted_run_id="new"))
     runs = []
     turns = {}
@@ -142,6 +143,7 @@ def test_t33_t41_retry_requires_authority_receipts_and_failed_predecessor():
         (runs[0]["data"], "error_code", "TIMEOUT", "Unexplained or unresolved"),
         (runs[0]["data"], "result_refs", ["leak"], "Unexplained or unresolved"),
         (runs[0]["meta"], "ended_at", runs[1]["meta"]["ended_at"], "Overlapping"),
+        (app["meta"], "history", [], "Missing format feedback"),
         (assignment, "calls", 3, "Role budget"),
         (assignment, "micro", 4 * PER_CALL - 1, "Role budget"),
         (task["meta"], "accepted_run_id", "old", "unaccepted"),

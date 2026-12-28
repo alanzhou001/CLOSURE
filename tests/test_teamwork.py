@@ -885,7 +885,51 @@ def test_t31_t35_signal_inputs_are_just_selected_measurements(method):
         dict(valid_pairs=1, missing_pairs=0, delta="0"),
     ]
     assert packet["evidence"] == evidence and "signals" not in packet
+    assert packet["required_fields"] == ["receipt", "value", "signals", "finding"]
+    assert "receipt, value, signals, finding" in args[0]["content"]
     assert "up/full" not in args[1]["content"] and "down/gap" not in args[1]["content"]
     for other in ("study", "memo"):
         text = tools.finding_messages(other, "", {}, "0", "test", "")[1]["content"]
         assert "rows_for_signals" not in tools.unpack(text)
+
+
+@pytest.mark.parametrize("repeat", [False, True])
+def test_t31_t38_missing_receipt_rejected_before_review_and_no_untrusted_replay(
+    kernel, tmp_path, monkeypatch, repeat
+):
+    seen = []
+    marker = "UNTRUSTED_FORMAT_RETRY"
+
+    async def malformed(item):
+        assert marker not in json.dumps(item)
+        if item.get("method") != "compare":
+            return
+        seen.append(item)
+        if repeat or len(seen) == 1:
+            reply = json.dumps(dict(finding=marker, **offline_observations(item)))
+            return httpx.Response(200, content=data(frames(reply, model="deepseek-flash")))
+
+    k = kernel
+    actor, calls, _ = fixture(k, tmp_path, monkeypatch, intercept=malformed)
+    plan = propose(k, actor)
+    approve(k, actor, plan)
+    with loopback(k):
+        runner.tick(k, True)
+    delivery = read(k, actor, plan["intake_id"])["delivery"]
+    assert len(seen) == 2 and seen[0]["receipt"] != seen[1]["receipt"]
+    assert not seen[0]["feedback"] and seen[1]["feedback"] == tools.REPORT_RETRY
+    assert delivery["tasks"][0]["feedback"] == tools.REPORT_RETRY
+    assert delivery["tasks"][0]["rounds"] == 2 and not delivery["tasks"][0]["can_return"]
+    assert delivery["calls"] == (4 if repeat else 6)
+    assert len(calls) == delivery["calls"] + 2
+    assert len(k.rows("reviews")) == (0 if repeat else 2)
+    files = [artifact["data"] for artifact in k.rows("artifacts")]
+    assert [f["mime"] for f in files if not f["run_id"]] == ["text/csv"]
+    outputs = [f for f in files if f["run_id"]]
+    assert len(outputs) == (0 if repeat else 2)
+    first = k.rows("runs")[0]
+    assert all(f["run_id"] != first["id"] for f in outputs)
+    assert first["data"]["error_code"] == "INVALID_INPUT" and not first["data"]["result_refs"]
+    assert k.rows("applications")[0]["meta"]["history"][0]["event"] == first["id"]
+    assert delivery["state"] == ("blocked" if repeat else "submitted")
+    assert not k.rows("missions")[0]["data"]["complete"]
