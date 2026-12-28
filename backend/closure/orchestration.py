@@ -318,9 +318,12 @@ def quote(tx, draft):
     # attempts even if different connections have plenty of individual room.
     deadline = int((until - tx.now).total_seconds() * 1000)
 
-    def compute(nodes):
-        return optimizer.solve(
-            nodes,
+    # A one-person plan is the same problem with one worker slot.
+    # Every candidate must share the same time and cost scales, search
+    # allowance and tie breaks. Otherwise balanced can degenerate into speed.
+    try:
+        plan = optimizer.solve(
+            jobs,
             limits=limits,
             ceiling=costs,
             deadline=deadline,
@@ -329,7 +332,7 @@ def quote(tx, draft):
             transfer=250,
             max_nodes=2000,
             call_limit=max_calls,
-            max_workers=free,
+            max_workers=1 if o["mode"] == "solo" else free,
             different=tuple(
                 (t["key"], t["depends_on"][0])
                 for t in draft["tasks"]
@@ -337,30 +340,6 @@ def quote(tx, draft):
             ),
         )
 
-    try:
-        if o["mode"] == "solo":
-            results = []
-            for ident in routes:
-                pool = [
-                    optimizer.Job(j.key, j.parents, tuple(m for m in j.modes if m.worker == ident))
-                    for j in jobs
-                ]
-                try:
-                    results.append(compute(pool))
-                except optimizer.NoSchedule:
-                    pass
-            if not results:
-                raise optimizer.NoSchedule("solo")
-            plan = min(
-                results,
-                key=lambda p: (
-                    sum(s.mode.mismatch for s in p.slots),
-                    p.estimated_cost if o["objective"] == "economy" else p.makespan,
-                    p.estimated_cost,
-                ),
-            )
-        else:
-            plan = compute(jobs)
     except optimizer.NoSchedule as exc:
         if str(exc) == "search_limit":
             fail("SCOPE_DENIED", "搜索达到上限，无法证明是否可排。请收窄候选范围。")
@@ -426,7 +405,7 @@ def quote(tx, draft):
         micro=plan.cost,
         calls=sum(s.mode.calls for s in plan.slots),
         makespan_ms=plan.makespan,
-        optimal=plan.optimal and o["mode"] != "solo",
+        optimal=plan.optimal,
         explored=plan.explored,
         objective=o["objective"],
         mode=o["mode"],

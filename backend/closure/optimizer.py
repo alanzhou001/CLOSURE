@@ -210,6 +210,16 @@ def solve(
         raise NoSchedule("separation")
     conflicts = {k: {b if k == a else a for a, b in different if k in (a, b)} for k in keys}
     ranks = _ranks(jobs, transfer)
+    # With a single serial worker, no release dates and one deadline, every
+    # topological order has the same duration for a fixed set of modes.
+    # Search assignments and routes once instead of exhausting the state
+    # budget on permutations. Keep all candidates for shared score scales.
+    solo = None
+    if max_workers == 1:
+        solo = set.intersection(*({m.worker for m in j.modes} for j in jobs))
+        if different or not solo:
+            raise NoSchedule("infeasible")
+    serial = solo is not None and all(capacity.get("agent/" + worker, 1) == 1 for worker in solo)
     tails, span_bound = _critical_tails(jobs, ranks, transfer, capacity)
     average_span = sum(median_low([m.ms for m in j.modes]) for j in jobs)
     average_cost = max(1, sum(median_low([m.estimated_cost for m in j.modes]) for j in jobs))
@@ -272,9 +282,11 @@ def solve(
             ready.sort(key=lambda j: (-ranks[j.key], position[j.key]))
         roster = {s.mode.worker for s in placed.values()}
         frontier = []
-        for j in ready if policy == "search" else ready[:1]:
+        for j in ready if policy == "search" and not serial else ready[:1]:
             choices = []
             for m in j.modes:
+                if solo is not None and m.worker not in solo:
+                    continue
                 if max_workers is not None and len(roster) >= max_workers and m.worker not in roster:
                     continue
                 if any(placed[k].mode.worker == m.worker for k in conflicts[j.key] if k in placed):

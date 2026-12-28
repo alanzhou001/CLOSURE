@@ -139,6 +139,49 @@ def varied(seed):
     )
 
 
+def single_roster(seed):
+    """One owner-approved agent. Include primary/backup modes and multiple ready jobs."""
+    r = Random(58042 + seed)
+    roster = "abcd"[: r.randint(2, 4)]
+    n = r.randint(2, 8)
+    jobs = []
+    for i in range(n):
+        modes = []
+        for worker in roster:
+            if worker != "a" and r.random() < 0.15:
+                continue
+            for backup in range(1 + int(r.random() < 0.23)):
+                price = r.randint(20, 70)
+                account = worker + str(backup)
+                modes.append(
+                    Mode(
+                        worker,
+                        account,
+                        r.randint(6, 30),
+                        price,
+                        2 + backup,
+                        ("lane", "connection/" + account),
+                        r.randint(0, 1) + backup * 10,
+                        r.randint(1, price),
+                    )
+                )
+        parents = tuple(str(j) for j in range(i) if r.random() < 0.25)
+        jobs.append(Job(str(i), parents, tuple(modes)))
+    return jobs, dict(
+        max_workers=1,
+        ceiling=r.randint(n * 40, n * 65),
+        call_limit=r.randint(n * 2, n * 3),
+        limits={
+            w + k: (r.randint(n * 2, n * 3), r.randint(n * 45, n * 70)) for w in roster for k in "01"
+        },
+        capacity={"lane": 2},
+        objective=("balanced", "speed", "economy")[seed % 3],
+        deadline=r.choice([None, n * 14, n * 30]),
+        transfer=5,
+        max_nodes=2000,
+    )
+
+
 def certify(jobs, cfg, plan):
     assert len(plan.slots) == len(jobs)
     by = {s.key: s for s in plan.slots}
@@ -204,8 +247,9 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--extra", type=int, default=240)
+    parser.add_argument("--solo", type=int, default=0, help="Additional one-person scheduling trials")
     args = parser.parse_args()
-    if not __debug__ or args.extra < 0:
+    if not __debug__ or min(args.extra, args.solo) < 0:
         parser.error("Enable assertions and specify a nonnegative sample size.")
     print(
         json.dumps(
@@ -213,6 +257,7 @@ if __name__ == "__main__":
                 ortools=ortools.__version__,
                 standard=check(instance, 48),
                 varied=check(varied, args.extra),
+                **({"solo": check(single_roster, args.solo)} if args.solo else {}),
             ),
             indent=2,
         )

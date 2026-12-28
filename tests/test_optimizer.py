@@ -188,3 +188,57 @@ def test_t36_t43_staffing_ceiling_can_change_the_best_schedule():
     assert limited.makespan == 8 and len({s.mode.worker for s in limited.slots}) == 1
     with pytest.raises(NoSchedule, match="infeasible"):
         solve(items, **rules, max_workers=1, different=(("a", "b"),))
+
+
+def test_t34_t43_solo_uses_search_for_assignments_not_equivalent_orders():
+    from scripts.verify_schedule import single_roster, certify
+
+    # Multiple ready orders used to consume all 2,000 states before reaching
+    # the better skill match. These values were verified by independent CP-SAT.
+    jobs, rules = single_roster(124)
+    result = solve(jobs, **rules)
+    certify(jobs, rules, result)
+    assert result.optimal and result.explored < rules["max_nodes"]
+    assert (sum(s.mode.mismatch for s in result.slots), result.makespan, result.estimated_cost) == (
+        1,
+        112,
+        151,
+    )
+    assert len({s.mode.worker for s in result.slots}) == 1
+    # A single person cannot perform both sides of an independent review.
+    with pytest.raises(NoSchedule, match="infeasible"):
+        solve(jobs, **rules, different=((jobs[0].key, jobs[-1].key),))
+
+
+def test_t34_t43_solo_branching_is_not_pruned_for_nonserial_resources():
+    jobs = [Job(str(i), (), (Mode("a", "one", ms, 1),)) for i, ms in enumerate([3, 3, 2, 2, 2])]
+    rules = dict(limits={"one": (10, 5)}, max_workers=1, ceiling=5, objective="speed")
+    serial = solve(jobs, **rules)
+    parallel = solve(jobs, **rules, capacity={"agent/a": 2})
+    assert serial.optimal and parallel.optimal
+    assert serial.makespan == 12 and parallel.makespan == 6
+    with pytest.raises(NoSchedule, match="infeasible"):
+        solve([jobs[0], Job("z", (), (Mode("b", "one", 1, 1),))], **rules)
+
+
+def test_t34_t43_solo_primary_and_backup_caps_are_separate():
+    jobs = [
+        Job(
+            str(i),
+            (),
+            (
+                Mode("a", "one", 10, 4),
+                Mode("a", "two", 8, 3, mismatch=10),
+                Mode("b", "three", 2, 9),
+            ),
+        )
+        for i in range(4)
+    ]
+    cfg = dict(limits={"one": (6, 12), "two": (2, 3), "three": (6, 27)}, ceiling=27, max_workers=1)
+    result = solve(jobs, **cfg)
+    assert result.optimal
+    assert {s.mode.worker for s in result.slots} == {"a"}
+    assert [s.mode.route for s in result.slots].count("two") == 1
+    assert result.cost == 15 and result.makespan == 38
+    with pytest.raises(NoSchedule, match="infeasible"):
+        solve(jobs, **cfg, call_limit=7)

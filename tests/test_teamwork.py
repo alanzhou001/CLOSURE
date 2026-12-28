@@ -933,3 +933,41 @@ def test_t31_t38_missing_receipt_rejected_before_review_and_no_untrusted_replay(
     assert k.rows("applications")[0]["meta"]["history"][0]["event"] == first["id"]
     assert delivery["state"] == ("blocked" if repeat else "submitted")
     assert not k.rows("missions")[0]["data"]["complete"]
+
+
+@pytest.mark.parametrize(
+    ("goal", "slower", "choice"),
+    [
+        ("balanced", 1200, 1),  # 20% slower, 75% less expensive
+        ("speed", 1200, 0),
+        ("economy", 1200, 1),
+        ("balanced", 6000, 0),  # 6x slower is not worth the saving
+        ("economy", 6000, 1),
+    ],
+)
+def test_t34_t41_t43_solo_preferences_share_the_full_roster(
+    kernel, tmp_path, monkeypatch, goal, slower, choice
+):
+    """Keep real constraints and quotes. Supply controlled duration and price forecasts."""
+    from dataclasses import replace
+    from closure import optimizer
+
+    k = kernel
+    owner, calls, people = fixture(k, tmp_path, monkeypatch)
+    mode = optimizer.Mode
+
+    def known_forecasts(*args, **kwargs):
+        original = mode(*args, **kwargs)
+        idx = people.index(original.worker)
+        return replace(original, ms=(1000, slower)[idx], expected=(400, 100)[idx])
+
+    monkeypatch.setattr(optimizer, "Mode", known_forecasts)
+    draft = work(k, mode="solo", objective=goal, pool=people)
+    proposed = propose(k, owner, draft)
+    plan = proposed["review"]["work"]
+    assert {a["identity_id"] for a in plan["assignments"]} == {people[choice]}
+    assert plan["makespan_ms"] == 2 * (1000, slower)[choice]
+    assert sum(a["estimated_micro"] for a in plan["assignments"]) == 2 * (400, 100)[choice]
+    assert plan["calls"] == 8 and plan["micro"] == 40000
+    assert len(calls) == 2 and not k.rows("runs") and not k.rows("teams")
+    assert plan["optimal"] and 0 < plan["explored"] <= 2000
