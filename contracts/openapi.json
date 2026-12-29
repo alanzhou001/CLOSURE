@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "CLOSURE local API",
-    "version": "1.5.0"
+    "version": "1.6.0"
   },
   "servers": [
     {
@@ -18,7 +18,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -184,7 +184,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -334,7 +334,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -514,7 +514,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -679,7 +679,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -729,7 +729,15 @@
                 "model_accounts",
                 "intakes",
                 "proposals",
-                "applications"
+                "applications",
+                "mandates",
+                "facets",
+                "disclosures",
+                "retrievals",
+                "recipes",
+                "licenses",
+                "invocations",
+                "signals"
               ]
             },
             "in": "path",
@@ -971,7 +979,15 @@
           "model_accounts": "M4",
           "intakes": "M4",
           "proposals": "M4",
-          "applications": "M4"
+          "applications": "M4",
+          "mandates": "M4",
+          "facets": "M4",
+          "disclosures": "M4",
+          "retrievals": "M4",
+          "recipes": "M4",
+          "licenses": "M4",
+          "invocations": "M4",
+          "signals": "M4"
         }
       }
     },
@@ -990,7 +1006,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -1040,7 +1056,15 @@
                 "model_accounts",
                 "intakes",
                 "proposals",
-                "applications"
+                "applications",
+                "mandates",
+                "facets",
+                "disclosures",
+                "retrievals",
+                "recipes",
+                "licenses",
+                "invocations",
+                "signals"
               ]
             },
             "in": "path",
@@ -1219,7 +1243,15 @@
           "model_accounts": "M4",
           "intakes": "M4",
           "proposals": "M4",
-          "applications": "M4"
+          "applications": "M4",
+          "mandates": "M4",
+          "facets": "M4",
+          "disclosures": "M4",
+          "retrievals": "M4",
+          "recipes": "M4",
+          "licenses": "M4",
+          "invocations": "M4",
+          "signals": "M4"
         }
       }
     },
@@ -1238,7 +1270,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -1434,7 +1466,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -1603,7 +1635,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -1776,7 +1808,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -1924,7 +1956,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -2076,7 +2108,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -2237,7 +2269,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -2389,7 +2421,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -2541,7 +2573,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -2682,7 +2714,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -2833,7 +2865,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -3009,7 +3041,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -3185,7 +3217,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -3346,7 +3378,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -3507,7 +3539,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -3673,7 +3705,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -3837,7 +3869,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -4024,7 +4056,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -4188,7 +4220,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -4350,7 +4382,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -4492,7 +4524,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -4654,7 +4686,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -4797,7 +4829,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -4969,7 +5001,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -5131,7 +5163,7 @@
           {
             "name": "X-Closure-Contract",
             "schema": {
-              "const": "1.5.0"
+              "const": "1.6.0"
             },
             "in": "header",
             "required": true
@@ -5164,6 +5196,148 @@
               "application/json": {
                 "schema": {
                   "$ref": "./domain.schema.json#/$defs/PlanningQuote"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "INVALID_CREDENTIAL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "SCOPE_DENIED ORIGIN_DENIED REVIEW_CONFLICT",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "STALE_VERSION IDEMPOTENCY_CONFLICT LEASE_LOST SNAPSHOT_STALE EFFECT_UNKNOWN APPROVAL_STALE PAUSED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "INVALID_TRANSITION GRAPH_CYCLE INVALID_INPUT NO_PROGRESS BUDGET_EXCEEDED SPAWN_LIMIT EVIDENCE_MISMATCH",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "CAPACITY_BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          },
+          "501": {
+            "description": "FEATURE_DISABLED",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "DEPENDENCY_UNAVAILABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Error"
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "schema": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "description": "seconds"
+              }
+            }
+          }
+        },
+        "x-phase": "M4",
+        "description": "同源，Cache-Control: no-store。"
+      }
+    },
+    "/portfolio": {
+      "get": {
+        "operationId": "getPortfolio",
+        "security": [
+          {
+            "m4OwnerSession": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "X-Closure-Contract",
+            "schema": {
+              "const": "1.6.0"
+            },
+            "in": "header",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "./domain.schema.json#/$defs/Portfolio"
                 }
               }
             }

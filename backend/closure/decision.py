@@ -212,7 +212,7 @@ def validate_binding(tx, run):
         _permission(tx, agent, task, "tool.invoke", tool["tool_id"])
 
 
-def _evaluation(tx, task, agent, model_id, point, metrics, load):
+def _evaluation(tx, task, agent, model_id, point, metrics, load, *, inspect_only=False):
     from . import effects, execution, knowledge
 
     data = task["data"]
@@ -328,7 +328,7 @@ def _evaluation(tx, task, agent, model_id, point, metrics, load):
             mode="simulated" if mode == "managed" else mode,
         )
         if snap is None:
-            snap = knowledge.snapshot(tx, task, agent, spec_row)
+            snap = knowledge.snapshot(tx, task, agent, spec_row, inspect_only=inspect_only)
         selected["snapshot_id"] = snap["id"]
         details = {
             "snap": snap,
@@ -545,6 +545,9 @@ def schedule(tx: Tx, project_id=None):
     observed = not tx.settings.legacy_dispatch
     for task in tx.all("tasks"):
         data = task["data"]
+        mandate = tx.find("mandates", data["project_id"]) if tx.settings.m4 else None
+        if mandate and mandate["data"]["hold"]:
+            continue
         reconsider = (
             data["state"] == "blocked"
             and task["meta"].get("last_rejection")
@@ -593,8 +596,13 @@ def schedule(tx: Tx, project_id=None):
     # "unknown" as zero. Compare all contenders under the same policy.
     if not observed:
         ranked = [((r if r[0] == 0 else (1, 0, 0, 0, 0, *r[-3:])), t, m, d) for r, t, m, d in ranked]
+    ranked.sort(key=lambda v: v[0])
+    diagnostic = None
+    if tx.settings.m4 and ranked and len(active)<tx.settings.global_slots:
+        from .dispatch import prioritize
+        ranked, diagnostic = prioritize(tx, ranked, active, counts, observed)
     batch = uid()
-    for _, task, metrics, deadline in sorted(ranked, key=lambda v: v[0]):
+    for _, task, metrics, deadline in ranked:
         if len(active) >= tx.settings.global_slots:
             break
         project = task["data"]["project_id"]
@@ -645,6 +653,7 @@ def schedule(tx: Tx, project_id=None):
                 "eligible_wait_seconds": metrics["eligible_wait_seconds"],
                 "long_wait": metrics["eligible_wait_seconds"] >= 300,
                 "dispatch_policy": "observed" if observed else "rules",
+                **({"portfolio": diagnostic} if diagnostic else {}),
             },
         )
         if chosen is None:

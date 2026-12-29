@@ -35,6 +35,8 @@ class Settings:
     global_slots: int = 4
     project_slots: int = 2
     legacy_dispatch: bool = False
+    portfolio_ms: int = 12
+    portfolio_lookahead: int = 8
     work_context_bytes: int = 4 * 8192
     tool_slots: dict = field(
         default_factory=lambda: {
@@ -79,7 +81,15 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if name == "delivery.decide":
+    if group == "mandate" or name in ("participation.role","participation.reader"):
+        from . import mandates as module
+    elif group == "signal":
+        from . import followup as module
+    elif group in ("facet", "disclosure", "retrieval"):
+        from . import facets as module
+    elif group == "recipe":
+        from . import recipes as module
+    elif name == "delivery.decide":
         from . import handback as module
     elif group in ("intake", "proposal"):
         from . import intakes as module
@@ -185,11 +195,13 @@ def authorize(tx, name, p):
                 "intake.cancel",
                 "proposal.expire",
                 "participation.revoke",
+                "disclosure.revoke",
                 "worker.revoke",
                 "approval.revoke",
                 "run.reconcile",
                 "budget.reconcile",
             }
+            or (name == "recipe.license" and p["permission"] == "revoked")
             or name == "grant.configure"
             and p["action"] == "revoke",
             "PAUSED",

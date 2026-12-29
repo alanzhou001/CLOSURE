@@ -3,8 +3,6 @@ declare module 'virtual:closure-guards' {
   type Guard<K extends keyof import('./contract.generated').Domain> = ValidateFunction<import('./contract.generated').Domain[K]>
   export const ModelDirectory: Guard<'ModelDirectory'>
   export const KeyHandle: Guard<'KeyHandle'>
-  export const IntakeDetail: Guard<'IntakeDetail'>
-  export const PlanningQuote: Guard<'PlanningQuote'>
   export const Resource: Guard<'Resource'>
   export const SnapshotView: Guard<'SnapshotView'>
   export const Event: Guard<'Event'>
@@ -16,6 +14,13 @@ declare module 'virtual:closure-guards' {
   export const CommandResult: Guard<'CommandResult'>
   export const Error: Guard<'Error'>
   export const ArtifactRef: Guard<'ArtifactRef'>
+}
+
+declare module 'virtual:closure-intake' {
+  import type { ValidateFunction } from 'ajv'
+  type Guard<K extends keyof import('./contract.generated').Domain> = ValidateFunction<import('./contract.generated').Domain[K]>
+  export const IntakeDetail: Guard<'IntakeDetail'>
+  export const PlanningQuote: Guard<'PlanningQuote'>
 }
 
 declare module 'virtual:closure-actions' {

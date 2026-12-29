@@ -1,6 +1,6 @@
 # 04　HTTP、领域命令与内部接口
 
-**接口版本 1.5.0。** 统一基址 `/api/v1`，全部客户端显式发送 `X-Closure-Contract: 1.5.0`，不接受旧客户端猜测新字段。使用 [OpenAPI 3.1](../contracts/openapi.json) 及相邻的 [领域 Schema](../contracts/domain.schema.json)。后者含外部和内部类型，按定义名引用，文档根不直接作为请求校验器。命令守卫见 [commands.json](../contracts/commands.json)，状态边见 [states.json](../contracts/states.json)。
+**接口版本 1.6.0。** 统一基址 `/api/v1`，全部客户端显式发送 `X-Closure-Contract: 1.6.0`，不接受旧客户端猜测新字段。使用 [OpenAPI 3.1](../contracts/openapi.json) 及相邻的 [领域 Schema](../contracts/domain.schema.json)。后者含外部和内部类型，按定义名引用，文档根不直接作为请求校验器。命令守卫见 [commands.json](../contracts/commands.json)，状态边见 [states.json](../contracts/states.json)。
 
 ## 1　认证和命令归属
 
@@ -74,6 +74,20 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | proposal.expire | ProposalExpire | O | M4 | 方案过期 | 方案、委托与摘要 | T30 |
 | proposal.approve_apply | ProposalApprove | O | M4 | 建项或追加回执 | 方案、委托、项目与图基线 | T30 |
 | delivery.decide | DeliveryDecision | O | M4 | 交付验收、返工或停止 | 交付版本与证据摘要 | T32 |
+| mandate.configure | MandateConfigure | O | M4 | 项目负责人、权重与协调范围 | 新建 null，更新责任版本 | T42 |
+| participation.role | ParticipationRole | O | M4 | 项目内分工 | 参与关系版本 | T42 |
+| participation.reader | ParticipationReader | O | M4 | 显式建立项目只读身份 | 项目版本 | T44 |
+| facet.index | FacetIndex | O | M4 | 已接受来源的分类与适用范围 | 知识版本号 | T44 |
+| disclosure.grant | DisclosureGrant | O | M4 | 定向用途与期限 | 来源分类版本 | T44 |
+| disclosure.revoke | DisclosureRevoke | O | M4 | 收回定向共享 | 定向授权版本 | T44 |
+| retrieval.freeze | RetrievalFreeze | O | M4 | 按项目和身份固定可见片段 | null，读取当前授权 | T44 |
+| recipe.propose | RecipePropose | O | M4 | 签收任务提议技能版本 | 任务版本 | T45 |
+| recipe.check | RecipeCheck | O | M4 | 隔离检查并启用 | 待检版本 | T45 |
+| recipe.rollback | RecipeRollback | O | M4 | 回退已检查版本 | 活动版本 | T45 |
+| recipe.license | RecipeLicense | O | M4 | 项目内技能可见与调用范围 | 新建 null，更新授权版本 | T45 |
+| recipe.invoke | RecipeInvoke | O | M4 | 本项目材料调用固定技能 | 授权版本 | T45 |
+| signal.consult | SignalConsult | O | M4 | 协调者按授权摘要比较时序 | 冲突版本与连接版本 | T46 |
+| signal.decide | SignalDecide | O | M4 | 维持现状或批准顺序 | 冲突版本与资源水位 | T46 |
 
 - 创建主资源版本为 null，仍锁父级并重验。新建配置通过空 ID 区分，更新版本必填。仅紧急停止允许空版本，恢复必须带当前控制版本。额外验收条件由后端强制，Schema 扩展只描述规则。
 - `knowledge.propose` 首次为空版本、空 item_id、基线 0。更新检查条目 version 与 accepted_revision。审查的 version_id 指提议版本，外层版本指条目。批准、预算、派生和任务命令不能越过当前策略上限。
@@ -118,8 +132,9 @@ W、R、E 用不同受众的 Bearer 凭证，不能混用。E 由可信验证调
 | POST | /models/native | addNativeCredential | O | KeyPrompt | KeyHandle |
 | GET | /intakes/{intake_id} | getIntake | O | — | IntakeDetail |
 | GET | /intakes/{intake_id}/quote/{connection_id} | getPlanningQuote | O | — | PlanningQuote |
+| GET | /portfolio | getPortfolio | O | — | Portfolio |
 
-M4 新增的只读视图仅接受所有者会话，其余表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.5.0 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
+M4 新增的只读视图仅接受所有者会话，其余表内路径从 M1 开放，分支和资源服从阶段。请求头的 1.6.0 为字符串，幂等键采用客户端生成的小写 UUID。所有持久业务 POST 及领取、心跳、上传都要求 Idempotency-Key。preview 只读，pair、bootstrap 消费一次性材料，exchange 轮换凭证，四者不用通用命令响应缓存。配对或引导成功后响应丢失时需新的受控引导，不能重放秘密。还原备份时所有既有身份材料作废。
 
 **重传与冲突。** 同一主体、同键、同一规范化请求仅执行一次，授权仍有效时返回原回执。摘要包括操作与路由、作用域、稳定执行身份、命令类型、版本和载荷，不包括原凭证。异体 409。已失效的业务票不得凭同键获取旧敏感响应。Worker 使用有效登记凭证和原 UUID 查询 receipts，只返回脱敏提交状态。声明成功的业务变化须有原子回执，缺失记录不代表外部未执行。
 
@@ -150,7 +165,7 @@ owner 在有效人审指派下用 GET /reviews/{review_id}/evidence/{id} 加必�
 
 ## 5　读模型与断线恢复
 
-`Resource` 是按 kind 鉴别的联合类型。当前的 41 个资源种类为 spaces、missions、projects、teams、agents、agent_specs、templates、graphs、tasks、runs、decisions、reviews、messages、knowledge、knowledge_versions、snapshots、artifacts、budgets、approvals、effects、reconciliations、reservations、capabilities、grants、workers、system、health、outbox、schedules、occurrences、delegations、blackboard、identities、participations、model_accounts、connections、conversations、turns、intakes、proposals、applications。API 路径使用复数资源名，事件及引用使用 Ref.kind 中的实体名。owner 资源按授权范围读取，列表按 created_at 与稳定 ID 排序，cursor 绑定查询条件和授权代次。limit 默认 50，最大 200。受控文件与检索内容不能通过通用事件披露。
+`Resource` 是按 kind 鉴别的联合类型。当前的 49 个资源种类为 spaces、missions、projects、teams、agents、agent_specs、templates、graphs、tasks、runs、decisions、reviews、messages、knowledge、knowledge_versions、snapshots、artifacts、budgets、approvals、effects、reconciliations、reservations、capabilities、grants、workers、system、health、outbox、schedules、occurrences、delegations、blackboard、identities、participations、model_accounts、connections、conversations、turns、intakes、proposals、applications、mandates、facets、disclosures、retrievals、recipes、licenses、invocations、signals。API 路径使用复数资源名，事件及引用使用 Ref.kind 中的实体名。owner 资源按授权范围读取，列表按 created_at 与稳定 ID 排序，cursor 绑定查询条件和授权代次。limit 默认 50，最大 200。受控文件与检索内容不能通过通用事件披露。
 
 `GET /snapshot` 首次在同一一致读中确定投影、scope、view_id、as_of_cursor。临时固定各页内容及顺序，后续用原 view_id 和 next_cursor 作为 cursor，逐页重验身份。最后一页 next_cursor 为空，coverage 说明完整性。撤权即清空旧缓存，视图过期返回 410 重建，不能用新事务中不同时间的分页拼成同一快照。Run 的 snapshot_id 不参与 UI 翻页。
 

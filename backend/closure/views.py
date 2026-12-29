@@ -47,6 +47,15 @@ def diagnostics(tx):
 
 
 M4_KINDS = {
+    "mandates",
+    "facets",
+    "disclosures",
+    "retrievals",
+    "recipes",
+    "licenses",
+    "invocations",
+    "signals",
+
     "intakes",
     "proposals",
     "applications",
@@ -197,7 +206,13 @@ def page(tx, q, run=None):
     cursor = f"{id}.{end}" if end < len(items) else None
     if snapshot:
         pid = q.get("project_id")
+        extra = {}
+        if tx.settings.m4 and not pid and not offset and tx.session_id and tx.actor.get("_hash"):
+            from .overview import portfolio
+
+            extra["portfolio"]=portfolio(tx)
         return dict(
+            **extra,
             view_id=id,
             as_of_cursor=seq,
             scope=dict(kind="project" if pid else "global", id=pid or GLOBAL),

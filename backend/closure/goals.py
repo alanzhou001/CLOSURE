@@ -314,6 +314,9 @@ def refresh(tx: Tx, project_id: str):
             if data["stale"] or data["state"] in ("failed", "cancelled"):
                 continue
             stale = any(p["data"]["stale"] for p in predecessors(tx, task))
+            if rid:=meta.get("retrieval_id"):
+                from .facets import current as reading_current
+                stale=stale or not reading_current(tx,tx.get("retrievals",rid))
             if data["state"] == "succeeded":
                 stale = stale or not current_proof(tx, task)
             if not stale:

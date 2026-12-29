@@ -29,9 +29,7 @@ CAP, PER_CALL, LIMIT = 100, 5000, 800000
 # Only the immutable probe is smaller by construction. No trial or caller can
 # declare an arbitrary request to be a probe or supply its own rate or size.
 PROBE_BYTES = 256
-FIXED_PROBES = {
-    name: digest(model_access.managed_request(chat_gateway.PROBE, name)) for name in SOURCES
-}
+FIXED_PROBES = {name: digest(model_access.managed_request(chat_gateway.PROBE, name)) for name in SOURCES}
 REVISE = "缩短执行授权时间，保留原来两项任务和标准。说明须注明缺失配对无法计算。"
 RETURN = "请在说明末尾写明“未补齐缺失项”，保留各组数值和原始引用。"
 ROLES = {"青桐": "数据计算及科研复现", "观澜": "撰写报告与评审"}
@@ -77,7 +75,9 @@ def card():
         )
 
 
-def journal(root, entry=None):
+def journal(root, entry=None, *, cap=CAP, limit=LIMIT, reserve=False):
+    # A later experiment may restrict both limits further, never relax them.
+    require(0 < cap <= CAP and 0 < limit <= LIMIT, "SCOPE_DENIED")
     card()
     path = Path(root) / "attempts.jsonl"
     require(not path.parent.is_symlink(), "SCOPE_DENIED")
@@ -108,8 +108,9 @@ def journal(root, entry=None):
         )
         require(len({r["work"] for r in rows}) == len(rows), "IDEMPOTENCY_CONFLICT")
         require(
-            max(Counter(r["provider"] for r in rows).values(), default=0) <= CAP
-            and upper_total(rows) <= LIMIT,
+            max(Counter(r["provider"] for r in rows).values(), default=0) <= cap
+            and upper_total(rows) <= limit
+            and (not reserve or len(rows) * PER_CALL <= limit),
             "BUDGET_EXCEEDED",
         )
         if entry is not None:

@@ -1,4 +1,4 @@
-"""Run clean M0/M1 and offline M2/M3/M4/M5 gates with the browser, two databases and per-case evidence."""
+"""Run clean M0/M1 and offline M2/M3/M4/M5/M6 gates with the browser, two databases and per-case evidence."""
 
 import hashlib
 import json
@@ -13,7 +13,7 @@ from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 os.chdir(ROOT)
-CASES = [f"T{i:02d}" for i in (*range(1, 23), *range(24, 42), 43)]
+CASES = [f"T{i:02d}" for i in (*range(1, 23), *range(24, 49))]
 WIDTHS = (1440, 1280, 820, 390, 720)
 
 
@@ -41,6 +41,8 @@ def run():
     env = dict(
         os.environ, CLOSURE_BROWSER="1", CLOSURE_EVIDENCE=str(work), CLOSURE_CHROME_CHANNEL="chrome"
     )
+    if "PLAYWRIGHT_BROWSERS_PATH" not in env and (ROOT / ".local/playwright").is_dir():
+        env["PLAYWRIGHT_BROWSERS_PATH"] = str(ROOT / ".local/playwright")
     for k in (
         "CLOSURE_URL",
         "CLOSURE_PAIRING_TOKEN",
@@ -68,6 +70,17 @@ def run():
         "scripts/m4_conversation_live.py",
         *sorted(Path("scripts").glob("m5*.py")),
         "scripts/verify_m5.py",
+        *sorted(Path("scripts").glob("m6*.py")),
+        "scripts/verify_m6.py",
+        "scripts/portfolio_benchmark.py",
+        *sorted(Path("web/live").glob("portfolio*.ts")),
+        *sorted(Path("backend/closure").rglob("*.py")),
+        *sorted(Path("web/src").rglob("*.tsx")),
+        *sorted(Path("web/src").rglob("*.ts")),
+        *sorted(Path("web/src").rglob("*.css")),
+        *sorted(Path("tests").glob("*.py")),
+        "web/tests/portfolio_fixture.py",
+        "examples/schema-cases.json",
         "scripts/verify_schedule.py",
         "scripts/schedule_benchmark.py",
         *sorted(Path("web/live").glob("team*.ts")),
@@ -91,11 +104,12 @@ def run():
         "migrations/versions/0007_commissions.py",
         "migrations/versions/0008_conversation_projects.py",
         "migrations/versions/0009_work.py",
+        "migrations/versions/0010_portfolio.py",
         *sorted(Path("contracts").glob("*.json")),
         *Path("examples/m1-reproduction").glob("*.*"),
     ]
     data = dict(
-        coverage="T01-T22 and T24-T41 offline plus T43 capacity diagnostics. T21 manual window, T23 and paid provider runs excluded.",
+        coverage="T01-T22 and T24-T48 offline. T21 manual window, T23, paid provider runs and T46 24h excluded.",
         revision=rev,
         run=tag,
         started=stamp(),
@@ -160,6 +174,10 @@ def run():
                 "scripts/m5_cases.py",
                 "scripts/m5_series.py",
                 "scripts/verify_m5.py",
+                *[str(p) for p in sorted(Path("scripts").glob("m6*.py"))],
+                "scripts/verify_m6.py",
+                "scripts/portfolio_benchmark.py",
+                "web/tests/portfolio_fixture.py",
                 "scripts/schedule_benchmark.py",
                 "scripts/verify_schedule.py",
                 "web/tests/m4_fixture.py",
@@ -214,6 +232,7 @@ def run():
         raise RuntimeError("Incomplete F09")
     check_m4(work)
     check_m5(work)
+    check_m6(work)
     data["browser"] = [
         "F09",
         "F10 offline",
@@ -230,8 +249,76 @@ def run():
         "T30 conversation local",
         "T33 four fresh routes + revocation",
         "T39 study reporting and signoff",
+        "T44-T45 purpose-limited reuse and skill licenses",
+        "T47 workspace, offline, loss of authority and five viewport recordings",
+        "T48 two projects from conflict to owner signoff (synthetic)",
     ]
     check_browser(work, data, root, tag, rev, save)
+
+
+def check_m6(work):
+    for number in range(42, 49):
+        gate = f"T{number}"
+        evidence = json.loads((work.parent.parent / gate / work.name / "assertions.json").read_text())
+        if not evidence or any(
+            v["status"] != "passed"
+            or v.get("gate") != gate
+            or not v["checks"]
+            or v["item"] != f"M6-{number - 41:02d}"
+            for v in evidence
+        ):
+            raise RuntimeError(f"Missing {gate} verification")
+    reuse = json.loads((work / "t44-45-ui.json").read_text())
+    if reuse != dict(status="passed", versionRevoked=True, readOnly=True, invocations=1):
+        raise RuntimeError("Incomplete T44/T45 UI flow")
+    ui = json.loads((work / "t47-ui.json").read_text())
+    if (
+        ui["status"] != "passed"
+        or ui["zoom"] != 2
+        or ui["filtered"] != [1, 0, 1, 2]
+        or not all(ui[k] is True for k in ("offline", "recovered", "missingUsageInjection", "revocation"))
+        or {x["width"] for x in ui["viewportEvidence"] if x["keyboard"]} != set(WIDTHS)
+    ):
+        raise RuntimeError("Incomplete T47 recovery or keyboard coverage")
+    flow = json.loads((work / "t48-ui.json").read_text())
+    stamps = [
+        flow["stamps"][key]
+        for key in (
+            "authorize-0",
+            "authorize-1",
+            "conflict",
+            "responsibility",
+            "advice",
+            "kept",
+            "ordered",
+            "running",
+            "delivered",
+            "signed-0",
+            "signed-1",
+            "final",
+        )
+    ]
+    if (
+        flow["status"] != "passed"
+        or flow["live"] is not False
+        or stamps != sorted(stamps)
+        or not flow["queue"]
+    ):
+        raise RuntimeError("Incomplete T48 dual project flow")
+    for file in (
+        "reuse-retrieval.png",
+        "reuse-rights.png",
+        "reuse-output.png",
+        "t48-last.png",
+        "t48-continuous.webm",
+        "t47-zoom.png",
+        *[f"t47-{w}.webm" for w in WIDTHS],
+        *[f"t47-{part}-{w}.png" for part in ("home", "detail", "runs") for w in WIDTHS],
+    ):
+        with (work / file).open("rb") as stream:
+            expected = bytes.fromhex("1a45dfa3" if file.endswith(".webm") else "89504e47")
+            if stream.read(4) != expected or (work / file).stat().st_size < 1000:
+                raise RuntimeError(f"Empty or invalid recording {file}")
 
 
 def check_m5(work):
@@ -324,8 +411,10 @@ def check_m5(work):
         and study["transport"] == "mock"
         and study["project"] not in ids | {human["project"], retried["project"]}
         and (study["rows"], study["matched"], study["derived"]) == (4, 3, 2)
-        and study["excluded_unverified"] and study["approved"] and study["accepted"]
-        and all((work / f"m4-team-study-{w}.png").stat().st_size > 1000 for w in (390,1440))
+        and study["excluded_unverified"]
+        and study["approved"]
+        and study["accepted"]
+        and all((work / f"m4-team-study-{w}.png").stat().st_size > 1000 for w in (390, 1440))
     ):
         raise RuntimeError("Missing T39 research signoff and interpretation boundary")
     return results
@@ -358,7 +447,7 @@ def check_m4(work):
         and all(upgrade[x]["tickets"] == 0 for x in ("after", "legacy_locked", "restored"))
         and upgrade["before"]["watermark"] == upgrade["after"]["watermark"]
         and upgrade["before"]["revision"] == "0002"
-        and upgrade["after"]["revision"] == "0009"
+        and upgrade["after"]["revision"] == "0010"
         and upgrade["before"]["records"]
         == upgrade["after"]["records"]
         == upgrade["legacy_locked"]["records"]
@@ -540,7 +629,7 @@ def check_commissions(work):
     [append] = [r["conversation_append"] for r in rows if "conversation_append" in r]
     if not (
         upgrade["before"]["revision"] == "0007"
-        and upgrade["after"]["revision"] == "0009"
+        and upgrade["after"]["revision"] == "0010"
         and upgrade["before"]["records"] == upgrade["after"]["records"]
         and all(upgrade[k] for k in ("pending", "legacy", "append"))
         and append["proofs"] == 2
@@ -589,7 +678,7 @@ def check_commissions(work):
     if (
         len(upgrades) != 1
         or upgrades[0]["before"]["revision"] != "0006"
-        or upgrades[0]["after"] != upgrades[0]["before"] | dict(revision="0009", views=0)
+        or upgrades[0]["after"] != upgrades[0]["before"] | dict(revision="0010", views=0)
         or upgrades[0]["old_client"] != 400
     ):
         raise RuntimeError("Missing T24/T28 dialogue cutover proof")

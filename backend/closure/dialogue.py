@@ -172,7 +172,7 @@ def command(tx, name, p, version):
     return enqueue(tx, conn, p["ceiling_micro_usd"], chat_gateway.PROBE)
 
 
-def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None, intake=None):
+def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None, intake=None, signal=None):
     require(tx.actor["role"] == "O" and tx.session_id and tx.actor.get("_hash"), "SCOPE_DENIED")
     require(ceiling == conn["data"].get("ceiling_micro_usd", REQUEST_CAP), "BUDGET_EXCEEDED")
     capacity(tx, conn)
@@ -187,7 +187,7 @@ def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None, intake=None)
         provider=d["provider"],
         model=d["model"],
         account=d["account"],
-        purpose="planning" if intake else "dialogue" if thread else "probe",
+        purpose="coordination" if signal else "planning" if intake else "dialogue" if thread else "probe",
         state="queued",
         reason=None,
         started_at=stamp(tx.now),
@@ -200,6 +200,8 @@ def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None, intake=None)
         output_tokens=None,
         dispatched=False,
     )
+    if signal:
+        data["signal_id"]=signal["id"]
     if intake:
         data["intake_id"] = intake["id"]
     private = dict(
@@ -212,6 +214,7 @@ def enqueue(tx, conn, ceiling, messages, *, thread=None, meta=None, intake=None)
         from .model_access import account
 
         private["account_version"] = account(tx)["version"]
+        private.update(input_price=d["input_price"],output_price=d["output_price"])
     return tx.add("turns", data, private)
 
 
@@ -237,7 +240,11 @@ def _validate(tx, row):
         from .model_access import account
 
         tx.check_version(account(tx), m["account_version"])
-    allowed(tx, conn, verified=d["purpose"] in ("dialogue", "planning"))
+    allowed(tx, conn, verified=d["purpose"] in ("dialogue", "planning","coordination"))
+    if d["purpose"]=="coordination":
+        from .followup import reconstruct
+
+        reconstruct(tx,row)
     if d["purpose"] == "planning":
         from .planner_gateway import validate_scope
 
@@ -260,6 +267,10 @@ def _begin(tx, work, approved=None):
         messages = approved
     elif d["purpose"] == "dialogue":
         from .conversations import reconstruct
+
+        messages = reconstruct(tx, row)
+    elif d["purpose"] == "coordination":
+        from .followup import reconstruct
 
         messages = reconstruct(tx, row)
     elif d["purpose"] == "planning":
@@ -358,6 +369,14 @@ def _end(tx, work, reply, elapsed, error):
             _complete(tx, row, "failed", "UNEXPECTED_REPLY")
             return
         tx.touch(conn)["data"]["verified"] = True
+    elif d["purpose"] == "coordination":
+        from .followup import accept
+
+        try:
+            accept(tx,row,answer)
+        except DomainError as exc:
+            _complete(tx,row,"failed",exc.code)
+            return
     elif d["purpose"] == "planning":
         from .planner_gateway import accept, reject
 

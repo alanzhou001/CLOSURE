@@ -48,7 +48,7 @@ def pytest_runtest_logreport(report):
     )
     records[report.nodeid]["end"] = time.time()
     for key, value in report.user_properties:
-        if key in ("commission", "upgrade", "commission_upgrade", "conversation_append"):
+        if key in ("commission", "upgrade", "commission_upgrade", "conversation_append", "latency_us"):
             records[report.nodeid][key] = value
 
 
@@ -124,14 +124,14 @@ def pytest_sessionfinish(session, exitstatus):
             keys.append("07")
         for k in set(keys or ["01"]):
             row = dict(r)
-            if 28 <= int(k) <= 41 or k == "43":
+            if 28 <= int(k) <= 48:
                 source = Path(name.split("::", 1)[0])
                 row.update(
                     item=(
                         f"M4-{int(k) - 24:02d}"
                         if int(k) <= 33
-                        else "M6-02 diagnostics"
-                        if k == "43"
+                        else f"M6-{int(k) - 41:02d}"
+                        if int(k) >= 42
                         else f"M5-{int(k) - 33:02d}"
                     ),
                     gate="T" + k,

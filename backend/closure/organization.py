@@ -211,7 +211,7 @@ def valid_spec(tx, s, project):
     require(s["ttl_seconds"] is None or s["ttl_seconds"] <= 31536000)
 
 
-def agent(tx, p, v):
+def agent(tx, p, v, *, managed_parent=None):
     s = p["spec"]
     existing = tx.get("agents", p["agent_id"]) if "agent_id" in p else None
     project = existing["data"]["home_project_id"] if existing else p["project_id"]
@@ -225,6 +225,16 @@ def agent(tx, p, v):
         if existing
         else (tx.actor["id"] if tx.actor["role"] == "R" else None)
     )
+    if managed_parent is not None:
+        # The internal caller has just rechecked the live, signed tool choice.
+        # Never accept a parent id from an owner or a model payload.
+        require(
+            not pid and not existing and tx.actor["role"] == "K"
+            and getattr(tx, "composing", None)
+            and managed_parent["meta"].get("commission") == tx.composing,
+            "SCOPE_DENIED",
+        )
+        pid = managed_parent["id"]
     parent = tx.get("agents", pid) if pid else None
     agents = tx.all("agents")
     living = [r for r in agents if r["data"]["state"] != "archived"]
@@ -293,7 +303,8 @@ def agent(tx, p, v):
         for g in tx.all("grants"):
             gd = g["data"]
             if (
-                gd["principal_id"] == pid
+                managed_parent is None
+                and gd["principal_id"] == pid
                 and not gd["revoked_at"]
                 and gd["scope"]["kind"] in ("global", "space", "mission", "project")
             ):

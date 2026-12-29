@@ -111,6 +111,12 @@ def validate(tx, draft, file):
     from .intakes import issue
 
     o = draft["orchestration"]
+    if target:=draft.get("target"):
+        mandate=tx.find("mandates",target["project_id"])
+        for setting,default in (("hold",False),("weight",1),("summary",False)):
+            current=mandate["data"][setting] if mandate else default
+            if o.get(setting,current)!=current:
+                issue("orchestration/"+setting, "追加任务沿用项目放行状态、权重和协调授权。请先在项目责任中调整。","SCOPE_DENIED")
     end = parse(o["until"])
     if end <= tx.now:
         issue("orchestration/until", "执行授权须有将来的截止时间。", "APPROVAL_STALE")
@@ -121,7 +127,7 @@ def validate(tx, draft, file):
     from .limited_delegation import validate as delegation
 
     delegation(draft)
-    if draft["limit"] < len(draft["tasks"]) * (1 + o["retries"]) + int(bool(o.get("delegate"))):
+    if draft["limit"] < len(draft["tasks"]) * (1 + o["retries"]) + int(bool(o.get("delegate") or o.get("spawn"))):
         issue("limit", "请为每项任务留足获准返工的本地执行次数，或减少返工轮数。", "BUDGET_EXCEEDED")
     by_key = {t["key"]: t for t in draft["tasks"]}
     for i, t in enumerate(draft["tasks"]):
@@ -279,8 +285,8 @@ def quote(tx, draft):
             for route, conn in choices:
                 d = conn["data"]
                 calls = (1 if method in ("patch", "inspect") else 2) + int(route == "backup")
-                delegate = bool(o.get("delegate") and method == "synthesis")
-                if delegate and route == "backup":
+                delegate = bool((o.get("delegate") or o.get("spawn")) and method == "synthesis")
+                if (delegate or o.get("spawn")) and route == "backup":
                     continue
                 count = calls * repeats + int(delegate)
                 price = d["ceiling_micro_usd"] * count
@@ -332,7 +338,7 @@ def quote(tx, draft):
             transfer=250,
             max_nodes=2000,
             call_limit=max_calls,
-            max_workers=1 if o["mode"] == "solo" else free,
+            max_workers=1 if o["mode"] == "solo" or o.get("spawn") else free,
             different=tuple(
                 (t["key"], t["depends_on"][0])
                 for t in draft["tasks"]

@@ -283,6 +283,9 @@ def _access(tx, task_id, agent_id, project_id, materials):
 def guard_snapshot(tx: Tx, snapshot: dict):
     """Recheck expiring rights at commit time without re-reading any content."""
     data, meta = snapshot["data"], snapshot["meta"]
+    if rid:=meta.get("retrieval_id"):
+        from .facets import read
+        read(tx,tx.get("retrievals",rid),guard=True)
     for b in data["bindings"]:
         if b["kind"] == "shared":
             version = tx.get("knowledge_versions", b["ref"]["id"])
@@ -339,7 +342,7 @@ def required(tx, task):
     return unique, recovered
 
 
-def snapshot(tx: Tx, task: dict, agent: dict, spec=None) -> dict:
+def snapshot(tx: Tx, task: dict, agent: dict, spec=None, *, inspect_only=False) -> dict:
     data = task["data"]
     project_id = data["project_id"]
     prj = tx.get("projects", project_id)["data"]
@@ -365,7 +368,12 @@ def snapshot(tx: Tx, task: dict, agent: dict, spec=None) -> dict:
     for material in materials:
         source = tx.get(MATERIALS[material["kind"]], material["id"])["data"]
         size += source["size"] if material["kind"] == "artifact" else len(source["body"].encode())
+    if task["meta"].get("retrieval_id"):
+        from .facets import attach
+        size += len(attach(tx,task).encode())
     require(size <= context_limit, "INVALID_INPUT", "必需输入超过上下文上限")
+    if inspect_only:
+        return {"id": None}
     policy_id = spec["data"]["spec"]["policy_id"]
     policy = tx.get("capabilities", policy_id)
     manifest = {
@@ -393,6 +401,7 @@ def snapshot(tx: Tx, task: dict, agent: dict, spec=None) -> dict:
             "checkpoint_refs": recovered,
             "policy_id": policy_id,
             "auth_epoch": agent["meta"].get("auth_epoch", 0),
+            **{k:task["meta"][k] for k in ("retrieval_id","retrieval_digest") if k in task["meta"]},
             "retrieval": {
                 "scope_ids": spec["data"]["spec"]["context_scope_ids"],
                 "mandatory_refs": materials,
@@ -412,6 +421,11 @@ def fresh(tx: Tx, snapshot: dict, *, equivalent=False) -> bool:
     if data["stale"] or data["manifest_hash"] != manifest_hash(data):
         return False
     try:
+        if rid:=meta.get("retrieval_id"):
+            from .facets import read
+            source=tx.get("retrievals",rid)
+            require(meta["retrieval_digest"]==source["data"]["sha256"],"SNAPSHOT_STALE")
+            read(tx,source)
         project = tx.get("projects", project_id)["data"]
         mission = tx.get("missions", project["mission_id"])["data"]
         if not equivalent and project["graph_revision"] != data["graph_revision"]:
@@ -662,6 +676,7 @@ def _review(tx, item, version, p):
         doc["status"] == "proposed" and data["accepted_revision"] == doc["base_revision"], "STALE_VERSION"
     )
     require(tx.scope_active(data["project_id"]), "SCOPE_DENIED")
+    prior=data["head_accepted_id"]
     if p["verdict"] == "accepted":
         if data["visibility"] == "global":
             require(version["meta"]["owner_global_consent"] or actor["role"] == "O", "SCOPE_DENIED")
@@ -675,6 +690,9 @@ def _review(tx, item, version, p):
     tx.touch(item)
     if doc["status"] == "accepted":
         _bump(tx, data["project_id"], data["visibility"] == "global")
+        if prior and tx.settings.m4 and tx.find("facets",prior):
+            from .facets import invalidate
+            invalidate(tx,prior)
     return item
 
 

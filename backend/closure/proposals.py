@@ -116,8 +116,15 @@ def baseline(tx, draft, connection_id=None, *, direct=False):
     if "orchestration" in draft:
         from .orchestration import quote
 
+        from .facets import pin
+
+        if evidence := pin(tx, draft):
+            bound["retrieval"] = evidence
         bound["work"] = quote(tx, draft)
     if target := draft.get("target"):
+        if "orchestration" in draft and (mandate:=tx.find("mandates",target["project_id"])):
+            # Include the exact reviewed grant, even for an append with no explicit flags.
+            bound["mandate"]=ref(mandate)
         bound.update(
             target=project_changes.project_baseline(tx, draft), graph_revision=target["graph_revision"]
         )
@@ -126,9 +133,15 @@ def baseline(tx, draft, connection_id=None, *, direct=False):
 
 def assumptions(tx, draft):
     if "orchestration" in draft:
+        mandate=tx.find("mandates",draft["target"]["project_id"]) if draft.get("target") else None
+        hold=mandate["data"]["hold"] if mandate else draft["orchestration"].get("hold")
         return [
-            "批准后锁定成员、模型、工具与费用。由调度器自动执行，最终由你验收。",
-            "向所列模型发送任务目标、选定工具的结果和明确授权的交接摘要。私聊历史、密钥与其他项目不随任务传递。",
+            ("批准后锁定成员、模型、工具与费用。等你放行后再开始执行，成果单独验收。"
+             if hold
+             else "批准后锁定成员、模型、工具与费用。由调度器自动执行，最终由你验收。"),
+            ("指定成员的末端任务还会发送你选定的检索片段。仅限授权目的，私聊和未授权材料不随任务传递。"
+             if draft["orchestration"].get("retrieval_id")
+             else "向所列模型发送任务目标、选定工具的结果和明确授权的交接摘要。私聊历史、密钥与其他项目不随任务传递。"),
             "费用按每次请求上界预留。中断、失败和备用探测计入额度。模型无权改预算或扩大访问范围。",
             "可复算部分由独立检查器核对。其余标准转交人工，模型说明仍需你判断。",
         ]

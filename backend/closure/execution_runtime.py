@@ -235,15 +235,19 @@ class ManagedRuntime:
         from .limited_delegation import request as delegated
 
         if allowed := self._atomic(delegated):
-            instruction = [
-                dict(
-                    role="system",
-                    content="Issue the one approved delegation. Return just the exact JSON object under allowed. No other arguments or extra work.",
-                ),
-                dict(role="user", content=tools.compact(dict(allowed=allowed))),
-            ]
+            prompt = ("Issue the one approved delegation. Return just the exact JSON object under allowed. "
+                      "No other arguments or extra work.")
+            choices = dict(allowed=allowed[0])
+            if len(allowed)>1:
+                prompt = ("Choose one exact JSON object for the approved step. For a calculation that "
+                          "benefits from a separate, narrower tool context choose team.spawn. For simple "
+                          "work that needs no extra context choose team.self. Both use the same quota "
+                          "and seat, with no parallel speedup. Output the single chosen object only.")
+                choices["alternative"]=allowed[1]
+            instruction = [dict(role="system", content=prompt),
+                dict(role="user", content=tools.compact(choices))]
             response = tools.unpack(self.call(instruction, "delegate"))
-            require(digest(response) == digest(allowed), "SCOPE_DENIED")
+            require(any(digest(response) == digest(opt) for opt in allowed), "SCOPE_DENIED")
             return None, response
         context = self._atomic(lambda tx, run: teamwork.inputs(tx, run))
         method = a["method"]

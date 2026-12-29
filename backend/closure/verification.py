@@ -607,8 +607,10 @@ def autocheck(tx: Tx, project_id=None) -> int:
     if tx.system["data"]["paused"]:
         return 0
     changed = _review_sources(tx, project_id)
+    from .dispatch import review_order
+
     available = tx.settings.verification_slots
-    for job in tx.all("_verification_jobs"):
+    for job in review_order(tx,tx.all("_verification_jobs")):
         d = job["data"]
         if (project_id and d["project_id"] != project_id) or d["state"] not in ("waiting", "assigned"):
             continue
@@ -629,6 +631,8 @@ def autocheck(tx: Tx, project_id=None) -> int:
             changed += 1
             continue
         if d["state"] == "waiting":
+            if task["meta"].get("work_id") and available <= 0:
+                continue
             if d["round"] >= 3:
                 continue
             review = _assign(tx, job)

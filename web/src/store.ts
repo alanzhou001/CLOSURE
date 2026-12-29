@@ -9,6 +9,7 @@ export interface SessionState {
   data: Resource[]
   cursor: number
   coverage?: SnapshotView['coverage']
+  portfolio?: SnapshotView['portfolio']
   events: Change[]
   connected: boolean
 }
@@ -58,7 +59,7 @@ export class Workspace {
     window.clearTimeout(this.retry)
     this.seen.clear()
     this.queue = Promise.resolve()
-    this.patch({ ...empty(), state, error, version: this.current.version + 1, coverage: undefined })
+    this.patch({ ...empty(), state, error, version: this.current.version + 1, coverage: undefined, portfolio: undefined })
   }
   async connect(token?: string) {
     this.clear('checking')
@@ -85,7 +86,7 @@ export class Workspace {
     if (generation !== this.generation) return
     if (response.as_of_cursor < this.current.cursor) throw new RequestError('快照早于已应用的事件。', 410)
     this.patch({
-      state: 'ready', data: response.resources, cursor: response.as_of_cursor, coverage: response.coverage, error: '',
+      state: 'ready', data: response.resources, portfolio: response.portfolio, cursor: response.as_of_cursor, coverage: response.coverage, error: '',
     })
   }
   async refresh() {
@@ -166,7 +167,7 @@ export class Workspace {
     const latest = new Map(refs.map(item => [item.kind + item.id, item]))
     // Unaddressable/compound projections (for example a new graph) require
     // the consistent read endpoint. Smaller updates swap all refs together.
-    if (latest.size > 12 || refs.some(v => !refPath[v.kind]) ||
+    if (this.current.portfolio || latest.size > 12 || refs.some(v => !refPath[v.kind]) ||
         ['graph.revised', 'project.changed', 'snapshot.invalidated', 'knowledge.changed', 'review.changed', 'delegation.created', 'worker.changed'].includes(event.type)) {
       await this.snapshot()
     } else {

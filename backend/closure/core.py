@@ -219,7 +219,8 @@ class Tx:
 
     def participating(self, agent_id):
         # M1 principals without a directory entry keep their original permissions.
-        relation = self.find("participations", agent_id)
+        actor = self.find("agents", agent_id)
+        relation = self.find("participations", actor["meta"].get("seat_id", agent_id) if actor else agent_id)
         return relation is None or relation["data"]["state"] == "active"
 
     def allowed(self, agent_id, project_id, action, capability_id=None, task_id=None):

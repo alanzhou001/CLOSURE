@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Read-only CLOSURE 1.5.0 handoff validator. No runtime or provider tests."""
+"""Read-only CLOSURE 1.6.0 handoff validator. No runtime or provider tests."""
 from __future__ import annotations
 
 import argparse
@@ -155,6 +155,21 @@ def read_tables(doc, pattern):
 
 
 M4_COMMANDS = {
+    "mandate.configure": "T42",
+    "participation.role": "T42",
+    "participation.reader": "T44",
+    "facet.index": "T44",
+    "disclosure.grant": "T44",
+    "disclosure.revoke": "T44",
+    "retrieval.freeze": "T44",
+    "recipe.propose": "T45",
+    "recipe.check": "T45",
+    "recipe.rollback": "T45",
+    "recipe.license": "T45",
+    "recipe.invoke": "T45",
+    "signal.consult": "T46",
+    "signal.decide": "T46",
+
     "account.configure": "T26",
     "connection.configure": "T26",
     "intake.open": "T28",
@@ -174,8 +189,8 @@ M4_COMMANDS = {
     "connection.register": "T26", "connection.probe": "T26", "connection.revoke": "T26", "identity.route": "T26",
     "participation.bind": "T25", "participation.revoke": "T25",
 }
-M4_VIEWS = {'model_accounts', 'intakes', 'proposals', 'applications', "identities", "participations", "connections", "turns", "conversations"}
-M4_READS = {'getModelDirectory', 'addNativeCredential', 'getIntake', 'getPlanningQuote', "getIdentityMaterials", "getDialogueGateway", "getConversation"}
+M4_VIEWS = {'mandates', 'facets', 'disclosures', 'retrievals', 'recipes', 'licenses', 'invocations', 'signals', 'model_accounts', 'intakes', 'proposals', 'applications', "identities", "participations", "connections", "turns", "conversations"}
+M4_READS = {'getPortfolio', 'getModelDirectory', 'addNativeCredential', 'getIntake', 'getPlanningQuote', "getIdentityMaterials", "getDialogueGateway", "getConversation"}
 
 
 def check_contracts(root, docs):
@@ -186,28 +201,29 @@ def check_contracts(root, docs):
     require(m4['version']==api['info']['version'] and m4['baseline']=='de34251403f11db611ef531903ebae890d6f85cc',
             'M4 baseline')
     require(m4['team_baseline']=='5b59c37cb210add0d434cbcd9b3526d0733e41ec', 'M5 baseline')
-    require(list(m4['work'])==[f'M4-0{i}' for i in range(10)] + [f'M5-0{i}' for i in range(1,9)], 'M4/M5 scope')
+    require(m4['portfolio_baseline']=='ca2af5af108ce9188b0d720fee745ac1b95488d5', 'M6 baseline')
+    require(list(m4['work'])==[f'M4-0{i}' for i in range(10)] + [f'M5-0{i}' for i in range(1,9)] + [f'M6-0{i}' for i in range(1,8)], 'M4/M5/M6 scope')
     dependencies=[[],['M4-00'],['M4-00'],['M4-01','M4-02'],['M4-01'],['M4-03','M4-04'],['M4-05'],
                   ['M4-02','M4-04'],['M4-07'],['M4-06','M4-08'],['M4-09'],['M5-01'],['M5-01'],
-                  ['M5-02','M5-03'],['M5-04'],['M5-03','M4-08'],['M5-01','M4-08'],['M5-05','M5-06','M5-07']]
+                  ['M5-02','M5-03'],['M5-04'],['M5-03','M4-08'],['M5-01','M4-08'],['M5-05','M5-06','M5-07']] + [['M5-08'], ['M6-01'], ['M6-01'], ['M6-03'], ['M6-02', 'M6-03'], ['M6-02', 'M6-03'], ['M6-04', 'M6-05', 'M6-06']]
     for i, row in enumerate(m4['work'].values()):
         require(row['offline'] and row['after']==dependencies[i] and
-                row['gate']==f'T{24+i}' and row['online']==(i in (2,3,5,7,9,10,11,12,14,15,16,17)), 'M4/M5 prerequisites or gate')
+                row['gate']==f'T{24+i}' and row['online']==(i in (2,3,5,7,9,10,11,12,14,15,16,17,22,24)), 'M4/M5/M6 prerequisites or gate')
         for p in row['offline']:
             require((root/p).is_file() and row['gate'] in (root/p).read_text().upper(), 'missing gate '+p)
     require([v['gate'] for v in m4['diagnostics']]==['T43'] and
             all((root/p).is_file() for v in m4['diagnostics'] for p in v['offline']), 'capacity diagnostics')
     require(all((root/p).is_file() for p in m4['live_evidence']), 'missing M4 live driver')
     defs = schema['$defs']
-    require(permissions['version']==state['version']=='1.5.0', 'version mismatch')
-    require(schema['$id']=='urn:closure:domain:1.5.0', 'domain schema version')
+    require(permissions['version']==state['version']=='1.6.0', 'version mismatch')
+    require(schema['$id']=='urn:closure:domain:1.6.0', 'domain schema version')
     require(plan.get('package_version')=='1.1.1','plan release mismatch')
     for doc, prefix in [(schema,'#/$defs/'), (api,'./domain.schema.json#/$defs/')]:
         for link in walk(doc):
             require(link.startswith(prefix) and link[len(prefix):] in defs, f'bad reference {link}')
     Draft202012Validator.check_schema(schema)
     check_state_edges(defs,state['transitions'])
-    require(api['openapi']=='3.1.0' and api['info']['version']=='1.5.0'
+    require(api['openapi']=='3.1.0' and api['info']['version']=='1.6.0'
             and api['servers']==[{'url':'/api/v1'}], 'OpenAPI header')
     check_openapi(api,base_uri=(root/'contracts/openapi.json').resolve().as_uri())
     matrix = permissions['commands']
@@ -268,7 +284,7 @@ def check_contracts(root, docs):
             params = {(v['in'],v['name']):v for v in op['parameters']}
             require({b for a,b in params if a=='path'}==set(re.findall(r'{([^}]+)}',path)),path)
             require(params['header','X-Closure-Contract']['required'] and
-                    params['header','X-Closure-Contract']['schema']['const']=='1.5.0',key)
+                    params['header','X-Closure-Contract']['schema']['const']=='1.6.0',key)
             if method=='post':
                 idem=key not in {'previewCommand','exchangeWorker','pairOwner','bootstrapWorker'}
                 require(idem == bool(params.get(('header','Idempotency-Key'),{}).get('required')),key)
@@ -343,7 +359,7 @@ def main():
     check_contracts(ROOT,(ROOT/'docs/04-Interfaces.md').read_text(encoding='utf8'))
     from check_handoffs import check_handoffs
     print('PASS',check_handoffs(ROOT))
-    print('LIMIT Static checks only. T01-T41 application and provider tests and T43 diagnostics are separate.')
+    print('LIMIT Static checks only. T01-T48 application, provider and elapsed-time tests are separate.')
 
 
 if __name__=='__main__':

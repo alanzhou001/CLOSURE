@@ -245,6 +245,7 @@ export function Agents(){
   </>
 }
 
+import {PortfolioPanel} from './Portfolio'
 export function Runs(){
   const {model,project}=useApp()
   const {runs,history,reviews,materials,ids,runIds}=useProject()
@@ -255,6 +256,7 @@ export function Runs(){
   const items=groups[tab].filter(x=>(title(x)+x.id+label(resourceState(x))).toLowerCase().includes(search.trim().toLowerCase()))
   return <>
     <Heading name="运行" note={project?.data.name??'请选择项目'}><EditGraph/></Heading>
+    {model.control?.data.m4&&<PortfolioPanel/>}
     {model.control?.data.phase==='M3'&&<Operations/>}
     <Section title="执行记录" compact action={<input className="filter" type="search" aria-label="筛选执行记录" placeholder="按名称、状态或 ID 筛选" value={search} onChange={e=>setSearch(e.target.value)}/>}>
       <Tabs tabs={Object.keys(groups)} active={tab} onChange={v=>{setTab(v);setSearch('')}}/>
@@ -272,6 +274,7 @@ export function Runs(){
   </>
 }
 
+import {ReusePanel} from './Reuse'
 export function Knowledge(){
   const {model,project}=useApp()
   const rows=model.within('knowledge',project?.id)
@@ -292,6 +295,7 @@ export function Knowledge(){
         <Section title="来源与产物" compact><Entries items={model.within('artifacts',project?.id).reverse()}/></Section>
       </Stack>
       <Stack>
+        <ReusePanel/>
         <Section title="项目黑板" compact>
           {board?<Entries items={[...board.data.goals,...board.data.blocked,...board.data.accepted,...board.data.artifacts,...board.data.decisions]
             .flatMap(r=>model.resolve(r)??[])

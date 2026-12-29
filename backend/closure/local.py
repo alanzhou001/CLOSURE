@@ -91,7 +91,7 @@ def handle(k, p):
     raise ValueError("Unsupported command")
 
 
-def lifecycle(kernel, auto):
+def lifecycle(kernel, auto, *, observed=None):
     lock = asyncio.Lock()
     ready = asyncio.Event()
 
@@ -133,6 +133,8 @@ def lifecycle(kernel, auto):
                         await probe.wait_closed()
                         mark("api_ready")
                     await asyncio.to_thread(runner.tick, kernel, boot=not active)
+                    if observed is not None:
+                        observed()
                     if not active:
                         mark("poll_ready")
                     ready.set()

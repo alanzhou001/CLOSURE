@@ -27,6 +27,8 @@ const failure = (status: number, data: unknown) => {
 }
 
 export const refPath: Partial<Record<Change['subject']['kind'], Resource['kind']>> = {
+  mandate:'mandates', signal:'signals', facet:'facets', disclosure:'disclosures', retrieval:'retrievals',
+  recipe:'recipes', license:'licenses', invocation:'invocations',
   intake:'intakes',proposal:'proposals',application:'applications',model_account:'model_accounts', conversation:'conversations', connection:'connections', turn:'turns', identity:'identities', participation:'participations', space:'spaces', mission:'missions', project:'projects', team:'teams', agent:'agents',
   task:'tasks', run:'runs', decision:'decisions', review:'reviews', artifact:'artifacts',
   knowledge_item:'knowledge', knowledge_version:'knowledge_versions', message:'messages',
@@ -116,14 +118,16 @@ export class Api {
   async intake(id:string,proposal?:string,signal?:AbortSignal){
     const path=operations.getIntake.path.replace('{intake_id}',id)+(proposal?'?proposal_id='+encodeURIComponent(proposal):'')
     const value:unknown=await (await this.request(path,{signal})).json()
-    if(!guard.IntakeDetail(value)||value.intake_id!==id||(proposal&&value.review?.id!==proposal))
+    const { IntakeDetail } = await import('virtual:closure-intake')
+    if(!IntakeDetail(value)||value.intake_id!==id||(proposal&&value.review?.id!==proposal))
       throw new RequestError('无法核对委托和方案版本。')
     return value
   }
   async quote(id:string,connection:string){
     const path=operations.getPlanningQuote.path.replace('{intake_id}',id).replace('{connection_id}',connection)
     const value:unknown=await (await this.request(path)).json()
-    if(!guard.PlanningQuote(value)||value.intake_id!==id||value.connection_id!==connection)
+    const { PlanningQuote } = await import('virtual:closure-intake')
+    if(!PlanningQuote(value)||value.intake_id!==id||value.connection_id!==connection)
       throw new RequestError('无法核对拟案接收范围。')
     return value
   }
@@ -179,7 +183,9 @@ export class Api {
       }
       if (page.next_cursor === null) {
         if (page.coverage !== 'complete') throw new RequestError('快照未完整返回，正在重新读取。', 410)
-        return { ...page, resources }
+        if(first.portfolio && first.portfolio.watermark!==page.as_of_cursor)
+          throw new RequestError('待办与项目快照版本不一致。',410)
+        return { ...page, resources, portfolio:first.portfolio }
       }
       if (cursors.has(page.next_cursor)) throw new RequestError('分页游标已失效。', 410)
       cursors.add(page.next_cursor)

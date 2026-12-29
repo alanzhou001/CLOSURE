@@ -36,6 +36,8 @@ async def respond(req):
             doc['tasks'].append(dict(key='AB'[i],objective=goal['goal'],method=method,executor='assigned',
                                      depends_on=['A'] if i else [],covers=[criterion]))
         return httpx.Response(200,content=data(frames(json.dumps(doc,ensure_ascii=False),model=body["model"])))
+    if text.startswith('{') and '"options":' in text:
+        return httpx.Response(200, content=data(frames("A",model=body["model"])))
     if text.startswith('{') and ('"allowed":' in text or '"receipt":' in text):
         item=json.loads(text)
         if "allowed" in item:
@@ -86,7 +88,8 @@ def main():
         raise RuntimeError("Requires the temporary browser database")
     kernel = open_kernel()
     root = Path(os.environ["CLOSURE_HOME"])
-    auto = sys.argv[1:] == ["models-auto"]
+    portfolio = sys.argv[1:] == ["portfolio"]
+    auto = portfolio or sys.argv[1:] == ["models-auto"]
     if auto or sys.argv[1:] == ["models"]:
         kernel.settings.models = Vault(
             root.resolve() / "model-keys",
@@ -95,6 +98,18 @@ def main():
         )
     else:
         setup_gateway(kernel, root, callback=respond, scope="owner-chat")
+    if portfolio:
+        from closure import engineering
+        from scripts.m6_cases import synthetic
+        from tests.portfolio_transport import host, simulate
+
+        kernel.settings.engineering = synthetic()["engineering"]["case"]
+        from closure import model_access
+        from closure.core import uid
+        for provider in model_access.PROVIDERS:
+            kernel.settings.models.add(provider, uid(), lambda:None)
+        kernel.settings.models.transport = simulate([])
+        engineering.host = host
     app = create_app(kernel)
     app.router.lifespan_context = lifecycle(kernel, auto)
     uvicorn.run(app, host="127.0.0.1", port=urlparse(kernel.settings.origin).port, access_log=False)

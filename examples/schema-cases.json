@@ -8517,5 +8517,940 @@
       "pointer": "/payload/action",
       "keyword": "enum"
     }
+  },
+  {
+    "name": "definition/PortfolioHandoff",
+    "definition": "PortfolioHandoff",
+    "valid": true,
+    "data": {
+      "previous_id": null,
+      "next_id": null,
+      "at": "2030-01-01T00:00:00Z",
+      "outstanding": []
+    }
+  },
+  {
+    "name": "definition/MandateConfigure",
+    "definition": "MandateConfigure",
+    "valid": true,
+    "data": {
+      "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "lead_id": null,
+      "weight": 2,
+      "summary": false,
+      "hold": false
+    }
+  },
+  {
+    "name": "definition/ParticipationRole",
+    "definition": "ParticipationRole",
+    "valid": true,
+    "data": {
+      "participation_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "role": "复核"
+    }
+  },
+  {
+    "name": "definition/ParticipationReader",
+    "definition": "ParticipationReader",
+    "valid": true,
+    "data": {
+      "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+    }
+  },
+  {
+    "name": "definition/FacetIndex",
+    "definition": "FacetIndex",
+    "valid": true,
+    "data": {
+      "version_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "category": "fact",
+      "scope": "project",
+      "identity_id": null,
+      "context": "完整样本"
+    }
+  },
+  {
+    "name": "definition/DisclosureGrant",
+    "definition": "DisclosureGrant",
+    "valid": true,
+    "data": {
+      "facet_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "purpose": "核对差额",
+      "expires_at": "2030-01-01T00:00:00Z"
+    }
+  },
+  {
+    "name": "definition/DisclosureRevoke",
+    "definition": "DisclosureRevoke",
+    "valid": true,
+    "data": {
+      "disclosure_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+    }
+  },
+  {
+    "name": "definition/RetrievalHit",
+    "definition": "RetrievalHit",
+    "valid": true,
+    "data": {
+      "facet_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "revision": 1,
+      "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+      "bytes": 1,
+      "disclosure_id": null
+    }
+  },
+  {
+    "name": "definition/RetrievalFreeze",
+    "definition": "RetrievalFreeze",
+    "valid": true,
+    "data": {
+      "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "purpose": "核对差额",
+      "limit_bytes": 2048,
+      "query": "*"
+    }
+  },
+  {
+    "name": "definition/RecipePropose",
+    "definition": "RecipePropose",
+    "valid": true,
+    "data": {
+      "task_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "previous_id": null,
+      "name": "表格差异",
+      "description": "按分组复算",
+      "columns": [
+        "code",
+        "group",
+        "before",
+        "after",
+        "unit"
+      ]
+    }
+  },
+  {
+    "name": "definition/RecipeCheck",
+    "definition": "RecipeCheck",
+    "valid": true,
+    "data": {
+      "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+    }
+  },
+  {
+    "name": "definition/RecipeRollback",
+    "definition": "RecipeRollback",
+    "valid": true,
+    "data": {
+      "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+    }
+  },
+  {
+    "name": "definition/RecipeLicense",
+    "definition": "RecipeLicense",
+    "valid": true,
+    "data": {
+      "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "permission": "read"
+    }
+  },
+  {
+    "name": "definition/RecipeInvoke",
+    "definition": "RecipeInvoke",
+    "valid": true,
+    "data": {
+      "license_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "source_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+    }
+  },
+  {
+    "name": "definition/SignalScope",
+    "definition": "SignalScope",
+    "valid": true,
+    "data": {
+      "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "until": null,
+      "weight": 2,
+      "pending": 1,
+      "held": false
+    }
+  },
+  {
+    "name": "definition/SignalConsult",
+    "definition": "SignalConsult",
+    "valid": true,
+    "data": {
+      "signal_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "connection_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "connection_version": 1,
+      "ceiling_micro_usd": 5000
+    }
+  },
+  {
+    "name": "definition/SignalDecide",
+    "definition": "SignalDecide",
+    "valid": true,
+    "data": {
+      "signal_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "action": "keep",
+      "first_id": null
+    }
+  },
+  {
+    "name": "definition/QueueEntry",
+    "definition": "QueueEntry",
+    "valid": true,
+    "data": {
+      "task_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "identity_id": null,
+      "agent_id": null,
+      "state": "ready",
+      "waiting_seconds": 1,
+      "why": [],
+      "depends_on": [],
+      "blocked_by": [],
+      "blocks": [],
+      "message_ids": [],
+      "delegation_ids": [],
+      "forecast_ms": null,
+      "estimated_micro": null,
+      "until": null,
+      "lane": "table.reproduce",
+      "position": null
+    }
+  },
+  {
+    "name": "definition/PortfolioUsage",
+    "definition": "PortfolioUsage",
+    "valid": true,
+    "data": {
+      "project_id": null,
+      "turn_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "at": "2030-01-01T00:00:00Z",
+      "identity_id": null,
+      "state": "ready",
+      "purpose": "核对差额",
+      "estimated": null,
+      "input_tokens": null,
+      "output_tokens": null,
+      "micro": null,
+      "reserved": null
+    }
+  },
+  {
+    "name": "definition/PortfolioTodo",
+    "definition": "PortfolioTodo",
+    "valid": true,
+    "data": {
+      "kind": "复核",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "project_id": null,
+      "title": "复核",
+      "at": "2030-01-01T00:00:00Z"
+    }
+  },
+  {
+    "name": "definition/RetrievalStatus",
+    "definition": "RetrievalStatus",
+    "valid": true,
+    "data": {
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "current": false,
+      "task_ids": []
+    }
+  },
+  {
+    "name": "definition/Commitment",
+    "definition": "Commitment",
+    "valid": true,
+    "data": {
+      "application_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "calls": 1,
+      "micro": 1
+    }
+  },
+  {
+    "name": "definition/Portfolio",
+    "definition": "Portfolio",
+    "valid": true,
+    "data": {
+      "watermark": 1,
+      "at": "2030-01-01T00:00:00Z",
+      "policy": "bounded",
+      "holds": [],
+      "queue": [],
+      "usage": [],
+      "todos": [],
+      "retrievals": [],
+      "capacity": [],
+      "diagnostic": null
+    }
+  },
+  {
+    "name": "resource/mandates",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "mandates",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "data": {
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "lead_id": null,
+        "weight": 2,
+        "summary": false,
+        "hold": false,
+        "history": [],
+        "priority_at": null
+      }
+    }
+  },
+  {
+    "name": "resource/facets",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "facets",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "data": {
+        "version_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "category": "fact",
+        "scope": "project",
+        "identity_id": null,
+        "context": "完整样本",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "revision": 1,
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    }
+  },
+  {
+    "name": "resource/disclosures",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "disclosures",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "data": {
+        "facet_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "purpose": "核对差额",
+        "expires_at": "2030-01-01T00:00:00Z",
+        "revoked_at": null,
+        "source_project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+      }
+    }
+  },
+  {
+    "name": "resource/retrievals",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "retrievals",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "data": {
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "purpose": "核对差额",
+        "limit_bytes": 2048,
+        "query": "*",
+        "hits": [],
+        "omitted": [],
+        "excluded": 1,
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "used_bytes": 1,
+        "at": "2030-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "resource/recipes",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "recipes",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "data": {
+        "task_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "previous_id": null,
+        "name": "表格差异",
+        "description": "按分组复算",
+        "columns": [
+          "code",
+          "group",
+          "before",
+          "after",
+          "unit"
+        ],
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "tool": "table.difference",
+        "revision": 1,
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "state": "pending",
+        "checked_at": null,
+        "reason": null
+      }
+    }
+  },
+  {
+    "name": "resource/licenses",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "licenses",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "data": {
+        "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "permission": "read",
+        "at": "2030-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "resource/invocations",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "invocations",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "data": {
+        "license_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "source_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "revision": 1,
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "at": "2030-01-01T00:00:00Z",
+        "result_hash": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "summary": "复核"
+      }
+    }
+  },
+  {
+    "name": "resource/signals",
+    "definition": "Resource",
+    "valid": true,
+    "data": {
+      "kind": "signals",
+      "id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+      "version": 1,
+      "data": {
+        "family": "conflict",
+        "state": "open",
+        "subjects": [],
+        "identity_id": null,
+        "task_ids": [],
+        "basis": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
+        "at": "2030-01-01T00:00:00Z",
+        "watermark": 1,
+        "suggested_id": null,
+        "selected_id": null,
+        "turn_id": null,
+        "decision_at": null
+      }
+    }
+  },
+  {
+    "name": "accept/mandate.configure",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "mandate.configure",
+      "expected_version": null,
+      "payload": {
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "lead_id": null,
+        "weight": 2,
+        "summary": false,
+        "hold": false
+      }
+    }
+  },
+  {
+    "name": "reject/mandate.configure",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "mandate.configure",
+      "expected_version": null,
+      "payload": {
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "lead_id": null,
+        "weight": 2,
+        "summary": false,
+        "hold": false,
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/participation.role",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "participation.role",
+      "expected_version": 1,
+      "payload": {
+        "participation_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "role": "复核"
+      }
+    }
+  },
+  {
+    "name": "reject/participation.role",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "participation.role",
+      "expected_version": 1,
+      "payload": {
+        "participation_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "role": "复核",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/participation.reader",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "participation.reader",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+      }
+    }
+  },
+  {
+    "name": "reject/participation.reader",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "participation.reader",
+      "expected_version": 1,
+      "payload": {
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/facet.index",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "facet.index",
+      "expected_version": 1,
+      "payload": {
+        "version_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "category": "fact",
+        "scope": "project",
+        "identity_id": null,
+        "context": "完整样本"
+      }
+    }
+  },
+  {
+    "name": "reject/facet.index",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "facet.index",
+      "expected_version": 1,
+      "payload": {
+        "version_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "category": "fact",
+        "scope": "project",
+        "identity_id": null,
+        "context": "完整样本",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/disclosure.grant",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "disclosure.grant",
+      "expected_version": 1,
+      "payload": {
+        "facet_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "purpose": "核对差额",
+        "expires_at": "2030-01-01T00:00:00Z"
+      }
+    }
+  },
+  {
+    "name": "reject/disclosure.grant",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "disclosure.grant",
+      "expected_version": 1,
+      "payload": {
+        "facet_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "purpose": "核对差额",
+        "expires_at": "2030-01-01T00:00:00Z",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/disclosure.revoke",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "disclosure.revoke",
+      "expected_version": 1,
+      "payload": {
+        "disclosure_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+      }
+    }
+  },
+  {
+    "name": "reject/disclosure.revoke",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "disclosure.revoke",
+      "expected_version": 1,
+      "payload": {
+        "disclosure_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/retrieval.freeze",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "retrieval.freeze",
+      "expected_version": null,
+      "payload": {
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "purpose": "核对差额",
+        "limit_bytes": 2048,
+        "query": "*"
+      }
+    }
+  },
+  {
+    "name": "reject/retrieval.freeze",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "retrieval.freeze",
+      "expected_version": null,
+      "payload": {
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "purpose": "核对差额",
+        "limit_bytes": 2048,
+        "query": "*",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/recipe.propose",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "recipe.propose",
+      "expected_version": 1,
+      "payload": {
+        "task_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "previous_id": null,
+        "name": "表格差异",
+        "description": "按分组复算",
+        "columns": [
+          "code",
+          "group",
+          "before",
+          "after",
+          "unit"
+        ]
+      }
+    }
+  },
+  {
+    "name": "reject/recipe.propose",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "recipe.propose",
+      "expected_version": 1,
+      "payload": {
+        "task_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "previous_id": null,
+        "name": "表格差异",
+        "description": "按分组复算",
+        "columns": [
+          "code",
+          "group",
+          "before",
+          "after",
+          "unit"
+        ],
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/recipe.check",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "recipe.check",
+      "expected_version": 1,
+      "payload": {
+        "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+      }
+    }
+  },
+  {
+    "name": "reject/recipe.check",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "recipe.check",
+      "expected_version": 1,
+      "payload": {
+        "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/recipe.rollback",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "recipe.rollback",
+      "expected_version": 1,
+      "payload": {
+        "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+      }
+    }
+  },
+  {
+    "name": "reject/recipe.rollback",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "recipe.rollback",
+      "expected_version": 1,
+      "payload": {
+        "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/recipe.license",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "recipe.license",
+      "expected_version": null,
+      "payload": {
+        "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "permission": "read"
+      }
+    }
+  },
+  {
+    "name": "reject/recipe.license",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "recipe.license",
+      "expected_version": null,
+      "payload": {
+        "recipe_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "project_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "permission": "read",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/recipe.invoke",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "recipe.invoke",
+      "expected_version": 1,
+      "payload": {
+        "license_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "source_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6"
+      }
+    }
+  },
+  {
+    "name": "reject/recipe.invoke",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "recipe.invoke",
+      "expected_version": 1,
+      "payload": {
+        "license_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "source_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/signal.consult",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "signal.consult",
+      "expected_version": 1,
+      "payload": {
+        "signal_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "connection_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "connection_version": 1,
+        "ceiling_micro_usd": 5000
+      }
+    }
+  },
+  {
+    "name": "reject/signal.consult",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "signal.consult",
+      "expected_version": 1,
+      "payload": {
+        "signal_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "identity_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "connection_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "connection_version": 1,
+        "ceiling_micro_usd": 5000,
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
+  },
+  {
+    "name": "accept/signal.decide",
+    "definition": "Command",
+    "valid": true,
+    "data": {
+      "type": "signal.decide",
+      "expected_version": 1,
+      "payload": {
+        "signal_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "action": "keep",
+        "first_id": null
+      }
+    }
+  },
+  {
+    "name": "reject/signal.decide",
+    "definition": "Command",
+    "valid": false,
+    "data": {
+      "type": "signal.decide",
+      "expected_version": 1,
+      "payload": {
+        "signal_id": "a09649b6-0d16-40d2-8ab4-9a33c421b2b6",
+        "action": "keep",
+        "first_id": null,
+        "extra_grant": true
+      }
+    },
+    "error": {
+      "pointer": "/payload",
+      "keyword": "additionalProperties"
+    }
   }
 ]

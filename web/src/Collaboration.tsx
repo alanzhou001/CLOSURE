@@ -1,7 +1,8 @@
 
 import {useEffect,useState,type CSSProperties,type ReactNode} from 'react'
-import {ArrowUpRight,BookOpen,ChevronRight,Cpu,FolderKanban,Layers,Maximize2,Minimize2,Pause,Play,Users,Zap} from 'lucide-react'
-import type {Resource,View} from './contract.generated'
+import {Attention,stateOf,todoFor} from './Portfolio'
+import {GitFork,MessagesSquare,ArrowUpRight,BookOpen,ChevronRight,Cpu,FolderKanban,Layers,Maximize2,Minimize2,Pause,Play,Users,Zap} from 'lucide-react'
+import type {QueueEntry,Resource,View} from './contract.generated'
 import {useApp,Button} from './ui'
 import {label,title,type Model} from './model'
 import './collaboration.css'
@@ -156,11 +157,11 @@ function FirstContacts(){
 }
 
 function Monitor({projects}:{projects:Row[]}){
-  const {model,go}=useApp()
+  const {model,go,session}=useApp()
   const open=projects.filter(p=>p.data.state==='active')
   const active=new Set(model.all('runs').filter(r=>r.data.state==='running'&&r.data.agent_id).map(r=>{
     const link=model.all('participations').find(p=>p.data.agent_id===r.data.agent_id&&p.data.state==='active')
-    return link?.data.identity_id??r.data.agent_id!
+    return session.portfolio?.queue.find(t=>t.task_id===r.data.task_id)?.identity_id??link?.data.identity_id??r.data.agent_id!
   }))
   const day=new Date().toDateString()
   const turns=model.all('turns').filter(t=>t.data.dispatched&&new Date(t.data.started_at).toDateString()===day)
@@ -180,7 +181,12 @@ function Monitor({projects}:{projects:Row[]}){
 }
 
 export function Collaboration({actions}:{actions?:ReactNode}){
-  const {model}=useApp()
+  const {model,session}=useApp()
+  const [structure,arrange]=useState(false)
+  const live=new Set(model.all('applications').filter(a=>a.data.delivery_state&&
+    !['accepted','stopped'].includes(a.data.delivery_state)).flatMap(a=>a.data.task_ids))
+  const queue=session.portfolio?.queue.filter(r=>r.identity_id&&live.has(r.task_id))??[]
+  const flow=queue.length>0&&!structure
   const projects=model.all('projects').slice().sort((a,b)=>Number(b.data.state==='active')-Number(a.data.state==='active'))
   const [still,setStill]=useState(()=>matchMedia('(prefers-reduced-motion: reduce)').matches)
   const [expanded,setExpanded]=useState(false)
@@ -195,13 +201,112 @@ export function Collaboration({actions}:{actions?:ReactNode}){
       <header className="net-tools">
         <div className="actions">{actions}</div>
         <div className="actions">
+          {queue.length>0&&<div className="plan-routes" role="group" aria-label="画布视角">
+            <button type="button" aria-pressed={flow} onClick={()=>arrange(false)}>执行协作</button>
+            <button type="button" aria-pressed={!flow} onClick={()=>arrange(true)}>组织关系</button></div>}
           {projects.length>0&&<Button tone="icon" aria-label={still?'播放关系动画':'暂停关系动画'} onClick={()=>setStill(!still)}>{still?<Play/>:<Pause/>}</Button>}
           <Button tone="icon" aria-label={expanded?'还原画布':'展开画布'} onClick={()=>setExpanded(!expanded)}>{expanded?<Minimize2/>:<Maximize2/>}</Button>
         </div>
       </header>
-      {projects.length?<Network projects={projects} expanded={expanded}/>:<FirstContacts/>}
-      {!!projects.length&&<div className="net-key"><small>实线 · 接收委托、空间归属与执行成员</small><small>虚线 · 知识归属或规格技能</small></div>}
+      <Attention/>
+      {flow?<Flow queue={queue} expanded={expanded}/>:projects.length?<Network projects={projects} expanded={expanded}/>:<FirstContacts/>}
+      {flow?<div className="net-key"><small>实线 · 项目与分工</small><small>虚线 · 等待放行或资源</small>
+        <small>箭头 · 前置任务指向后续任务</small></div>:!!projects.length&&<div className="net-key"><small>实线 · 接收委托、空间归属与执行成员</small><small>虚线 · 知识归属或规格技能</small></div>}
     </section>
     <Monitor projects={projects}/>
+  </div>
+}
+
+function Flow({queue,expanded}:{queue:QueueEntry[],expanded:boolean}){
+  const {model,inspect,focus,session}=useApp()
+  const p=session.portfolio!
+  const groups=[...new Set(queue.map(q=>q.project_id))]
+  const rows=groups.flatMap(id=>queue.filter(q=>q.project_id===id))
+  const team=[...new Set(rows.map(q=>q.identity_id).filter((id):id is string=>!!id))]
+  const sharedBy=(id:string)=>new Set(rows.filter(q=>q.identity_id===id).map(q=>q.project_id)).size
+  const h=Math.max(expanded?520:295,rows.length*100)
+  const rowY=(i:number)=>h*(i+.5)/rows.length
+  const memberY=(id:string)=>h*(team.indexOf(id)+.5)/team.length
+  const projectY=(id:string)=>{
+    const ids=rows.flatMap((r,i)=>r.project_id===id?[i]:[])
+    return (rowY(ids[0])+rowY(ids[ids.length-1]))/2
+  }
+  const color=(id:string)=>shades[groups.indexOf(id)%shades.length]
+  const path=(x:number,y:number,x1:number,y1:number)=>'M'+x+' '+y+' C'+(x+x1)/2+' '+y+','+(x+x1)/2+' '+y1+','+x1+' '+y1
+  const [hover,mark]=useState<string>()
+  const handlers=(id:string)=>({onMouseEnter:()=>mark(id),onMouseLeave:()=>mark(undefined),onFocus:()=>mark(id),onBlur:()=>mark(undefined)})
+  const openProject=(id:string)=>{focus(id);inspect(model.find('projects',id))}
+  const item=(q:QueueEntry)=>{
+    const label=stateOf(model,q)
+    const held=model.find('mandates',q.project_id)?.data.hold
+    const waits=q.blocked_by.map(k=>model.find('tasks',k)).filter((t):t is View<'tasks'>=>!!t)
+    const other=waits.find(t=>t.data.project_id!==q.project_id)
+    const reason=other?'等待 '+model.name('projects',other.data.project_id):held&&q.state==='ready'?'等你批准时序':
+      waits.length?'等待 '+title(waits[0]):q.why[0]||'已分配'
+    return <button type="button" className="pf-job" data-state={q.state} onClick={()=>inspect(model.find('tasks',q.task_id))}
+        aria-label={model.name('projects',q.project_id)+' · '+model.name('tasks',q.task_id)+' · '+label+' · '+reason}
+        {...handlers(q.task_id)}>
+      <span><i/>{label}<small>{q.message_ids.length>0&&<MessagesSquare size={13}/>}{q.delegation_ids.length>0&&<GitFork size={13}/>}</small></span>
+      <b>{model.name('tasks',q.task_id)}</b><small>{reason}</small>
+    </button>
+  }
+  return <div className="pf-map">
+    <div className="network-scroll pf-graph" role="region" tabIndex={0} aria-label="执行关系，使用方向键平移">
+      <div className="network-plan" style={{height:h+58}}>
+        <span className="column-caption" style={{left:'15%'}}>项目 · 主责</span>
+        <span className="column-caption" style={{left:'44%'}}>执行成员</span>
+        <span className="column-caption" style={{left:'75%'}}>任务 · 当前状态</span>
+        <svg className="network-wires" viewBox={'0 0 1000 '+h} preserveAspectRatio="none" aria-hidden="true">
+          <defs><marker id="pf-edge" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse"
+            markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path fill="#b5c7e0" stroke="none" d="M0 0L10 5L0 10Z"/></marker></defs>
+          {rows.map((r,i)=>{
+            const person=memberY(r.identity_id!)
+            const locked=r.blocked_by.length>0||stateOf(model,r)==='待放行'
+            const intensity=!hover||[r.task_id,r.project_id,r.identity_id].includes(hover)||r.depends_on.includes(hover)
+            return <g key={r.task_id} opacity={intensity?1:.23} stroke={color(r.project_id)} strokeWidth={intensity&&hover?2:1.2}>
+              {!rows.slice(0,i).some(x=>x.project_id===r.project_id&&x.identity_id===r.identity_id)&&
+                <path d={path(150,projectY(r.project_id),440,person)} vectorEffect="non-scaling-stroke"/>}
+              <path d={path(440,person,750,rowY(i))} vectorEffect="non-scaling-stroke" strokeDasharray={locked?'4 5':undefined}/>
+              {r.depends_on.map((n,j)=>{
+                const from=rows.findIndex(x=>x.task_id===n)
+                const bend=Math.min(995,931+j*19)
+                return from>=0?<path key={n} markerEnd="url(#pf-edge)" stroke="#b5c7e0"
+                  d={'M875 '+rowY(from)+' C'+bend+' '+rowY(from)+','+bend+' '+rowY(i)+',875 '+rowY(i)}/>:null
+              })}
+            </g>
+          })}
+        </svg>
+        {groups.map(id=>{
+          const lead=model.find('mandates',id)?.data.lead_id
+          const count=todoFor(model,p,id).length
+          return <button className="net-node projects" key={id} style={{left:'15%',top:projectY(id)+39,...tone(color(id))}}
+            onClick={()=>openProject(id)} {...handlers(id)} aria-label={'项目 · '+model.name('projects',id)}>
+            <span><FolderKanban/>待办 {count}<ChevronRight/></span><b>{model.name('projects',id)}</b>
+            <small>{lead?'主责 '+model.name('identities',lead):'未指派主责'}</small>
+          </button>
+        })}
+        {team.map(id=>{
+          const tasks=rows.filter(r=>r.identity_id===id)
+          const shared=sharedBy(id)
+          const working=tasks.some(q=>q.state==='running')
+          return <button key={id} className={'net-node identities'+(working?' working':'')} {...handlers(id)}
+            style={{left:'44%',top:memberY(id)+39,...tone(shared>1?shades[3]:color(tasks[0].project_id))}}
+            onClick={()=>inspect(model.find('identities',id))}>
+            <span className="net-orb"><Portrait id={id}/></span><span className="node-caption">{model.name('identities',id)}
+              {shared>1&&<small>{shared} 个项目共享</small>}</span>
+          </button>
+        })}
+        {rows.map((r,i)=><div key={r.task_id} className="pf-at" style={{top:rowY(i)+39,...tone(color(r.project_id))}}>{item(r)}</div>)}
+      </div>
+    </div>
+    <div className="pf-mobile">{groups.map(id=><div key={id} style={tone(color(id))}>
+      <button className="pf-project" onClick={()=>openProject(id)}><FolderKanban size={16}/>{model.name('projects',id)}<ChevronRight size={14}/></button>
+      {rows.filter(r=>r.project_id===id).map(r=><div className="pf-row" key={r.task_id}>
+        <button className="pf-member" style={sharedBy(r.identity_id!)>1?tone(shades[3]):undefined} onClick={()=>inspect(model.find('identities',r.identity_id))}>
+          <span className="net-orb"><Portrait id={r.identity_id!}/></span>{model.name('identities',r.identity_id)}
+          {sharedBy(r.identity_id!)>1&&<small>跨项目共享</small>}
+        </button>{item(r)}
+      </div>)}
+    </div>)}</div>
   </div>
 }

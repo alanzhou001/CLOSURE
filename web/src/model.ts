@@ -4,6 +4,8 @@ import { refPath } from './api'
 export const pages = ['首页', '空间', '运行', '智能体', '知识', '设置'] as const
 export type Page = typeof pages[number]
 export const names: Record<Resource['kind'], string> = {
+  mandates:'项目责任', signals:'协调', facets:'记忆分类', disclosures:'定向授权', retrievals:'检索快照',
+  recipes:'技能', licenses:'技能授权', invocations:'技能调用',
   intakes:'委托', proposals:'方案', applications:'建项回执', model_accounts:'模型账户', conversations:'私聊', connections:'模型连接', turns:'调用回执', identities:'长期身份', participations:'项目参与', spaces:'空间', missions:'目标', projects:'项目', teams:'团队', agents:'智能体', agent_specs:'规格',
   templates:'模板', graphs:'任务图', tasks:'任务', runs:'执行', decisions:'决策', reviews:'评审', messages:'消息',
   knowledge:'知识', knowledge_versions:'知识版本', snapshots:'输入快照', artifacts:'产物', budgets:'预算',
@@ -15,6 +17,7 @@ export const scopeLabels: Record<Scope['kind'], string> = {
   global:'全局', space:'空间', mission:'目标', project:'项目', task:'任务', agent:'智能体',
 }
 const stateLabels: Record<string, string> = {
+  open:'待协调', kept:'维持现状', rolled_back:'已回退',
   draft:'草稿',clarifying:'待澄清',review:'待审核',applied:'已建项',returned:'已退回',completed:'已完成', active:'启用', paused:'已暂停', archived:'已归档', provisioning:'准备中', ready:'就绪', pending:'待处理',
   running:'执行中', verifying:'待验证', blocked:'阻塞', succeeded:'已通过', failed:'失败', cancelled:'已取消',
   queued:'排队中', unknown:'结果未知', yielded:'已交还', stale:'已失效', proposed:'待核验', approved:'已批准',
@@ -37,6 +40,13 @@ export const utc = (v: string) => v ? new Date(v).toISOString() : null
 export const title = (r: Resource) => {
   switch (r.kind) {
     case 'identities': case 'agents': case 'spaces': case 'projects': case 'teams': case 'workers': case 'templates': return r.data.name
+    case 'signals': return ({conflict:'共享资源冲突',verification:'核验席位冲突',deadline:'截止时间临近',blocked:'执行阻塞',duplicate:'可能重复计算'})[r.data.family]
+    case 'recipes':return r.data.name+' · v'+r.data.revision
+    case 'facets':return r.data.context+' · v'+r.data.revision
+    case 'licenses':return ({read:'只读',execute:'可执行',revoked:'已收回'})[r.data.permission]+' · 技能 '+short(r.data.recipe_id)
+    case 'disclosures':return r.data.purpose+' · '+date(r.data.expires_at)+' 到期'
+    case 'retrievals':return r.data.purpose+' · '+r.data.hits.length+' 项'
+    case 'invocations':return '运行 v'+r.data.revision+' · '+r.data.summary
     case 'missions': case 'tasks': return r.data.objective
     case 'knowledge_versions': return r.data.body?.trim().slice(0, 70) || `知识版本 ${r.data.revision}`
     case 'connections': case 'capabilities': return r.data.alias
@@ -44,7 +54,7 @@ export const title = (r: Resource) => {
     case 'intakes': return r.data.display_name||'委托 · '+short(r.id)
     case 'proposals': return '方案 v'+r.data.number+' · '+label(r.data.state)
     case 'applications': return (r.data.operation==='append'?'追加回执':'建项回执')+' · '+short(r.data.project_id)
-    case 'turns': return (r.data.purpose==='probe'?'连接探测':r.data.purpose==='planning'?'规划':r.data.purpose==='execution'?'团队执行':'对话')+' · '+date(r.data.started_at)
+    case 'turns': return (r.data.purpose==='coordination'?'跨项目协调':r.data.purpose==='probe'?'连接探测':r.data.purpose==='planning'?'规划':r.data.purpose==='execution'?'团队执行':'对话')+' · '+date(r.data.started_at)
     case 'messages': return r.data.body.slice(0, 72)
     case 'approvals': return r.data.summary
     case 'budgets': return `${scopeLabels[r.data.scope.kind]} · ${r.data.unit}`
@@ -61,7 +71,8 @@ export const resourceState = (r: Resource) => {
   if ('state' in r.data) return r.data.state
   if ('status' in r.data) return typeof r.data.status === 'string' ? r.data.status : r.data.status.state
   if ('enabled' in r.data) return r.data.enabled ? 'active' : 'paused'
-  if (r.kind === 'grants') return r.data.revoked_at ? 'revoked' : 'active'
+  if (r.kind==='disclosures'&&Date.parse(r.data.expires_at)<=Date.now()&&!r.data.revoked_at)return 'expired'
+  if (r.kind === 'grants' || r.kind==='disclosures') return r.data.revoked_at ? 'revoked' : 'active'
   return ''
 }
 export const defaultLimits: Limits = {
@@ -116,7 +127,7 @@ export class Model {
   graph(project?: View<'projects'>) {
     return this.all('graphs').find(x => x.data.project_id === project?.id && x.data.revision === project.data.graph_revision)?.data
   }
-  within<K extends 'teams' | 'knowledge' | 'artifacts' | 'tasks' | 'messages' | 'blackboard'>(kind: K, projectId?: string) {
+  within<K extends 'teams' | 'knowledge' | 'artifacts' | 'tasks' | 'messages' | 'blackboard' | 'facets' | 'recipes' | 'licenses' | 'invocations' | 'retrievals'>(kind: K, projectId?: string) {
     return this.data.filter(row => row.kind === kind && (!projectId || ('project_id' in row.data && row.data.project_id === projectId))) as View<K>[]
   }
   get directory() { return this.all('identities').filter(p=>!p.data.temporary_until) }

@@ -10,6 +10,8 @@ import { artifactEvidence, date, label, names, resourceState, scopeLabels, short
 import { AgentForm, Budget, Capability, Grant, Member, MessageForm, MissionForm, Named, Rename, StateButtons, Steward, WithReason } from './forms'
 import { Approval, ApprovalSummary, Charge, KnowledgeActions, ReadEvidence, Reconcile, Review } from './evidence'
 
+import {IndexAction,ReuseDetail,SkillAction} from './Reuse'
+import {SignalCard,ProjectPortfolio,TaskQueue,Role,MandateHistory} from './Portfolio'
 function Details({row:r}:{row:Resource}) {
   const {model:m,open,focus,go,inspect}=useApp()
   const list=(items:Resource[],heading:string)=>items.length?<div><h3>{heading}</h3><Entries items={items}/></div>:null
@@ -27,7 +29,10 @@ function Details({row:r}:{row:Resource}) {
     case 'model_accounts':return <Button onClick={()=>go('设置')}>管理模型额度</Button>
     case 'intakes':case 'proposals':case 'applications':return <Launch text="查看委托与方案" initial={{id:r.kind==='intakes'?r.id:r.data.intake_id}}/>
     case 'identities':return <PersonDetail person={r}/>
-    case 'participations':return <Info rows={[['长期身份',link('identities',r.data.identity_id)],['执行身份',link('agents',r.data.agent_id)],['所属项目',link('projects',r.data.project_id)]]}/>
+    case 'facets':case 'disclosures':case 'retrievals':case 'recipes':case 'licenses':case 'invocations':return <ReuseDetail row={r}/>
+    case 'signals':return <SignalCard row={r}/>
+    case 'mandates':return <MandateHistory row={r}/>
+    case 'participations':return <><Role row={r}/><Info rows={[['长期身份',link('identities',r.data.identity_id)],['执行身份',link('agents',r.data.agent_id)],['所属项目',link('projects',r.data.project_id)]]}/></>
     case 'spaces':return <>
       {m.control?.data.m4&&<><SpaceContact space={r}/><IntakeBoard space={r.id}/></>}
       <Info rows={[[m.control?.data.m4?'项目内负责人':'负责人',link('agents',r.data.steward_id)]]}/>
@@ -52,6 +57,7 @@ function Details({row:r}:{row:Resource}) {
       {list(m.all('projects').filter(x=>x.data.mission_id===r.id),'责任项目')}
     </>
     case 'projects':return <>
+      <ProjectPortfolio pid={r.id}/>
       {m.all('applications').filter(a=>a.data.project_id===r.id).map(a=>
         <Launch key={a.id} text="查看建项回执" initial={{id:a.data.intake_id}}/>)}
       <Info rows={[['目标',link('missions',r.data.mission_id)],['任务图',r.data.graph_revision],['知识代次',r.data.knowledge_epoch],
@@ -106,6 +112,8 @@ function Details({row:r}:{row:Resource}) {
       const reviews=m.all('reviews').filter(x=>x.data.request.task_id===r.id)
       const active=!['succeeded','failed','cancelled'].includes(r.data.state)
       return <>
+        <TaskQueue id={r.id}/>
+        <SkillAction task={r}/>
         <Info rows={[['项目',link('projects',r.data.project_id)],['执行者',link('agents',r.data.assigned_agent_id)],
           ['优先级',r.data.priority],['截止',date(r.data.deadline)],['执行轮数',r.data.execution_rounds],
           ['尝试次数',r.data.attempts],['阻塞原因',r.data.blocked_reason],['验收标准',r.data.criteria.join(' · ')],
@@ -169,7 +177,7 @@ function Details({row:r}:{row:Resource}) {
     case 'knowledge_versions':return <>
       <Info rows={[['版本',r.data.revision],['知识条目',link('knowledge',r.data.item_id)],['作者',short(r.data.author_id)],['摘要',r.data.sha256]]}/>
       <pre>{r.data.body??'无权读取正文'}</pre>
-      <KnowledgeActions row={r}/>
+      <IndexAction v={r}/><KnowledgeActions row={r}/>
       {r.data.provenance.map(p=>{const item=m.resolve(p);return item&&<Entry key={p.id} item={item}/>})}
     </>
     case 'messages':return <>
@@ -253,7 +261,7 @@ function Details({row:r}:{row:Resource}) {
         <small>此处只读。当前接入状态见设置中的「接入与试点」。</small>
       </>:<Button onClick={()=>open('配置模拟能力',<Capability row={r}/>)}>配置能力</Button>}
     </>
-    case 'delegations':return <Info rows={[['父任务',link('tasks',r.data.parent_task_id)],['子任务',link('tasks',r.data.child_task_id)],['后继',link('tasks',r.data.resume_task_id)]]}/>
+    case 'delegations':return <Info rows={[['执行方式',r.data.choice?{spawn:'临时创建子 Agent',reuse:'委派给成员',self:'自行执行'}[r.data.choice]:'任务委派'],['父身份',link('agents',r.data.principal_id)],['执行身份',link('agents',r.data.executor_id)],['授权截止',date(r.data.expires_at)],['父任务',link('tasks',r.data.parent_task_id)],['子任务',link('tasks',r.data.child_task_id)],['后继',link('tasks',r.data.resume_task_id)]]}/>
     case 'system':return <Info rows={[['状态',r.data.paused?<Pause/>:<Play/>],['原因',r.data.reason],['执行代次',r.data.execution_epoch]]}/>
     default:return null
   }

@@ -162,6 +162,7 @@ def _reroute(tx, app, tid, comment):
             feedback_events=[],
             handoff_ids=[new.get(i, i) for i in previous["handoff_ids"]],
             approved_task=previous["approved_task"],
+            **{k:previous[k] for k in ("retrieval_id","retrieval_digest") if k in previous},
         )
         require(digest(teamwork.locked(task)) == previous["approved_task"], "APPROVAL_STALE")
         teamwork.grant(tx, task, m["work"], submit)

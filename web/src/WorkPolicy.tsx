@@ -35,7 +35,7 @@ function Spend({value,set}:{value:number,set:(n:number)=>void}){
 }
 
 export function WorkPolicy({doc:d,patch}:Edit){
-  const {model}=useApp()
+  const {model,session}=useApp()
   const account=model.all('model_accounts')[0]?.data
   const members=model.directory
   const connections=model.all('connections').filter(c=>c.data.enabled&&c.data.managed&&c.data.verified)
@@ -81,7 +81,7 @@ export function WorkPolicy({doc:d,patch}:Edit){
         {(!account?.enabled||!connections.length)&&<p className="notice warning">请先在设置中确认模型账户、验证连接并为身份分配主模型。仍可保存草稿。</p>}
         {!!d.tasks.length&&d.tasks.some(t=>t.method==='memo')&&<small>请核对“标准与任务”中每项执行方法。文稿需要人工复核。</small>}
         <Fields>
-          <Field name="人员安排"><select value={o.mode} onChange={e=>set({mode:e.target.value as Policy['mode'],delegate:false})}>
+          <Field name="人员安排"><select value={o.mode} onChange={e=>set({mode:e.target.value as Policy['mode'],delegate:false,spawn:false})}>
             <option value="auto">按任务匹配 · 可多人协作</option><option value="solo">全程一人</option>
           </select></Field>
           <Field name="调度目标"><select value={o.objective} onChange={e=>set({objective:e.target.value as Policy['objective']})}>
@@ -124,10 +124,31 @@ export function WorkPolicy({doc:d,patch}:Edit){
               <option value="">保持阻塞</option>{connections.map(c=><option key={c.id} value={c.id}>{c.data.alias}</option>)}
             </select></Field>
         </details>
-        <label className="check"><input type="checkbox" checked={o.allow_backup} onChange={e=>set({allow_backup:e.target.checked})}/>
+        <label className="check"><input type="checkbox" disabled={!!o.spawn} checked={o.allow_backup} onChange={e=>set({allow_backup:e.target.checked})}/>
           允许将备用模型列入方案，执行前重新探测并计费</label>
-        {!d.target&&o.mode==='auto'&&<label className="check"><input type="checkbox" checked={!!o.delegate} onChange={e=>set({delegate:e.target.checked})}/>
+        {!d.target&&o.mode==='auto'&&<label className="check"><input type="checkbox" checked={!!o.delegate} onChange={e=>set({delegate:e.target.checked,spawn:false})}/>
           有限委派 · 一项计算或摘录交给另一成员，核验后恢复报告任务</label>}
+        {!d.target&&o.mode==='auto'&&<label className="check">
+          <input type="checkbox" checked={!!o.spawn} onChange={e=>set({spawn:e.target.checked,delegate:false,allow_backup:false})}/>
+          允许指定成员自行创建一个临时子 Agent，或亲自执行。仅一项计算或摘录与一项说明，单层、共用额度，禁止转授。
+        </label>}
+        {!d.target?<details className="pf-config" open={!!(o.summary||o.hold||o.weight)}>
+          <summary>跨项目调度与协调权限</summary>
+          <Field name="按期交付权重" hint="1–100，同预算出现冲突时使用">
+            <input type="number" min="1" max="100" value={o.weight??1} onChange={e=>set({weight:Number(e.target.value)})}/>
+          </Field>
+          <label className="check"><input type="checkbox" checked={!!o.hold} onChange={e=>set({hold:e.target.checked})}/>
+            批准后暂缓派发，待我确认时序</label>
+          <label className="check"><input type="checkbox" checked={!!o.summary} onChange={e=>set({summary:e.target.checked})}/>
+            允许 CEO 在咨询时获得最小摘要。仅含匿名阶段、接单渠道、期限、权重及数量。</label>
+        </details>:<Field name="可选检索快照" hint="仅用于指定接收人的同用途末端任务。证据正文随该项任务出域，最多 2 KiB。">
+          <select value={o.retrieval_id??''} onChange={e=>set({retrieval_id:e.target.value||undefined})}>
+            <option value="">不附加跨域证据</option>
+            {model.all('retrievals').filter(r=>r.data.project_id===d.target?.project_id&&r.data.hits.length>0&&r.data.used_bytes<=2048&&
+              session.portfolio?.retrievals.some(t=>t.id===r.id&&t.current)&&
+              r.data.hits.every(h=>!h.disclosure_id||Date.parse(model.find('disclosures',h.disclosure_id)?.data.expires_at??'')>Date.now())).map(r=>
+              <option key={r.id} value={r.id}>{model.name('identities',r.data.identity_id)} · {r.data.purpose} · {short(r.id)}</option>)}
+          </select></Field>}
         <Research o={o} names={names} set={set}/>
         <small>如调整方式，请一并核对各任务的指派与执行方法。未决请求会保留占额，不会自动换人重试。</small>
       </>}
@@ -193,7 +214,12 @@ export function ManagedTemplates({doc:d,patch}:Edit){
 }
 
 export function Schedule({work,draft}:{work:WorkPlan,draft:Draft}){
+  const {model,session}=useApp()
   const config=draft.orchestration!
+  const inherited=model.find('mandates',draft.target?.project_id)?.data
+  const reading=model.find("retrievals",config.retrieval_id)
+  const canRead=reading&&session.state==='ready'&&session.portfolio?.retrievals.some(r=>r.id===reading.id&&r.current)&&
+    reading.data.hits.every(h=>!h.disclosure_id||Date.parse(model.find('disclosures',h.disclosure_id)?.data.expires_at??'')>Date.now())
   const manual=draft.tasks.flatMap(t=>draft.criteria.filter(c=>t.covers.includes(c.key)&&
     (t.method==='memo'||c.text.trim()!==standards[t.method])).map(c=>t.key+' · '+c.text))
   return <section className="work-config enabled" aria-label="建议分工">
@@ -224,6 +250,16 @@ export function Schedule({work,draft}:{work:WorkPlan,draft:Draft}){
     {config.study&&<details><summary>论文口径 · {config.study.locator} · 容差 {config.study.tolerance}</summary>
       <p>{config.study.source} · {config.study.dictionary}</p><pre>{config.study.table}</pre>
       <small>本地核对已封存的引文摘录与版本，不联网复核网页。原值、差值和引用将随已核验的成果发给报告成员。</small></details>}
+    {config.spawn&&<p>允许父 Agent 自主选择一次临时派生或亲自执行。仅限上列任务、主模型与指定工具，共用同一执行席位和费用上限。子 Agent 不可再派生，核验后恢复父任务。</p>}
+    {inherited?<p>沿用项目责任 · {inherited.hold?'等待你放行':'按授权调度'} · 权重 {inherited.weight} · {inherited.summary?'允许最小摘要':'不共享摘要'}</p>:
+      config.hold&&<p>批准后仍需你在首页放行。</p>}
+    {config.weight&&<p>项目权重 {config.weight}</p>}
+    {config.summary&&<p>允许协调者获取匿名阶段、接单渠道、期限、权重与待办数量。每次模型咨询仍需单独确认。</p>}
+    {reading&&<details open><summary>随任务出域的证据 · {reading.data.used_bytes} B</summary>
+      <small>{reading.data.purpose} · {model.name('identities',reading.data.identity_id)} · {reading.data.sha256}</small>
+      {!canRead?<p>授权已失效或快照需要重新核对。请重新检索。</p>:reading.data.hits.map(h=><div key={h.facet_id}>v{h.revision} · {model.name('facets',h.facet_id)}
+        <pre>{model.find('knowledge_versions',h.version_id)?.data.body}</pre></div>)}
+    </details>}
     {config.delegate&&<span className="work-person"><Check/> 一次委派，子任务核验通过后只恢复一次</span>}
     <small>每项最多返工 {config.retries} 次，自动重做和手动退回共用 · 授权截止 {date(work.until)}</small>
     {!!work.excluded.length&&<details><summary>不可用的路线 · {work.excluded.length}</summary>

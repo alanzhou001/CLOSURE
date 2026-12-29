@@ -171,6 +171,10 @@ def dispatch(kernel, request, op, q, body):
         return recheck().add(body["provider"], key, recheck)
 
     def invoke(tx):
+        if name == "getPortfolio":
+            from .overview import portfolio
+
+            return portfolio(tx)
         if name == "getIntake":
             from .intakes import detail
 
@@ -292,6 +296,7 @@ def route(kernel, op):
                 "connection.probe",
                 "turn.request",
                 "intake.plan",
+                "signal.consult",
             ):
                 from .dialogue import execute
 

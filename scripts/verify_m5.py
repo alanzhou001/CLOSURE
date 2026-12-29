@@ -11,7 +11,18 @@ from closure import crew_tools, code_case
 from closure.contract import ROOT, VERSION
 from closure.core import digest, fingerprint, parse
 from scripts.m4_live import check, read, git
-from scripts.m5_guard import LEDGER, NANO, SOURCES, PER_CALL, RETURN, journal, totals, card, upper_micro, upper_total
+from scripts.m5_guard import (
+    LEDGER,
+    NANO,
+    SOURCES,
+    PER_CALL,
+    RETURN,
+    journal,
+    totals,
+    card,
+    upper_micro,
+    upper_total,
+)
 
 ROUTES = ("coordinator", "agent", "space", "manual")
 REQUIRED = (*ROUTES, "changed", "single", "fault", "delegation", "fallback", "research", "engineering")
@@ -24,7 +35,7 @@ def price(row):
     return (row["input_tokens"] * i + row["output_tokens"] * o + 999999) // 1000000
 
 
-def reconcile(path, entries, passed):
+def reconcile(path, entries, passed, *, projects=1):
     result = (
         read(path / "usage.json")
         if (path / "usage.json").is_file()
@@ -35,7 +46,7 @@ def reconcile(path, entries, passed):
     if passed:
         check(
             len(entries) == len(calls) == len(by_work) == result["ledger_entries"]
-            and result["projects"] == 1,
+            and result["projects"] == projects,
             "Incomplete usage evidence",
         )
         check(

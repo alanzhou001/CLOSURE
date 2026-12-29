@@ -79,7 +79,7 @@ def test_t24_t28_upgrade_dialogue_rolls_back_and_preserves_history(tmp_path, rec
         assert state(db) == before
         migrate(db)
         after = state(db)
-        assert after == before | dict(revision="0009", views=0)
+        assert after == before | dict(revision="0010", views=0)
         k = Kernel(db, Settings(tmp_path / "files", tmp_path / "receiver", m4=True))
         k.settings.models = model_access.Vault(tmp_path.resolve() / "model-keys")
         conversation = k.rows("conversations")[0]
@@ -144,7 +144,7 @@ def test_t24_t30_upgrade_13_receipts_reviews_and_append(tmp_path, record_propert
         assert state(db) == before
         migrate(db)
         after = state(db)
-        assert after == before | dict(revision="0009", views=0)
+        assert after == before | dict(revision="0010", views=0)
         k = Kernel(db, Settings(tmp_path / "files", tmp_path / "receiver", m4=True))
         a, thread = prepare(k)
         [old] = k.rows("applications")
@@ -167,7 +167,7 @@ def test_t24_t30_upgrade_13_receipts_reviews_and_append(tmp_path, record_propert
         assert len(k.rows("projects")) == 2 and len(k.rows("applications")) == 3
         with pytest.raises(RuntimeError, match="Preserve conversation"):
             migrate(db, down=True)
-        assert state(db)["revision"] == "0009" and not k.rows("turns")
+        assert state(db)["revision"] == "0010" and not k.rows("turns")
         record_property(
             "commission_upgrade",
             dict(prior=prior, before=before, after=after, legacy=True, pending=True, append=True),
@@ -211,7 +211,7 @@ def test_t24_t31_upgrade_14_no_silent_authority(tmp_path):
                 conn.exec_driver_sql("DELETE FROM resources WHERE id='pending-migration'")
             assert state(db) == before
         migrate(db)
-        assert state(db) == before | dict(revision="0009", views=0)
+        assert state(db) == before | dict(revision="0010", views=0)
         k = Kernel(db, Settings(tmp_path / "files", tmp_path / "receiver", m4=True))
         actor = managed(k)
         [existing] = k.rows("applications")

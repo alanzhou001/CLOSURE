@@ -45,7 +45,7 @@ def bearer(kernel, token):
     return TestClient(
         create_app(kernel),
         base_url=kernel.settings.origin + "/api/v1/",
-        headers={"X-Closure-Contract": "1.5.0", "Authorization": "Bearer " + token},
+        headers={"X-Closure-Contract": "1.6.0", "Authorization": "Bearer " + token},
     )
 
 
@@ -81,7 +81,7 @@ def narrow(kernel, w):
 
 
 def test_t03_every_command_has_a_positive_and_negative_wire_case():
-    assert len(MATRIX) == 58
+    assert len(MATRIX) == 72
     assert set(MATRIX) == {name.split("/", 1)[1] for name in EXAMPLES if name.startswith("accept/")}
     assert set(MATRIX) == {name.split("/", 1)[1] for name in EXAMPLES if name.startswith("reject/")}
     assert set(MATRIX) - set(OWNER_M1) == {
@@ -115,6 +115,20 @@ def test_t03_every_command_has_a_positive_and_negative_wire_case():
         "proposal.expire",
         "proposal.approve_apply",
         "delivery.decide",
+        "mandate.configure",
+        "participation.role",
+        "participation.reader",
+        "facet.index",
+        "disclosure.grant",
+        "disclosure.revoke",
+        "retrieval.freeze",
+        "recipe.propose",
+        "recipe.check",
+        "recipe.rollback",
+        "recipe.license",
+        "recipe.invoke",
+        "signal.consult",
+        "signal.decide",
     }
     assert set(RUN_M1) == {
         "agent.create",
@@ -444,9 +458,34 @@ def test_t03_authorized_run_and_lost_authority(kernel, name):
 @pytest.mark.parametrize(
     "name", [name for name, rule in MATRIX.items() if rule["version_rule"] == "upsert"]
 )
-def test_t03_versioned_upsert_requires_matching_current_resource(kernel, name, tmp_path):
+def test_t03_versioned_upsert_requires_matching_current_resource(kernel, name, tmp_path, monkeypatch):
     body = sample(name)
-    if name in {"account.configure", "connection.configure"}:
+    if name == "mandate.configure":
+        from tests.test_m4_identity import bind, identity
+        from tests.test_mandates import lead
+
+        kernel.settings.m4 = True
+        w = world(kernel)
+        person = identity(kernel)
+        bind(kernel, person, w)
+        body["payload"] = lead(w, person)
+    elif name == "recipe.license":
+        from tests.test_recipes import delivered
+        from tests.test_teamwork import decide
+
+        actor, _, person, w, _, _, record, tid, _, columns = delivered(kernel, tmp_path, monkeypatch)
+        decide(kernel, actor, record)
+        request = dict(
+            task_id=tid, previous_id=None, name="分组核对", description="核对单位", columns=columns
+        )
+        recipe = kernel.command("recipe.propose", request, kernel.row("tasks", tid)["version"], actor)[
+            "resource"
+        ]["id"]
+        kernel.command("recipe.check", dict(recipe_id=recipe), 1, actor)
+        body["payload"] = dict(
+            recipe_id=recipe, project_id=w.project, identity_id=person, permission="read"
+        )
+    elif name in {"account.configure", "connection.configure"}:
         from closure.model_access import Vault
         from tests.test_m4_model_access import allowance, models, settings
 
@@ -462,7 +501,13 @@ def test_t03_versioned_upsert_requires_matching_current_resource(kernel, name, t
     with owner(kernel) as user:
         receipt = preview_commit(kernel, user, body, None)
         ident = receipt["resource"]["id"]
-        if name == "account.configure":
+        if name == "mandate.configure":
+            target = kernel.row("mandates", ident)
+            body["payload"].update(weight=3)
+        elif name == "recipe.license":
+            target = kernel.row("licenses", ident)
+            body["payload"].update(permission="execute")
+        elif name == "account.configure":
             target = kernel.row("model_accounts", ident)
             body["payload"].update(max_calls=24)
         elif name == "connection.configure":

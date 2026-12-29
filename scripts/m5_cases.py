@@ -48,7 +48,7 @@ def wait_for(get, ready, seconds=70):
     raise RuntimeError("Owner observation timed out")
 
 
-def setup(user, trial, profile=None):
+def setup(user, trial, profile=None, *, roles=ROLES, hours=1):
     # A later project in the same paid test account reuses only the two
     # verified connections. No second account, probe replay or ledger reset.
     if profile:
@@ -74,7 +74,7 @@ def setup(user, trial, profile=None):
         return engineers, profile["until"]
 
     route = trial["route"]
-    end = datetime.now(UTC) + timedelta(hours=1)
+    end = datetime.now(UTC) + timedelta(hours=hours)
     billing = user.command(
         "account.configure", dict(max_calls=24, max_micro_usd=120000, enabled=True, expires=stamp(end))
     )["resource"]
@@ -84,7 +84,7 @@ def setup(user, trial, profile=None):
         providers.reverse()
     people = []
     links = []
-    for i, (name, role) in enumerate(ROLES.items()):
+    for i, (name, role) in enumerate(roles.items()):
         model = providers[i]
         connection = user.command(
             "connection.configure",

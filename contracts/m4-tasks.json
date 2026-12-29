@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "baseline": "de34251403f11db611ef531903ebae890d6f85cc",
   "work": {
     "M4-00": {
@@ -236,6 +236,93 @@
         "tests/test_reproduction.py"
       ],
       "online": true
+    },
+    "M6-01": {
+      "name": "多目标与跨项目角色",
+      "after": [
+        "M5-08"
+      ],
+      "gate": "T42",
+      "offline": [
+        "tests/test_mandates.py"
+      ],
+      "online": false
+    },
+    "M6-02": {
+      "name": "共享资源排程",
+      "after": [
+        "M6-01"
+      ],
+      "gate": "T43",
+      "offline": [
+        "tests/test_optimizer.py",
+        "tests/test_teamwork.py",
+        "tests/test_portfolio.py",
+        "tests/test_dispatch.py",
+        "tests/test_spawn.py"
+      ],
+      "online": false
+    },
+    "M6-03": {
+      "name": "分域记忆与证据检索",
+      "after": [
+        "M6-01"
+      ],
+      "gate": "T44",
+      "offline": [
+        "tests/test_facets.py"
+      ],
+      "online": false
+    },
+    "M6-04": {
+      "name": "经验与技能复用",
+      "after": [
+        "M6-03"
+      ],
+      "gate": "T45",
+      "offline": [
+        "tests/test_recipes.py"
+      ],
+      "online": false
+    },
+    "M6-05": {
+      "name": "总协调者主动跟进",
+      "after": [
+        "M6-02",
+        "M6-03"
+      ],
+      "gate": "T46",
+      "offline": [
+        "tests/test_signals.py"
+      ],
+      "online": true
+    },
+    "M6-06": {
+      "name": "全局协作视图与待办",
+      "after": [
+        "M6-02",
+        "M6-03"
+      ],
+      "gate": "T47",
+      "offline": [
+        "tests/test_overview.py",
+        "web/tests/portfolio.spec.ts"
+      ],
+      "online": false
+    },
+    "M6-07": {
+      "name": "跨项目使用验收",
+      "after": [
+        "M6-04",
+        "M6-05",
+        "M6-06"
+      ],
+      "gate": "T48",
+      "offline": [
+        "tests/test_portfolio_flow.py",
+        "web/tests/portfolio-flow.spec.ts"
+      ],
+      "online": true
     }
   },
   "live_evidence": [
@@ -250,7 +337,11 @@
     "scripts/m5_cases.py",
     "scripts/verify_m5.py",
     "web/live/team.paid.ts",
-    "web/live/team.config.ts"
+    "web/live/team.config.ts",
+    "scripts/m6_live.py",
+    "scripts/m6_idle.py",
+    "scripts/verify_m6.py",
+    "web/live/portfolio.paid.ts"
   ],
   "team_baseline": "5b59c37cb210add0d434cbcd9b3526d0733e41ec",
   "diagnostics": [
@@ -263,5 +354,6 @@
         "scripts/schedule_benchmark.py"
       ]
     }
-  ]
+  ],
+  "portfolio_baseline": "ca2af5af108ce9188b0d720fee745ac1b95488d5"
 }

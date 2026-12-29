@@ -209,7 +209,7 @@ def _discover(session, tool_name=TOOL, pin=TOOL_DIGEST):
         {
             "protocolVersion": PROTOCOL,
             "capabilities": {},
-            "clientInfo": {"name": "closure", "version": "1.5.0"},
+            "clientInfo": {"name": "closure", "version": "1.6.0"},
         },
     )
     caps = result.get("capabilities")

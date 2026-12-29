@@ -43,13 +43,13 @@ const traces = {
   effect_confirmed: 'AttemptState', approval_consumed: 'ApprovalState', abandoned_review: 'ReviewState',
 }
 
-test('all 156 definitions compile and 375 JSON cases agree, including the failing pointer and rule', () => {
+test('all 179 definitions compile and 434 JSON cases agree, including the failing pointer and rule', () => {
   assert.equal(schema.$schema, 'https://json-schema.org/draft/2020-12/schema')
-  assert.equal(Object.keys(schema.$defs).length, 156)
+  assert.equal(Object.keys(schema.$defs).length, 179)
   Object.keys(schema.$defs).forEach(validator)
-  assert.equal(new Set(corpus.map(c => c.name)).size, 375)
-  assert.equal(corpus.length, 375)
-  assert.equal(corpus.filter(c => c.valid).length, 264)
+  assert.equal(new Set(corpus.map(c => c.name)).size, 434)
+  assert.equal(corpus.length, 434)
+  assert.equal(corpus.filter(c => c.valid).length, 309)
   for (const { name, valid, data, error, definition } of corpus) {
     const validate = validator(definition)
     assert.equal(validate(data), valid, name)
@@ -67,11 +67,11 @@ test('all 11 incompatible legacy messages rejected', () => {
   for (const { definition, data } of incompatible) assert.equal(validator(definition)(data), false, definition)
 })
 
-test('58 command declarations agree on allowed callers, minimum phase and payload type', () => {
+test('72 command declarations agree on allowed callers, minimum phase and payload type', () => {
   const matrix = read('contracts/commands.json')
   assert.equal(matrix.version, api.info.version)
   const commands = schema.$defs.Command.oneOf
-  assert.equal(commands.length, 58)
+  assert.equal(commands.length, 72)
   assert.deepEqual(commands.map(branch => branch.properties.type.const).sort(), Object.keys(matrix.commands).sort())
   for (const branch of commands) {
     const rule = matrix.commands[branch.properties.type.const]
@@ -81,7 +81,7 @@ test('58 command declarations agree on allowed callers, minimum phase and payloa
     assert.equal(branch['x-live-guard'], rule.live_guard)
     assert.equal(branch.properties.payload.$ref, '#/$defs/' + rule.payload)
   }
-  assert.equal(Object.keys(api.paths).length, 31)
+  assert.equal(Object.keys(api.paths).length, 32)
   assert.deepEqual(api.paths['/reviews/{review_id}/evidence/{id}'].get.security, [{ ownerSession: [] }, { m4OwnerSession: [] }])
   assert.equal(api.components.securitySchemes.ownerSession.name, 'closure_session')
   assert.equal(api.components.securitySchemes.m4OwnerSession.name, 'closure_m4_session')
@@ -108,7 +108,7 @@ test('28 handoffs and 9 state traces meet the contract', () => {
   }
 })
 
-test('TypeScript accepts the 264 positive examples and all 28 handoffs as literal inputs', () => {
+test('TypeScript accepts the 309 positive examples and all 28 handoffs as literal inputs', () => {
   // Type-check in memory. Fixture bodies are never compiled into the app.
   const checks = [
     ...corpus.filter(c => c.valid),

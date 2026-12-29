@@ -10,12 +10,13 @@ import { readFileSync } from 'node:fs'
 // in production. The schema is local and must never be supplied by a client.
 function checks(): Plugin {
   const name = 'virtual:closure-guards'
+  const intake = 'virtual:closure-intake'
   const actions = 'virtual:closure-actions'
   return {
     name,
-    resolveId: id => id === name || id === actions ? '\0' + id : undefined,
+    resolveId: id => id === name || id === actions || id === intake ? '\0' + id : undefined,
     async load(id) {
-      if (id !== '\0' + name && id !== '\0' + actions) return
+      if (id !== '\0' + name && id !== '\0' + actions && id !== '\0' + intake) return
       const file = new URL('../contracts/domain.schema.json', import.meta.url)
       const schema = JSON.parse(readFileSync(file, 'utf8'))
       const ajv = new Ajv2020({
@@ -27,7 +28,7 @@ function checks(): Plugin {
       Object.assign(schema.$defs.Resource, { type: 'object', discriminator: { propertyName: 'kind' } })
       Object.assign(schema.$defs.Command, { type: 'object', discriminator: { propertyName: 'type' } })
       ajv.addSchema(schema)
-      const names = id === '\0' + actions ? ['Command'] : ['ModelDirectory', 'KeyHandle', 'IntakeDetail', 'PlanningQuote', 'Resource', 'SnapshotView', 'Event', 'Csrf', 'IdentityMaterials', 'DialogueGateway', 'ConversationHistory', 'Preview', 'CommandResult', 'Error', 'ArtifactRef']
+      const names = id === '\0' + actions ? ['Command'] : id === '\0' + intake ? ['IntakeDetail', 'PlanningQuote'] : ['ModelDirectory', 'KeyHandle', 'Resource', 'SnapshotView', 'Event', 'Csrf', 'IdentityMaterials', 'DialogueGateway', 'ConversationHistory', 'Preview', 'CommandResult', 'Error', 'ArtifactRef']
       const exported = Object.fromEntries(names.map(k => [k, schema.$id + '#/$defs/' + k]))
       const contents = standalone(ajv, exported)
       const result = await build({
@@ -49,6 +50,7 @@ export default defineConfig({
       output: {
         manualChunks(id) {
           if (id.includes('virtual:closure-guards')) return 'contract-guards'
+          if (id.includes('virtual:closure-intake')) return 'intake-guards'
           if (id.includes('virtual:closure-actions')) return 'command-guards'
           if (id.includes('@xyflow')) return 'graph'
         },

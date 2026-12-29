@@ -1,5 +1,5 @@
 {
-  "version": "1.5.0",
+  "version": "1.6.0",
   "commands": {
     "space.create": {
       "target": "新 Space",
@@ -905,6 +905,216 @@
         "T32"
       ],
       "payload": "DeliveryDecision",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "mandate.configure": {
+      "target": "项目负责人、权重与协调范围",
+      "cas": "新建 null，更新责任版本",
+      "tests": [
+        "T42"
+      ],
+      "payload": "MandateConfigure",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "upsert"
+    },
+    "participation.role": {
+      "target": "项目内分工",
+      "cas": "参与关系版本",
+      "tests": [
+        "T42"
+      ],
+      "payload": "ParticipationRole",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "participation.reader": {
+      "target": "显式建立项目只读身份",
+      "cas": "项目版本",
+      "tests": [
+        "T44"
+      ],
+      "payload": "ParticipationReader",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "facet.index": {
+      "target": "已接受来源的分类与适用范围",
+      "cas": "知识版本号",
+      "tests": [
+        "T44"
+      ],
+      "payload": "FacetIndex",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "disclosure.grant": {
+      "target": "定向用途与期限",
+      "cas": "来源分类版本",
+      "tests": [
+        "T44"
+      ],
+      "payload": "DisclosureGrant",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "disclosure.revoke": {
+      "target": "收回定向共享",
+      "cas": "定向授权版本",
+      "tests": [
+        "T44"
+      ],
+      "payload": "DisclosureRevoke",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "retrieval.freeze": {
+      "target": "按项目和身份固定可见片段",
+      "cas": "null，读取当前授权",
+      "tests": [
+        "T44"
+      ],
+      "payload": "RetrievalFreeze",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "create"
+    },
+    "recipe.propose": {
+      "target": "签收任务提议技能版本",
+      "cas": "任务版本",
+      "tests": [
+        "T45"
+      ],
+      "payload": "RecipePropose",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "recipe.check": {
+      "target": "隔离检查并启用",
+      "cas": "待检版本",
+      "tests": [
+        "T45"
+      ],
+      "payload": "RecipeCheck",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "recipe.rollback": {
+      "target": "回退已检查版本",
+      "cas": "活动版本",
+      "tests": [
+        "T45"
+      ],
+      "payload": "RecipeRollback",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "recipe.license": {
+      "target": "项目内技能可见与调用范围",
+      "cas": "新建 null，更新授权版本",
+      "tests": [
+        "T45"
+      ],
+      "payload": "RecipeLicense",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "upsert"
+    },
+    "recipe.invoke": {
+      "target": "本项目材料调用固定技能",
+      "cas": "授权版本",
+      "tests": [
+        "T45"
+      ],
+      "payload": "RecipeInvoke",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "signal.consult": {
+      "target": "协调者按授权摘要比较时序",
+      "cas": "冲突版本与连接版本",
+      "tests": [
+        "T46"
+      ],
+      "payload": "SignalConsult",
+      "min_phase": "M4",
+      "scope_by": "owner",
+      "principals": [
+        "ownerSession"
+      ],
+      "live_guard": false,
+      "version_rule": "update"
+    },
+    "signal.decide": {
+      "target": "维持现状或批准顺序",
+      "cas": "冲突版本与资源水位",
+      "tests": [
+        "T46"
+      ],
+      "payload": "SignalDecide",
       "min_phase": "M4",
       "scope_by": "owner",
       "principals": [

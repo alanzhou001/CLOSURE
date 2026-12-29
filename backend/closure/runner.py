@@ -259,6 +259,10 @@ def tick(kernel, until_idle=False, *, boot=False):
             schedule.fire(tx)
             operations.daily(tx)
             decision.schedule(tx)
+            if tx.settings.m4:
+                from .followup import scan
+
+                scan(tx)
             planning.poll(tx)
             if any(r["data"]["state"] == "queued" for r in tx.all("runs")):
                 return True
@@ -266,7 +270,8 @@ def tick(kernel, until_idle=False, *, boot=False):
                 until_idle
                 and verified
                 and any(
-                    j["data"]["state"] == "assigned"
+                    j["data"]["state"] in ("waiting","assigned")
+                    and tx.settings.verification_slots>0
                     and tx.get("tasks", j["data"]["request"]["task_id"])["meta"].get("work_id")
                     for j in tx.all("_verification_jobs")
                 )

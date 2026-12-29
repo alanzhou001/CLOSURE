@@ -293,6 +293,7 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
   const [voiding,setVoiding]=useState(false)
   const direct=(row?.data.source??initial.source)?.prepared_at===null
   const append=!!doc.target
+  const held=doc.target?app.model.find('mandates',doc.target.project_id)?.data.hold:doc.orchestration?.hold
   const outdated=drifted(app.model,doc.target)&&step!=='receipt'
   const operation=append?'追加':'建项'
   const requiresBudget=!!review?.budget_changes?.length
@@ -368,7 +369,7 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
       {step==='review'&&(previewing?<><div className="plan-callout">结构检查已通过。送审后保留此版本，不会立即建项或执行。</div>
         <Document doc={doc}/></>:review&&<Packet e={e}/>)}
       {step==='confirm'&&review&&<>
-        <div className="plan-callout"><b>批准方案 v{review.data.number} 并{append?'向所选项目追加任务':'建立项目'}</b><p>{review.work?'核对下方执行人、模型、工具、凭据版本和最高费用，确认后自动启动。':'批准后本地执行器可以领取任务。本次不批准任何外部动作。'}</p>
+        <div className="plan-callout"><b>批准方案 v{review.data.number} 并{append?'向所选项目追加任务':'建立项目'}</b><p>{review.work?(held?'核对下方执行人、模型、工具、凭据版本和最高费用，批准后等待你放行。':'核对下方执行人、模型、工具、凭据版本和最高费用，确认后自动启动。'):'批准后本地执行器可以领取任务。本次不批准任何外部动作。'}</p>
           <code>{review.data.digest}</code></div>
         <Packet e={e}/>
         {requiresBudget&&<label className="check"><input type="checkbox" checked={allowBudget} onChange={ev=>setAllowBudget(ev.target.checked)}/>
@@ -376,7 +377,7 @@ export function EditorPane({initial,chat}:{initial:Initial,chat?:ChatPanel}){
         {review.work&&<label className="check"><input type="checkbox" checked={allowExecution} onChange={ev=>setAllowExecution(ev.target.checked)}/>
           我授权本版团队调用所列模型与工具、发送所列数据，最多 {review.work.calls} 次、{price(review.work.micro)}。成果另行验收。</label>}
         <label className="check"><input type="checkbox" checked={consent} onChange={ev=>setConsent(ev.target.checked)}/>
-          我已核对本版内容、身份、材料和次数上限，同意{append?'向这个项目追加':'创建'}并运行{review.work?'本批任务':'本地任务'}。</label>
+          我已核对本版内容、身份、材料和次数上限，同意{append?'向这个项目追加':'创建'}{held?'并等待放行':'并运行'+(review.work?'本批任务':'本地任务')}。</label>
       </>}
       {step==='receipt'&&<Applied e={e} chat={chat}/>}
       {!!row?.clarifications?.length&&<details className="plan-details"><summary>此前的澄清记录 · {row.clarifications.length} 轮</summary>

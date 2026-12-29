@@ -1,16 +1,17 @@
-"""One explicit handoff to a preapproved child. No authority to spawn further work."""
+"""One approved step. Use a teammate or let an authorized parent choose isolation."""
 
-from . import execution, goals, teamwork
+from . import execution, goals, spawning, teamwork
 from .core import digest, require, stamp
 
 
 def validate(draft):
     opts = draft["orchestration"]
-    if not opts.get("delegate"):
+    if not (opts.get("delegate") or opts.get("spawn")):
         return
     tasks = draft["tasks"]
     require(
         opts["mode"] == "auto"
+        and not (opts.get("delegate") and opts.get("spawn"))
         and "target" not in draft
         and len(tasks) == 2
         and tasks[1]["method"] == "synthesis"
@@ -24,11 +25,12 @@ def validate(draft):
 
 def prepare(tx, app):
     m = app["meta"]
-    if not m["policy"].get("delegate"):
+    if not (m["policy"].get("delegate") or m["policy"].get("spawn")):
         return
     first, second = m["work"]["assignments"]
     require(
-        first["identity_id"] != second["identity_id"] and second["route"] == "primary", "SCOPE_DENIED"
+        (first["identity_id"] == second["identity_id"]) == bool(m["policy"].get("spawn"))
+        and second["route"] == "primary", "SCOPE_DENIED"
     )
     child = tx.get("tasks", m["mapping"][first["key"]])
     parent = tx.get("tasks", m["mapping"][second["key"]])
@@ -49,11 +51,11 @@ def request(tx, run):
         and child["meta"]["work_id"] == app["id"]
         and child["id"] in task["meta"]["handoff_ids"]
         and run["data"]["segment_kind"] == "work"
-        and app["meta"]["policy"].get("delegate")
+        and (app["meta"]["policy"].get("delegate") or app["meta"]["policy"].get("spawn"))
         and not task["meta"].get("delegation_id"),
         "SCOPE_DENIED",
     )
-    return dict(
+    directive = dict(
         tool="team.delegate",
         arguments=dict(
             child=a["key"],
@@ -64,12 +66,14 @@ def request(tx, run):
             scope=digest([a, app["data"]["digest"]])[:16],
         ),
     )
+    return spawning.options(tx, app, child, directive)
 
 
 def release(tx, run, returned):
     execution.validate(tx, run)
-    required = request(tx, run)
-    require(required and digest(returned) == digest(required), "SCOPE_DENIED")
+    allowed = request(tx, run) or []
+    required = next((opt for opt in allowed if digest(returned)==digest(opt)), None)
+    require(required, "SCOPE_DENIED")
     parent = tx.get("tasks", run["data"]["task_id"])
     child = tx.get("tasks", parent["meta"]["release_child"])
     app = teamwork.scope(tx, child)
@@ -80,6 +84,11 @@ def release(tx, run, returned):
         and not any(e["data"]["parent_task_id"] == parent["id"] for e in tx.all("delegations")),
         "INVALID_TRANSITION",
     )
+    key = required["tool"]
+    principal = run["meta"]["principal_agent_id"]
+    if key == "team.spawn":
+        spawning.create(tx, child, app, principal)
+    executor = child["meta"]["assignment"]["agent_id"]
     # Continue the exact same immutable task and round using one existing
     # recovery point. The parent holds no slot or lease while waiting.
     execution.yield_run(tx, run, "delegate")
@@ -93,6 +102,9 @@ def release(tx, run, returned):
             child_task_id=child["id"],
             resume_task_id=parent["id"],
             state="waiting",
+            choice={"team.delegate":"reuse", "team.spawn":"spawn", "team.self":"self"}[key],
+            principal_id=principal, executor_id=executor,
+            expires_at=tx.get("agents",executor)["data"]["expires_at"],
         ),
         dict(
             project_id=tx.project(parent),

@@ -177,7 +177,7 @@ def serve():
 
 
 @contextmanager
-def controller(pg, home, path, offline, log, case=None, series=None):
+def controller(pg, home, path, offline, log, case=None, series=None, *, portfolio=False):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         origin = f"http://127.0.0.1:{sock.getsockname()[1]}"
@@ -204,6 +204,8 @@ def controller(pg, home, path, offline, log, case=None, series=None):
         CLOSURE_EVIDENCE=str(path),
         CLOSURE_PUBLIC_RUN="team-offline" if offline else "team-guarded",
     )
+    if portfolio:
+        env["CLOSURE_PUBLIC_RUN"] = "m6-offline" if offline else "m6-guarded"
     links = {}
     for provider, key in model_access.PROVIDERS.items():
         if offline:
@@ -217,7 +219,15 @@ def controller(pg, home, path, offline, log, case=None, series=None):
     if case:
         backend["CLOSURE_ENGINEERING_CASE"] = str(case)
     child = subprocess.Popen(
-        [sys.executable, "-c", "from scripts.m5_live import serve;serve()"],
+        [
+            sys.executable,
+            "-c",
+            (
+                "from scripts.m6_live import serve;serve()"
+                if portfolio
+                else "from scripts.m5_live import serve;serve()"
+            ),
+        ],
         cwd=ROOT,
         env=backend,
         stdout=log,
@@ -252,7 +262,7 @@ def controller(pg, home, path, offline, log, case=None, series=None):
             child.wait()
 
 
-def snapshot(pg, home, path, series=None):
+def snapshot(pg, home, path, series=None, *, portfolio=False):
     result = collect(pg.url)
     engine = connect(pg.url)
     keep = {
@@ -279,6 +289,15 @@ def snapshot(pg, home, path, series=None):
         "snapshots": "manifest",
         "_check_reports": "",
     }
+    if portfolio:
+        keep.update(
+            mandates="preferred",
+            signals="cohort closed",
+            _verification_jobs="",
+            agent_specs="",
+            grants="",
+            model_accounts="",
+        )
     resources = defaultdict(list)
     try:
         with engine.connect() as db:
@@ -396,7 +415,13 @@ def locked(root, name, offline, case, series=None):
                 completed=success,
             ),
         )
-        print("simulated" if offline else "guarded", totals(after), "max micro-USD", upper_total(after), flush=True)
+        print(
+            "simulated" if offline else "guarded",
+            totals(after),
+            "max micro-USD",
+            upper_total(after),
+            flush=True,
+        )
 
 
 def main():

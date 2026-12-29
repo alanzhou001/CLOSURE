@@ -9,6 +9,9 @@ def _revoked(tx, row):
 
     agent = tx.get("agents", row["data"]["agent_id"])
     tx.touch(row)["data"].update(state="revoked", revoked_at=stamp(tx.now))
+    from . import mandates
+
+    mandates.revoked(tx, row)
     organization.invalidate(tx, agent)
     # Fence active work before releasing control. Do not move data, change
     # unrelated grants, or convert an unresolved call into a new attempt.
@@ -16,7 +19,7 @@ def _revoked(tx, row):
         if run["data"]["state"] not in ("queued", "running"):
             continue
         principal = tx.get("agents", run["meta"]["principal_agent_id"])
-        if any(a["id"] == agent["id"] for a in _agents(tx, principal)):
+        if any(agent["id"] in (a["id"], a["meta"].get("seat_id")) for a in _agents(tx, principal)):
             tx.touch(run)["data"]["stop_requested"] = True
     return row
 
