@@ -1,0 +1,391 @@
+{
+  "inputs_sha256": "887a585f7eea7c476bda3b0512a935e1c9b3b606ce7679c9381948440c355fd4",
+  "n": 1200,
+  "point_forecast": {
+    "binding": 288,
+    "candidate": 2470,
+    "certificates": {
+      "all_on_time": 41,
+      "forecast_bound": 72,
+      "rollout": 287
+    },
+    "matched": 159,
+    "n": 400,
+    "optimum": 3064,
+    "planning_p95_us": 1640,
+    "reference_p95_us": 38028,
+    "seed": 8219704
+  },
+  "policies": {
+    "certified": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 2917,
+      "check_p95": 4048,
+      "cost": 6267900,
+      "cpu_p95": 5172,
+      "early_exits": 325,
+      "evaluations": 12552,
+      "flow": 339978615,
+      "losses": 152,
+      "mean_delta": 0.9991666666666666,
+      "ontime": 1729,
+      "opportunities": 5579,
+      "paired_interval": [
+        0.8625,
+        1.1266666666666667
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 4673,
+      "verified": 4389,
+      "wait_p95": 27403,
+      "wins": 493,
+      "worst": 98879
+    },
+    "density": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4046,
+      "cost": 6267900,
+      "cpu_p95": 173,
+      "early_exits": 0,
+      "evaluations": 0,
+      "flow": 331937251,
+      "losses": 178,
+      "mean_delta": 0.9416666666666667,
+      "ontime": 1593,
+      "opportunities": 0,
+      "paired_interval": [
+        0.8116666666666666,
+        1.075
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 4604,
+      "verified": 4389,
+      "wait_p95": 27322,
+      "wins": 468,
+      "worst": 110527
+    },
+    "early": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4040,
+      "cost": 6267900,
+      "cpu_p95": 6024,
+      "early_exits": 325,
+      "evaluations": 16500,
+      "flow": 336995504,
+      "losses": 142,
+      "mean_delta": 1.145,
+      "ontime": 1781,
+      "opportunities": 5507,
+      "paired_interval": [
+        1.0083333333333333,
+        1.2775
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 4848,
+      "verified": 4389,
+      "wait_p95": 27462,
+      "wins": 525,
+      "worst": 114934
+    },
+    "edd": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4154,
+      "cost": 6267900,
+      "cpu_p95": 175,
+      "early_exits": 0,
+      "evaluations": 0,
+      "flow": 340074192,
+      "losses": 93,
+      "mean_delta": 0.1925,
+      "ontime": 1494,
+      "opportunities": 0,
+      "paired_interval": [
+        0.1175,
+        0.2733333333333333
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 3705,
+      "verified": 4389,
+      "wait_p95": 26607,
+      "wins": 160,
+      "worst": 90640
+    },
+    "fifo": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4884,
+      "cost": 6267900,
+      "cpu_p95": 232,
+      "early_exits": 0,
+      "evaluations": 0,
+      "flow": 377012843,
+      "losses": 452,
+      "mean_delta": -0.7291666666666666,
+      "ontime": 1055,
+      "opportunities": 0,
+      "paired_interval": [
+        -0.8558333333333333,
+        -0.595
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 2599,
+      "verified": 4389,
+      "wait_p95": 22970,
+      "wins": 194,
+      "worst": 91540
+    },
+    "m5": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4189,
+      "cost": 6267900,
+      "cpu_p95": 172,
+      "early_exits": 0,
+      "evaluations": 0,
+      "flow": 343182732,
+      "losses": 0,
+      "mean_delta": 0,
+      "ontime": 1401,
+      "opportunities": 0,
+      "paired_interval": [
+        0,
+        0
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 3474,
+      "verified": 4389,
+      "wait_p95": 28061,
+      "wins": 0,
+      "worst": 85571
+    },
+    "path": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4710,
+      "cost": 6267900,
+      "cpu_p95": 166,
+      "early_exits": 0,
+      "evaluations": 0,
+      "flow": 352846760,
+      "losses": 272,
+      "mean_delta": -0.44416666666666665,
+      "ontime": 1190,
+      "opportunities": 0,
+      "paired_interval": [
+        -0.5375,
+        -0.35
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 2941,
+      "verified": 4389,
+      "wait_p95": 26727,
+      "wins": 85,
+      "worst": 85571
+    },
+    "path_rollout": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4075,
+      "cost": 6267900,
+      "cpu_p95": 13203,
+      "early_exits": 0,
+      "evaluations": 0,
+      "flow": 340402273,
+      "losses": 179,
+      "mean_delta": 0.6508333333333334,
+      "ontime": 1647,
+      "opportunities": 0,
+      "paired_interval": [
+        0.53,
+        0.7658333333333334
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 4255,
+      "verified": 4389,
+      "wait_p95": 26904,
+      "wins": 407,
+      "worst": 108025
+    },
+    "point": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4004,
+      "cost": 6267900,
+      "cpu_p95": 6054,
+      "early_exits": 0,
+      "evaluations": 17180,
+      "flow": 336876274,
+      "losses": 143,
+      "mean_delta": 1.1558333333333333,
+      "ontime": 1783,
+      "opportunities": 5511,
+      "paired_interval": [
+        1.0208333333333333,
+        1.2866666666666666
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 4861,
+      "verified": 4389,
+      "wait_p95": 27535,
+      "wins": 529,
+      "worst": 114934
+    },
+    "rollout": {
+      "bound": 34586,
+      "calls": 22714,
+      "certificates": 0,
+      "check_p95": 4057,
+      "cost": 6267900,
+      "cpu_p95": 37991,
+      "early_exits": 0,
+      "evaluations": 0,
+      "flow": 337968433,
+      "losses": 147,
+      "mean_delta": 1.2458333333333333,
+      "ontime": 1820,
+      "opportunities": 0,
+      "paired_interval": [
+        1.1175,
+        1.3825
+      ],
+      "reserved": 9510500,
+      "retry": 453,
+      "score": 4969,
+      "verified": 4389,
+      "wait_p95": 27904,
+      "wins": 559,
+      "worst": 122620
+    }
+  },
+  "scores_by_stratum": {
+    "failures": {
+      "certified": 1059,
+      "density": 1020,
+      "early": 1058,
+      "edd": 860,
+      "fifo": 731,
+      "m5": 859,
+      "path": 751,
+      "path_rollout": 1071,
+      "point": 1061,
+      "rollout": 1093
+    },
+    "review": {
+      "certified": 1658,
+      "density": 1714,
+      "early": 1685,
+      "edd": 1575,
+      "fifo": 1200,
+      "m5": 1514,
+      "path": 1364,
+      "path_rollout": 1692,
+      "point": 1695,
+      "rollout": 1737
+    },
+    "serial": {
+      "certified": 1029,
+      "density": 940,
+      "early": 1136,
+      "edd": 555,
+      "fifo": 71,
+      "m5": 431,
+      "path": 216,
+      "path_rollout": 540,
+      "point": 1136,
+      "rollout": 1164
+    },
+    "tail": {
+      "certified": 927,
+      "density": 930,
+      "early": 969,
+      "edd": 715,
+      "fifo": 597,
+      "m5": 670,
+      "path": 610,
+      "path_rollout": 952,
+      "point": 969,
+      "rollout": 975
+    }
+  },
+  "seed": 8853073,
+  "static": [
+    {
+      "budget": [
+        15,
+        6,
+        2
+      ],
+      "child_selected": 116,
+      "expectation": {
+        "existing": 8.3381,
+        "reward": 8.38332,
+        "solo": 7.57162
+      },
+      "improved": 113,
+      "matches": 1200
+    },
+    {
+      "budget": [
+        28,
+        10,
+        2
+      ],
+      "child_selected": 662,
+      "expectation": {
+        "existing": 11.14679,
+        "reward": 11.59568,
+        "solo": 9.7654
+      },
+      "improved": 657,
+      "matches": 1200
+    },
+    {
+      "budget": [
+        55,
+        18,
+        2
+      ],
+      "child_selected": 1033,
+      "expectation": {
+        "existing": 11.81904,
+        "reward": 12.9335,
+        "solo": 9.94303
+      },
+      "improved": 1031,
+      "matches": 1200
+    }
+  ],
+  "strata": {
+    "failures": 300,
+    "review": 300,
+    "serial": 300,
+    "tail": 300
+  },
+  "total_weight": 12006,
+  "worst_early_vs_m5": [
+    8853830,
+    "review",
+    -8
+  ]
+}

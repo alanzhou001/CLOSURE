@@ -6,6 +6,8 @@
 
 在 [M4 工作台](../docs/M4-Workbench.md) 中，首页按当前用户可见范围展示全局协作关系和运行监控。项目选择器继续控制项目详情。空库可以创建身份、开始对话或直接[编排委托](../docs/M4-Planning.md)。设置页管理主备连接和上限，密钥只通过运行服务的 Mac 本地提示框输入。浏览器通过闭合契约读取引用。写入与预览的校验器首次操作时加载。
 
+[M6 跨项目工作台](../docs/M6-Guide.md) 沿用六个入口。首页看跨项目执行与阻塞，运行页切换待办、时段和调度记录，项目详情核对交接，知识页管理版本、共享、检索和复算技能。方案内可单独允许一次临时子 Agent。配对失效时清空本地视图。
+
 ## 安装与校验
 
 在 `web` 目录中使用 Node.js 22.12 或更高版本。首次安装从锁文件取包，不需要模型凭据。
@@ -15,6 +17,8 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm test
 npm run build
 ```
+
+完整验收另需 Chrome 和 Playwright 的录屏程序。在此目录执行 `./node_modules/.bin/playwright install ffmpeg`，再从仓库根目录运行 `make acceptance`。使用自定义浏览器目录时，安装和验收须传入相同的 `PLAYWRIGHT_BROWSERS_PATH`。
 
 已有本机对应平台的 npm 缓存时，可在 `npm ci` 中加 `--offline`。生产文件写入 `dist/`，随构建附带 `THIRD_PARTY_NOTICES.md`。依赖版本、分发包校验值和许可证类型见 `package-lock.json`。Vite 开发入口只监听回环地址。
 
