@@ -217,7 +217,15 @@ def prioritize(tx, ranked, active, counts, observed):
     if isinstance(instance, str):
         return finish(instance)
     try:
-        plan = portfolio.select(*instance, choices, count=1, limit=limit, stop=expired, sufficient=True)
+        plan = portfolio.select(
+            *instance,
+            choices,
+            count=1,
+            limit=limit,
+            stop=expired,
+            sufficient=True,
+            certify=tx.settings.portfolio_quick,
+        )
     except (ValueError, KeyError, ArithmeticError):
         return finish("invalid_calendar")
     if plan.first not in choices:

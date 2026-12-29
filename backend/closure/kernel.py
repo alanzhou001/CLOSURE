@@ -35,6 +35,7 @@ class Settings:
     global_slots: int = 4
     project_slots: int = 2
     legacy_dispatch: bool = False
+    portfolio_quick: bool = False
     portfolio_ms: int = 12
     portfolio_lookahead: int = 8
     work_context_bytes: int = 4 * 8192
@@ -81,7 +82,7 @@ def validate(name, value):
 
 def dispatch(tx, name, p, version):
     group = name.split(".")[0]
-    if group == "mandate" or name in ("participation.role","participation.reader"):
+    if group == "mandate" or name in ("participation.role", "participation.reader"):
         from . import mandates as module
     elif group == "signal":
         from . import followup as module

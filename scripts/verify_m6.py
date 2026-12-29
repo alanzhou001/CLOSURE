@@ -82,6 +82,7 @@ def verify(folder):
         "kept",
         "ordered",
         "running",
+        "review",
         "delivered",
         "signed-0",
         "signed-1",
@@ -107,6 +108,30 @@ def verify(folder):
     )
     check([s["data"]["receiver"] for s in c["intakes"]] == ["space", "agent"], "Intakes")
     research, engineering = c["applications"]
+    held, opened, next_cycle = [read(folder / f"review-{part}.json") for part in ("held", "open", "next")]
+    first = [a["data"]["task_ids"][0] for a in (research, engineering)]
+    check(
+        [held["slots"], opened["slots"], next_cycle["slots"]] == [0, 1, 1]
+        and parse(held["at"]) <= parse(opened["at"]) <= parse(next_cycle["at"])
+        and held["waiting"]
+        and set(held["waiting"]) <= set(first)
+        and opened["waiting"]
+        == dict(
+            zip(first, (research["data"]["project_id"], engineering["data"]["project_id"]), strict=True)
+        )
+        and next_cycle["remaining"] == first[:1]
+        and any(
+            {q["id"] for q in v["queue"] if q["state"] == "verifying"} == set(first) for v in ui["queue"]
+        ),
+        "Both projects must queue and one may advance after one seat opens",
+    )
+    check(
+        any(
+            s["data"]["family"] == "verification" and s["data"]["state"] == "resolved"
+            for s in c["signals"]
+        ),
+        "Review contention was not observed",
+    )
     ids = [a["id"] for a in (research, engineering)]
     check(
         set(ids) == set(ui["applications"]) and ui["order"] == engineering["data"]["project_id"],

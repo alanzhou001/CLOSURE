@@ -42,12 +42,14 @@ def contending(k, tmp_path, monkeypatch, *, observed=True, hold=False, summary=F
 
 
 @pytest.mark.parametrize(
-    "case", ["weighted", "missing", "legacy", "timeout", "aging", "revoked", "invalid"]
+    "case", ["weighted", "quick", "missing", "legacy", "timeout", "aging", "revoked", "invalid"]
 )
 def test_t43_receding_horizon_and_safe_degradation(kernel, tmp_path, monkeypatch, case):
     k = kernel
     a, calls, _, (left, right) = contending(k, tmp_path, monkeypatch, observed=case != "missing")
     k.settings.portfolio_ms = 50
+    if case == "quick":
+        k.settings.portfolio_quick = True
     if case == "legacy":
         k.settings.legacy_dispatch = True
     if case == "timeout":
@@ -71,12 +73,13 @@ def test_t43_receding_horizon_and_safe_degradation(kernel, tmp_path, monkeypatch
     diagnostic = row["meta"]["portfolio"]
     expected = {
         "weighted": "rollout",
+        "quick": "forecast_bound",
         "invalid": "invalid_choice",
         "revoked": "single",
         "timeout": "time_limit",
     }
     assert diagnostic["reason"] == expected.get(case, case)
-    if case == "weighted":
+    if case in ("weighted", "quick"):
         assert diagnostic["baseline"] == 1 and diagnostic["predicted"] == 8
         assert 0 < diagnostic["first_us"] <= diagnostic["duration_us"]
         assert run["data"]["task_id"] == right["task_ids"][0]

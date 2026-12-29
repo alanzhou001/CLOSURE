@@ -221,16 +221,37 @@ def audit(result, steps, capacity, goals):
 def run_case(seed, group):
     steps, goals, cap, world = instance(seed, group)
     result = {}
-    for rule in ("fifo", "edd", "m5", "path", "density", "early", "point", "path_rollout", "rollout"):
+    for rule in (
+        "fifo",
+        "edd",
+        "m5",
+        "path",
+        "density",
+        "certified",
+        "early",
+        "point",
+        "path_rollout",
+        "rollout",
+    ):
         start = perf_counter_ns()
         policy = None
         order = ranks(
-            steps, goals, rule if rule not in {"early", "point", "path_rollout", "rollout"} else "m5"
+            steps,
+            goals,
+            rule if rule not in {"certified", "early", "point", "path_rollout", "rollout"} else "m5",
         )
         decisions = []
-        if rule in {"early", "point"}:
+        if rule in {"certified", "early", "point"}:
             projected = [replace(s, observations=()) for s in steps]
-            policy = adaptive(projected, goals, cap, count=1, audit=decisions, sufficient=rule == "early")
+            policy = adaptive(
+                projected,
+                goals,
+                cap,
+                count=1,
+                audit=decisions,
+                sufficient=rule != "point",
+                certify=rule == "certified",
+            )
         if rule == "path_rollout":
             policy = adaptive(steps, goals, cap, rule="path")
         if rule == "rollout":
@@ -249,6 +270,7 @@ def run_case(seed, group):
             cpu_us=elapsed,
             opportunities=sum(bool(p.estimates) for p in decisions),
             early_exits=sum(p.policy == "all_on_time" for p in decisions),
+            certificates=sum(p.policy == "forecast_bound" for p in decisions),
             evaluations=sum(len(p.estimates) for p in decisions),
         )
     fp = hashlib.sha256(
@@ -283,6 +305,7 @@ def summarize(rows):
                 "bound",
                 "opportunities",
                 "early_exits",
+                "certificates",
                 "evaluations",
             )
         }

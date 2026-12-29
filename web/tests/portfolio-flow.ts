@@ -5,7 +5,7 @@ import {capture,record} from './plan-flow'
 import type {Portfolio,SnapshotView} from '../src/contract.generated'
 
 const titles=['科研复现','工程修复']
-export async function portfolioFlow(p:Page,live=false){
+export async function portfolioFlow(p:Page,live=false,controlledReview=false){
   const errors:string[]=[]
   const started=Date.now()
   const stamps:Record<string,number>={}
@@ -86,6 +86,11 @@ export async function portfolioFlow(p:Page,live=false){
   await expect.poll(()=>read('runs').length,{timeout:20000}).toBeGreaterThan(0)
   expect(apps.find(a=>a.data.project_id===engineering)!.data.task_ids).toContain(read('runs')[0].data.task_id)
   await mark('running')
+  if(controlledReview){
+    await expect(p.locator('.pf-highlight')).toContainText('核验席位冲突',{timeout:200000})
+    await expect(p.locator('.pf-job[data-state=verifying]:visible')).toHaveCount(2)
+    await mark('review')
+  }
   await expect(p.locator('.intake-board')).toContainText('2 份待验收',{timeout:200000})
   expect(read('applications').map(a=>a.data.delivery_state)).toEqual(['submitted','submitted'])
   await mark('delivered')

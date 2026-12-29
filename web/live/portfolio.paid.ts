@@ -12,7 +12,7 @@ test('T46 T48 • uninterrupted cross-project authorization, queue, recommendati
     recordVideo:{dir:join(root,'buffer'),size}})
   const p=await c.newPage()
   try{
-    await portfolioFlow(p,process.env.CLOSURE_PUBLIC_RUN==='m6-guarded')
+    await portfolioFlow(p,process.env.CLOSURE_PUBLIC_RUN==='m6-guarded',true)
   }finally{
     const v=p.video()!
     if(!await p.locator('input[name=token],input[type=password]').count())await p.screenshot({path:join(root,'last.png')})

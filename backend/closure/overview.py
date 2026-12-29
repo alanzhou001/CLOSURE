@@ -150,6 +150,16 @@ def _calendar(tx, tasks):
 def _queue(tx):
     tasks = [tx.get("tasks", i) for g in tx.all("graphs") for i in g["data"]["nodes"]]
     limits, users = _calendar(tx, tasks)
+    # Verification happens atomically inside the next service cycle. Show
+    # prospective ordering separately from a running worker or a human review.
+    verification = [
+        j["data"]["request"]["task_id"]
+        for j in dispatch.review_order(tx, tx.all("_verification_jobs"))
+        if j["data"]["state"] in ("waiting", "assigned")
+        and tx.get("tasks", j["data"]["request"]["task_id"])["meta"].get("work_id")
+        and tx.scope_active(j["data"]["project_id"])
+    ]
+    slots = limits["review"]
     messages, delegates, children = defaultdict(list), defaultdict(list), defaultdict(list)
     for r in tx.all("messages"):
         if tid := r["meta"].get("task_id"):
@@ -228,6 +238,14 @@ def _queue(tx):
                             )
             if state == "verifying":
                 reasons.append("等待独立核验")
+                if i in verification:
+                    if not slots:
+                        reasons.append("核验席位暂不可用")
+                    elif verification.index(i) >= slots:
+                        blocking.update(verification[: verification.index(i)])
+                        reasons.append("等待前序核验")
+                    else:
+                        reasons.append("下一轮可核验")
         rows[i] = dict(
             task_id=i,
             project_id=pid,
@@ -272,7 +290,11 @@ def portfolio(tx):
     return dict(
         watermark=tx.seq,
         at=stamp(tx.now),
-        policy="legacy" if tx.settings.legacy_dispatch else "bounded",
+        policy="legacy"
+        if tx.settings.legacy_dispatch
+        else "quick"
+        if tx.settings.portfolio_quick
+        else "bounded",
         queue=queue,
         usage=list(_charges(tx)),
         holds=list(_holds(tx)),

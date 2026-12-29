@@ -102,7 +102,7 @@ export function PortfolioPanel(){
       <div className="pf-sub">当前筛选 {visible.length} 项 · 快照 #{p.watermark}</div>
       <div className="entries">{visible.length?visible.map(t=><Todo key={t.kind+t.id} t={t}/>):<Empty>当前范围没有待办</Empty>}</div>
     </Section>
-    <Section title="共享队列" action={<small>{p.policy==='legacy'?'原始规则':'优先满足约束 · 限时改进'}</small>}>
+    <Section title="共享队列" action={<small>{p.policy==='legacy'?'原始规则':p.policy==='quick'?'优先满足约束 · 达到预测上限即停':'优先满足约束 · 限时改进'}</small>}>
       <div className="pf-meter">{slots.map(s=><span key={s.key}>{{global:'执行中及排队',context:'上下文',review:'核验并发上限'}[s.key]} {s.key==='review'?s.limit:s.used+' / '+s.limit}</span>)}</div>
       {lines.length?<div className="entries">{lines.map(r=><Entry key={r.task_id} item={model.find('tasks',r.task_id)!}
         heading={model.name('projects',r.project_id)+' · '+model.name('tasks',r.task_id)}
@@ -110,7 +110,7 @@ export function PortfolioPanel(){
         extra={<Pill state={r.state}>{stateOf(model,r)}</Pill>}/>)}</div>:<p className="muted">当前没有待执行任务</p>}
       {diag&&<details><summary>最近一次调度</summary>
         <p>{({rules:'沿用原有规则',owner:'你已指定时序',rollout:'比较可行时序'} as Record<string,string>)[diag.strategy]} · {({
-          missing:'观察不足',legacy:'已启用回退',aging:'长等待优先',single:'无需跨项目比较',time_limit:'已达计算时限',approved:'已批准的优先项',all_on_time:'预计全部按期',rollout:'比较核验完成时间'
+          missing:'观察不足',legacy:'已启用回退',aging:'长等待优先',single:'无需跨项目比较',time_limit:'已达计算时限',approved:'已批准的优先项',all_on_time:'预计全部按期',forecast_bound:'已达到当前工时预测下的上限',rollout:'比较核验完成时间',capacity:'资源暂满',handoff:'正在交接',unsupported:'沿用原有规则',invalid_choice:'候选已变化',invalid_calendar:'排程输入已变化',deadline:'缺少期限',incomplete:'观察不完整',dependency:'依赖未就绪'
         } as Record<string,string>)[diag.reason]??diag.reason}</p>
         <small>比较 {diag.evaluations} 项 · 计算 {(diag.duration_us/1000).toFixed(2)} ms{diag.first_us>0?' · 首个可行候选 '+(diag.first_us/1000).toFixed(2)+' ms':''}</small>
       </details>}

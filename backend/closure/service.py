@@ -57,6 +57,7 @@ def open_kernel():
             receiver=path / "receiver",
             origin=origin(),
             legacy_dispatch=os.getenv("CLOSURE_LEGACY_DISPATCH") == "1",
+            portfolio_quick=os.getenv("CLOSURE_PORTFOLIO_QUICK") == "1",
         ),
     )
     k.settings.m4 = os.getenv("CLOSURE_M4") == "1"

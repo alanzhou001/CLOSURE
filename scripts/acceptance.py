@@ -55,6 +55,8 @@ def run():
         "CLOSURE_M3",
         "CLOSURE_M4",
         "CLOSURE_M4_POLICY",
+        "CLOSURE_LEGACY_DISPATCH",
+        "CLOSURE_PORTFOLIO_QUICK",
         "CLOSURE_ENGINEERING_CASE",
         "CLOSURE_M4_DEEPSEEK_FILE",
         "CLOSURE_OPENAI_FILE",
@@ -73,6 +75,7 @@ def run():
         *sorted(Path("scripts").glob("m6*.py")),
         "scripts/verify_m6.py",
         "scripts/portfolio_benchmark.py",
+        "scripts/verify_portfolio.py",
         *sorted(Path("web/live").glob("portfolio*.ts")),
         *sorted(Path("backend/closure").rglob("*.py")),
         *sorted(Path("web/src").rglob("*.tsx")),
@@ -177,6 +180,7 @@ def run():
                 *[str(p) for p in sorted(Path("scripts").glob("m6*.py"))],
                 "scripts/verify_m6.py",
                 "scripts/portfolio_benchmark.py",
+                "scripts/verify_portfolio.py",
                 "web/tests/portfolio_fixture.py",
                 "scripts/schedule_benchmark.py",
                 "scripts/verify_schedule.py",
@@ -249,6 +253,7 @@ def run():
         "T30 conversation local",
         "T33 four fresh routes + revocation",
         "T39 study reporting and signoff",
+        "T43 CEO and optional child creation after owner approval",
         "T44-T45 purpose-limited reuse and skill licenses",
         "T47 workspace, offline, loss of authority and five viewport recordings",
         "T48 two projects from conflict to owner signoff (synthetic)",
@@ -268,6 +273,11 @@ def check_m6(work):
             for v in evidence
         ):
             raise RuntimeError(f"Missing {gate} verification")
+    creation = json.loads((work / "t43-spawn-ui.json").read_text())
+    if creation != dict(
+        status="passed", choice="spawn", ownerAuthorization=True, runs=3, ceo=True, accepted=True
+    ):
+        raise RuntimeError("Incomplete T43 owner-approved autonomous creation")
     reuse = json.loads((work / "t44-45-ui.json").read_text())
     if reuse != dict(status="passed", versionRevoked=True, readOnly=True, invocations=1):
         raise RuntimeError("Incomplete T44/T45 UI flow")
@@ -306,6 +316,8 @@ def check_m6(work):
     ):
         raise RuntimeError("Incomplete T48 dual project flow")
     for file in (
+        "m4-spawn-choice.png",
+        "m4-spawn-submission.png",
         "reuse-retrieval.png",
         "reuse-rights.png",
         "reuse-output.png",

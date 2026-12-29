@@ -23,6 +23,50 @@ from scripts.m6_guard import CAP, EXPECTED, LEDGER, Guard, journal
 from tests.private_pg import private_pg
 
 
+def contention(kernel, folder):
+    """One controlled vacancy after two real candidates queue, only in this trial.
+
+    Changing test capacity never edits a work item or manufactures an outcome.
+    The ordinary poller, review ordering, verifier and UI remain in use.
+    """
+    phase = "awaiting"
+    original = set()
+    both = 0
+
+    def observe():
+        nonlocal phase, original, both
+        if phase == "done":
+            return
+        waiting = {
+            j["data"]["request"]["task_id"]: j["data"]["project_id"]
+            for j in kernel.rows("_verification_jobs")
+            if j["data"]["state"] in ("waiting", "assigned")
+        }
+        if phase == "awaiting" and waiting:
+            check(kernel.settings.verification_slots == 1, "Expected one review seat")
+            kernel.settings.verification_slots = 0
+            write(folder / "review-held.json", dict(at=stamp(), waiting=waiting, slots=0))
+            phase = "held"
+        if phase == "held" and len(set(waiting.values())) == 2:
+            both += 1
+            # Give the rule scan and the actual browser a chance to see the
+            # collision. Only the next cycle may serve the first candidate.
+            if both >= 5:
+                original = set(waiting)
+                kernel.settings.verification_slots = 1
+                write(folder / "review-open.json", dict(at=stamp(), waiting=waiting, slots=1))
+                phase = "opened"
+        elif phase == "opened":
+            remaining = sorted(original.intersection(waiting))
+            write(
+                folder / "review-next.json",
+                dict(at=stamp(), remaining=remaining, slots=kernel.settings.verification_slots),
+            )
+            phase = "done"
+
+    return observe
+
+
 def serve():
     from closure.api import create_app
     from closure.local import lifecycle
@@ -78,7 +122,7 @@ def serve():
     private_write(v.root / "linked.json", os.environ["CLOSURE_TRIAL_LINKS"])
     k.settings.models = v
     app = create_app(k)
-    app.router.lifespan_context = lifecycle(k, True)
+    app.router.lifespan_context = lifecycle(k, True, observed=contention(k, folder))
     uvicorn.run(app, host="127.0.0.1", port=urlparse(k.settings.origin).port, access_log=False)
 
 

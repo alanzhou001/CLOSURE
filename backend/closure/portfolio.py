@@ -334,6 +334,69 @@ def scenarios(steps, count):
     return worlds
 
 
+def deadline_bound(steps, goals, capacity, critical, *, stop=None):
+    """Relaxed upper bound for a fixed, successful point forecast only.
+
+    If a project finishes on time, each interval has to finish before the
+    longest remaining path to its final check. For each seat and cutoff, the
+    mandatory work up to that point cannot exceed its cumulative capacity.
+    Ignore lost projects, release times and fragmentation. This relaxation
+    cannot discard an on-time set achievable in the *forecast*. It cannot
+    certify future stochastic service, admission or the owner's acceptance.
+    """
+    full = sum(g.weight for g in goals.values())
+    if len(goals) > 8 or len(steps) > 48 or any(s.observations for s in steps):
+        return full
+    projects = sorted(goals)
+    bits = {p: 1 << j for j, p in enumerate(projects)}
+    eligible = (1 << len(projects)) - 1
+    work = {}
+    for s in steps:
+        due = goals[s.project].due
+        bit = bits[s.project]
+        latest_start = due - critical[s.key]
+        if latest_start < 0:
+            eligible &= ~bit
+            continue
+        duration = 0 if s.verifying else s.running or s.duration
+        end = latest_start + duration
+        if duration:
+            for key in s.needs:
+                work.setdefault(key, []).append((end, bit, duration))
+        work.setdefault("review", []).append((end + s.check, bit, s.check))
+
+    # Keep only potentially binding prefix inequalities. Identical seat
+    # calendars (a worker and their single dedicated link) give one cut.
+    constraints = {}
+    for key, intervals in work.items():
+        prefix = Counter()
+        total = 0
+        for finish, bit, duration in sorted(intervals):
+            if not bit & eligible:
+                continue
+            prefix[bit] += duration
+            total += duration
+            limit = finish * capacity.get(key, 1)
+            if total > limit:
+                vector = tuple(sorted(prefix.items()))
+                constraints[vector] = min(limit, constraints.get(vector, limit))
+
+    def score(mask):
+        return sum(goals[p].weight for p in projects if mask & bits[p])
+
+    if not constraints:
+        return score(eligible)
+    # At most 256 subsets. If the controller needs its lock back, give up
+    # the certificate, never use an incomplete bound.
+    options = [(score(mask), mask) for mask in range(eligible + 1) if mask & eligible == mask]
+    for value, mask in sorted(options, reverse=True):
+        if stop is not None and stop():
+            return full
+        if all(sum(w for b, w in vector if b & mask) <= limit for vector, limit in constraints.items()):
+            return value
+    raise ValueError("invalid resource relaxation")
+
+
 class Plan(NamedTuple):
     first: str
     estimates: dict
@@ -342,7 +405,17 @@ class Plan(NamedTuple):
 
 
 def select(
-    steps, goals, capacity, choices, *, count=7, limit=8, rule="mixed", stop=None, sufficient=False
+    steps,
+    goals,
+    capacity,
+    choices,
+    *,
+    count=7,
+    limit=8,
+    rule="mixed",
+    stop=None,
+    sufficient=False,
+    certify=False,
 ):
     """Compare complete trajectories for a small set of executable actions.
 
@@ -371,6 +444,8 @@ def select(
     ]
     score = {}
     worlds = scenarios(steps, count)
+    full = sum(g.weight for g in goals.values()) * count
+    ceiling = None
     for k in options:
         scores = []
         for order in orders:
@@ -391,9 +466,15 @@ def select(
             )
             # A full on-time result hits a valid upper bound for the primary
             # objective on this sample. Do not spend time improving tie breaks.
-            if sufficient and scores[-1][0] == sum(g.weight for g in goals.values()) * count:
+            if sufficient and scores[-1][0] == full:
                 score[k] = scores[-1]
                 return Plan(k, score, "all_on_time", count)
+            if sufficient and certify and count == 1:
+                if ceiling is None:
+                    ceiling = deadline_bound(steps, goals, capacity, critical, stop=stop)
+                if scores[-1][0] == ceiling:
+                    score[k] = scores[-1]
+                    return Plan(k, score, "forecast_bound", count)
         score[k] = max(scores)
     return Plan(max(options, key=score.__getitem__), score, "rollout", count)
 
@@ -409,7 +490,9 @@ def residual(observations, elapsed, prior):
     )
 
 
-def adaptive(steps, goals, capacity, *, count=7, limit=8, rule="mixed", audit=None, sufficient=False):
+def adaptive(
+    steps, goals, capacity, *, count=7, limit=8, rule="mixed", audit=None, sufficient=False, certify=False
+):
     """Reconstruct the planning instance from observable events only."""
     index = {s.key: s for s in steps}
 
@@ -458,6 +541,7 @@ def adaptive(steps, goals, capacity, *, count=7, limit=8, rule="mixed", audit=No
             limit=limit,
             rule=rule,
             sufficient=sufficient,
+            certify=certify,
         )
         if audit is not None:
             audit.append(plan)

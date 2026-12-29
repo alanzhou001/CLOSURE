@@ -152,3 +152,31 @@ def test_t43_coupled_outcomes_and_running_task_do_not_leak_or_oversell():
     steps[1] = replace(steps[1], running=1)
     with pytest.raises(ValueError):
         simulate(steps, g, {}, ["a", "b", "end"], {})
+
+
+def test_t43_early_certificate_counts_verifier_and_downstream_tail():
+    from closure.portfolio import deadline_bound
+
+    # Different workers, simultaneous service, one verification queue. Only
+    # one review fits before the common due time. Giving each a free review
+    # overestimates the achievable reward.
+    jobs = [Step(x, x, (), (x,), 1, 4) for x in "ab"]
+    goals = {"a": Objective(6, 1), "b": Objective(6, 4)}
+    assert deadline_bound(jobs, goals, {}, tails(jobs)) == 4
+    assert deadline_bound(jobs, goals, {"review": 2}, tails(jobs)) == 5
+    assert deadline_bound(jobs, goals, {}, tails(jobs), stop=lambda: True) == 5
+    plan = select(jobs, goals, {}, ["b", "a"], count=1, sufficient=True, certify=True)
+    assert plan.policy == "forecast_bound" and plan.estimates[plan.first][0] == 4
+    # Downstream work with private seats pulls the shared deadline forward.
+    jobs = [Step(x, x, (), ("solo",), 3, 1) for x in "ab"] + [
+        Step("end" + x, x, (x,), (x,), 7, 1) for x in "ab"
+    ]
+    goals = {p: g._replace(due=12) for p, g in goals.items()}
+    assert deadline_bound(jobs, goals, {"review": 2}, tails(jobs)) == 4
+    for order in permutations([s.key for s in jobs]):
+        assert simulate(jobs, goals, {"review": 2}, order, {}).reward <= 4
+    # The same cap is invalid for unsupported random durations.
+    noisy = [replace(s, observations=(Sample(1),)) for s in jobs]
+    assert deadline_bound(noisy, goals, {}, tails(noisy)) == 5
+    in_flight = [replace(jobs[0], running=1), replace(jobs[1], verifying=True)]
+    assert deadline_bound(in_flight, goals, {}, tails(in_flight)) == 5
