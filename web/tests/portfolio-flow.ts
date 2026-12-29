@@ -87,7 +87,14 @@ export async function portfolioFlow(p:Page,live=false,controlledReview=false){
   expect(apps.find(a=>a.data.project_id===engineering)!.data.task_ids).toContain(read('runs')[0].data.task_id)
   await mark('running')
   if(controlledReview){
-    await expect(p.locator('.pf-highlight')).toContainText('核验席位冲突',{timeout:200000})
+    const waitForQueue=async()=>{
+      const newest=[...observations.values()].sort((a,b)=>b.watermark-a.watermark)[0]
+      if(newest?.queue.some(q=>['failed','cancelled','stale'].includes(q.state))){
+        throw new Error('Work ended before the two candidates reached review')
+      }
+      return p.locator('.pf-highlight').filter({hasText:'核验席位冲突'}).isVisible()
+    }
+    await expect.poll(waitForQueue,{timeout:200000,intervals:[150,250,500]}).toBe(true)
     await expect(p.locator('.pf-job[data-state=verifying]:visible')).toHaveCount(2)
     await mark('review')
   }

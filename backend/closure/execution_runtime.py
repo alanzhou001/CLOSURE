@@ -235,20 +235,24 @@ class ManagedRuntime:
         from .limited_delegation import request as delegated
 
         if allowed := self._atomic(delegated):
-            prompt = ("Issue the one approved delegation. Return just the exact JSON object under allowed. "
-                      "No other arguments or extra work.")
+            prompt = (
+                "Issue the one approved delegation. Return just the exact JSON object under allowed. "
+                "No other arguments or extra work."
+            )
             choices = dict(allowed=allowed[0])
-            if len(allowed)>1:
-                prompt = ("Choose one exact JSON object for the approved step. For a calculation that "
-                          "benefits from a separate, narrower tool context choose team.spawn. For simple "
-                          "work that needs no extra context choose team.self. Both use the same quota "
-                          "and seat, with no parallel speedup. Output the single chosen object only.")
-                choices["alternative"]=allowed[1]
-            instruction = [dict(role="system", content=prompt),
-                dict(role="user", content=tools.compact(choices))]
-            response = tools.unpack(self.call(instruction, "delegate"))
-            require(any(digest(response) == digest(opt) for opt in allowed), "SCOPE_DENIED")
-            return None, response
+            if len(allowed) > 1:
+                prompt = (
+                    "Choose one exact JSON object for the approved step. For a calculation that "
+                    "benefits from a separate, narrower tool context choose team.spawn. For simple "
+                    "work that needs no extra context choose team.self. Both use the same quota "
+                    "and seat, with no parallel speedup. Output the single chosen object only."
+                )
+                choices["alternative"] = allowed[1]
+            instruction = [
+                dict(role="system", content=prompt),
+                dict(role="user", content=tools.compact(choices)),
+            ]
+            return None, tools.select_authorized(self.call(instruction, "delegate"), choices)
         context = self._atomic(lambda tx, run: teamwork.inputs(tx, run))
         method = a["method"]
         policy, source, inbox = context["policy"], context["source"], context["inbox"]
@@ -263,7 +267,8 @@ class ManagedRuntime:
             report["receipt"] = receipt
         else:
             first = tools.request_messages(method, policy, objective, source, inbox, feedback)
-            request = tools.unpack(self.call(first, "request"))
+            expected = tools.tool_request(method, policy, source, inbox)
+            request = tools.select_authorized(self.call(first, "request"), {"allowed": expected})
             heartbeat()
             # Validate the capability, selector, snapshot and lease again at use.
             require(self._atomic(lambda tx, run: teamwork.inputs(tx, run)) == context, "SNAPSHOT_STALE")

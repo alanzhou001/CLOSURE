@@ -8,7 +8,10 @@ from tests.test_teamwork import approve, decide, fixture, loopback, propose, rea
 
 
 @pytest.mark.parametrize("choice", ["spawn", "self"])
-def test_t43_child_is_optional_and_shares_the_parent_ceiling(kernel, tmp_path, monkeypatch, choice):
+@pytest.mark.parametrize("envelope", [True, False])
+def test_t43_child_is_optional_and_shares_the_parent_ceiling(
+    kernel, tmp_path, monkeypatch, choice, envelope
+):
     k = kernel
     k.settings.global_slots = k.settings.project_slots = 1
 
@@ -18,6 +21,10 @@ def test_t43_child_is_optional_and_shares_the_parent_ceiling(kernel, tmp_path, m
                 message["allowed"] = message["alternative"]
             else:
                 assert message["allowed"]["tool"] == "team.spawn"
+            if envelope:
+                message["allowed"] = {
+                    ("allowed" if choice == "spawn" else "alternative"): message["allowed"]
+                }
 
     a, calls, people = fixture(k, tmp_path, monkeypatch, intercept=pick)
     doc = work(k, spawn=True, pool=people[:1])
@@ -91,3 +98,30 @@ def test_t43_refuse_privilege_or_budget_expansion(kernel, tmp_path, monkeypatch,
     assert len(calls) == 3 and len(k.rows("runs")) == 1
     assert k.rows("runs")[0]["data"]["state"] == "failed"
     assert not k.rows("delegations") and not any(r["data"]["depth"] for r in k.rows("agents"))
+
+
+def test_t43_one_named_choice_cannot_add_arguments_or_alias_the_other_option():
+    import json
+    from closure.crew_tools import select_authorized
+
+    one = dict(tool="team.spawn", arguments=dict(scope="0123456789abcdef", calls=2, depth=1))
+    other = one | dict(tool="team.self")
+    offered = dict(allowed=one, alternative=other)
+    for key, value in offered.items():
+        for form in (value, {key: value}):
+            assert select_authorized(json.dumps(form), offered) is value
+    for bad in [
+        offered,
+        dict(allowed=other),
+        dict(alternative=one),
+        dict(allowed={"allowed": one}),
+        dict(allowed=one, extra=None),
+        dict(allowed=one | dict(tool="unlisted")),
+        dict(allowed=one | dict(arguments=one["arguments"] | dict(calls=3))),
+        dict(allowed=one | dict(arguments=one["arguments"] | dict(depth=True))),
+        dict(allowed=one | dict(arguments=one["arguments"] | dict(calls=2.0))),
+    ]:
+        with pytest.raises(DomainError, match="SCOPE_DENIED"):
+            select_authorized(json.dumps(bad), offered)
+    with pytest.raises(ValueError):
+        select_authorized('{"allowed": {}, "allowed": {} }', offered)

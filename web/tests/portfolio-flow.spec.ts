@@ -12,7 +12,7 @@ test('T48 • two approvals, decline, reorder and sign off two different project
   cli(['pair'],cli(['issue'])+'\n')
   await pair(page)
   const c=await browser.newContext({baseURL,storageState:await page.context().storageState(),viewport:{width:1440,height:960},
-    ...(root&&process.env.PLAYWRIGHT_BROWSERS_PATH?{recordVideo:{dir:join(root,'video-buffer'),size:{width:1440,height:960}}}:{})})
+    ...(root?{recordVideo:{dir:join(root,'video-buffer'),size:{width:1440,height:960}}}:{})})
   const p=await c.newPage()
   try{
     await portfolioFlow(p)

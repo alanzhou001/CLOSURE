@@ -82,6 +82,22 @@ def compact(data):
     return json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
 
+def select_authorized(message, offered):
+    """Accept one pre-authorized command, never model-supplied parameters.
+
+    A provider may echo its single option label. The label must match its
+    exact value. A second field, a relabelled command, a type conversion or
+    another layer is not a choice. Always pass the server's own object on.
+    """
+    from .core import require
+
+    choice = unpack(message)
+    for key, expected in offered.items():
+        if compact(choice) == compact(expected) or compact(choice) == compact({key: expected}):
+            return expected
+    require(False, "SCOPE_DENIED")
+
+
 def _csv(text, records=None):
     rows = (
         records

@@ -28,6 +28,7 @@ jobs:
           node-version: 24
       - uses: astral-sh/setup-uv@v6
       - run: make bootstrap
+      - run: cd web && ./node_modules/.bin/playwright install ffmpeg
       - run: make acceptance
         env:
           # The disposable CI VM can exit on a hung test after printing its stack.

@@ -21,7 +21,7 @@ test('T47 • cross-project work, responsive evidence, decisions and revocation'
   for(const width of widths){
     const viewport={width,height:width<800?844:960}
     const c=await browser.newContext({baseURL,storageState:auth,viewport,reducedMotion:'reduce',
-      ...(root&&process.env.PLAYWRIGHT_BROWSERS_PATH?{recordVideo:{dir:join(root,'video-buffer'),size:viewport}}:{})})
+      ...(root?{recordVideo:{dir:join(root,'video-buffer'),size:viewport}}:{})})
     const p=await c.newPage()
     const faults:string[]=[]
     p.on('pageerror',e=>faults.push(e.message))
