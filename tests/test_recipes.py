@@ -122,8 +122,10 @@ def test_t45_signed_recipe_isolation_and_reversible_upgrade(kernel, tmp_path, mo
 
 def test_t45_worker_rejects_unknown_columns_and_disagreed_evidence(monkeypatch):
     fields = EXAMPLE.splitlines()[0].split(",")
-    with pytest.raises(DomainError):
+    with pytest.raises(DomainError) as bad_columns:
         recipes.run_tool(EXAMPLE, ["anything"] * 5)
+    assert bad_columns.value.code == "EVIDENCE_MISMATCH"
     monkeypatch.setattr(recipes.crosscheck, "difference", lambda *args: {})
-    with pytest.raises(DomainError):
+    with pytest.raises(DomainError) as divergent:
         recipes.run_tool(EXAMPLE, fields)
+    assert divergent.value.code == "EVIDENCE_MISMATCH"
