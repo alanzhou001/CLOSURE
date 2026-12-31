@@ -1,9 +1,11 @@
 """T43. Authorization is a decision set. An actual tool choice creates a real descendant."""
 
+from itertools import pairwise
+
 import pytest
 
 from closure import runner, execution
-from closure.core import DomainError
+from closure.core import DomainError, parse
 from tests.test_teamwork import approve, decide, fixture, loopback, propose, read, work
 
 
@@ -125,3 +127,108 @@ def test_t43_one_named_choice_cannot_add_arguments_or_alias_the_other_option():
             select_authorized(json.dumps(bad), offered)
     with pytest.raises(ValueError):
         select_authorized('{"allowed": {}, "allowed": {} }', offered)
+
+
+@pytest.mark.parametrize(
+    "shared,enabled,choices",
+    [
+        pytest.param(True, (True, True), ("spawn", "spawn"), id="shared"),
+        pytest.param(False, (True, True), ("spawn", "spawn"), id="separate"),
+        pytest.param(True, (True, True), ("spawn", "self"), id="choose-self"),
+        pytest.param(True, (True, False), ("spawn",), id="only-first"),
+        pytest.param(True, (False, True), ("spawn",), id="only-second"),
+    ],
+)
+def test_t43_creation_is_scoped_to_each_approved_commission(
+    kernel, tmp_path, monkeypatch, shared, enabled, choices
+):
+    """One directory identity can have a separate approval in each project."""
+    k = kernel
+    k.settings.global_slots = 2
+    k.settings.project_slots = k.settings.verification_slots = 1
+    selected = []
+
+    async def choose(message):
+        if "alternative" not in message:
+            return
+        assert message["allowed"]["tool"] == "team.spawn"
+        assert message["alternative"]["tool"] == "team.self"
+        if choices[len(selected)] == "self":
+            message["allowed"] = message["alternative"]
+        selected.append(message["allowed"]["tool"].split(".")[-1])
+
+    owner, calls, people = fixture(k, tmp_path, monkeypatch, intercept=choose)
+    approvals = []
+    for i, may_create in enumerate(enabled):
+        person = people[0 if shared else i]
+        draft = work(k, pool=[person], spawn=may_create, retries=0)
+        draft["project_name"] = f"scope-{i}"
+        packet = propose(k, owner, draft)
+        assert packet["review"]["work"]["calls"] == 4 + int(may_create)
+        app_id = approve(k, owner, packet)["resource"]["id"]
+        app = k.row("applications", app_id)
+        assert {item["identity_id"] for item in app["meta"]["work"]["assignments"]} == {person}
+        approvals.append((packet["intake_id"], app, person, may_create))
+
+    assert len(k.rows("projects")) == len(k.rows("agents")) == len(calls) == 2
+    assert not k.rows("delegations")
+    with loopback(k):
+        runner.tick(k, True)
+        runner.tick(k, True)
+
+    assert tuple(selected) == choices
+    assert len(k.rows("delegations")) == sum(enabled)
+    assert len(k.rows("agents")) == 2 + choices.count("spawn")
+    assert len(k.rows("reviews")) == 4 and all(x["data"]["status"] == "pass" for x in k.rows("reviews"))
+    intervals = {}
+    actual = []
+    for intake_id, app, person, may_create in approvals:
+        pid = app["data"]["project_id"]
+        tasks = app["data"]["task_ids"]
+        delivery = read(k, owner, intake_id)["delivery"]
+        assert delivery["state"] == "submitted" and delivery["held_calls"] == 0
+        assert delivery["calls"] == 4 + int(may_create)
+        participants = [r for r in k.rows("agents") if r["data"]["home_project_id"] == pid]
+        [parent] = [r for r in participants if not r["data"]["parent_id"]]
+        spec = k.row("agent_specs", parent["data"]["current_spec_id"])["data"]["spec"]
+        assert spec["limits"]["can_spawn"] == may_create
+        runs = [r for r in k.rows("runs") if r["data"]["task_id"] in tasks]
+        assert len(runs) == 2 + int(may_create)
+        for run in runs:
+            intervals.setdefault(person, []).append(
+                (parse(run["meta"]["started_at"]), parse(run["meta"]["ended_at"]))
+            )
+        links = [r["data"] for r in k.rows("delegations") if r["meta"]["project_id"] == pid]
+        if not may_create:
+            assert not links and participants == [parent]
+            continue
+        [link] = links
+        actual.append(link["choice"])
+        assert {link["parent_task_id"], link["child_task_id"]} == set(tasks)
+        assert link["principal_id"] == parent["id"]
+        before, after = [r for r in runs if r["data"]["task_id"] == link["parent_task_id"]]
+        assert before["data"]["execution_round_id"] == after["data"]["execution_round_id"]
+        if link["choice"] == "self":
+            assert link["executor_id"] == parent["id"] and participants == [parent]
+        else:
+            [child] = [r for r in participants if r["data"]["parent_id"] == parent["id"]]
+            assert child["id"] == link["executor_id"]
+            assert child["meta"]["seat_id"] == parent["meta"]["seat_id"]
+            grants = [g["data"] for g in k.rows("grants") if g["data"]["principal_id"] == child["id"]]
+            assert grants and all(
+                g["scope"] == {"kind": "task", "id": link["child_task_id"]} for g in grants
+            )
+    assert sorted(actual) == sorted(choices)
+    assert len(intervals) == (1 if shared else 2)
+    for spans in intervals.values():
+        assert all(end <= start for (_, end), (start, _) in pairwise(sorted(spans)))
+
+    for index, (intake_id, app, _, _) in enumerate(reversed(approvals)):
+        decide(k, owner, read(k, owner, intake_id)["delivery"])
+        assert k.row("applications", app["id"])["data"]["delivery_state"] == "accepted"
+        if index == 0:
+            assert read(k, owner, approvals[0][0])["delivery"]["state"] == "submitted"
+    runner.tick(k)
+    assert len(calls) == 10 + sum(enabled) and len(k.rows("runs")) == 4 + sum(enabled)
+    assert all(a["data"]["state"] == "archived" for a in k.rows("agents"))
+    assert not any(b["data"]["earmarked"] or b["data"]["reserved"] for b in k.rows("budgets"))
