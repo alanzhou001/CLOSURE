@@ -1,6 +1,6 @@
 # 固定额度下的跨项目排程实验
 
-[问题与推导](M6-Model.md) · [机器可读汇总](results/m6-schedule.json) · [生成器和逐事件校验](../scripts/portfolio_benchmark.py)
+[问题与推导](M6-Model.md) · [可行解与计算量](M6-Feasibility.md) · [机器可读汇总](results/m6-schedule.json) · [生成器和逐事件校验](../scripts/portfolio_benchmark.py)
 
 ## 先给出可执行的安排，再决定要不要多算
 

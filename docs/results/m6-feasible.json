@@ -1,0 +1,407 @@
+{
+  "active": {
+    "binding": 932,
+    "matched": 753,
+    "n": 1000,
+    "one_seat": 522,
+    "seed": 4105913,
+    "stopping_reasons": {
+      "all_on_time": 45,
+      "forecast_bound": 661,
+      "rollout": 294
+    },
+    "wrong_certificates": 0
+  },
+  "cut": {
+    "before_limit": 10661,
+    "comparisons": 800,
+    "fallback": 3408,
+    "full_runs": 800,
+    "n": 400,
+    "points": 11461,
+    "seed": 8219704,
+    "stopping_reasons": {
+      "all_on_time": 82,
+      "forecast_bound": 72,
+      "rollout": 646
+    }
+  },
+  "fixed": {
+    "digest": "599741e03444912e71c6b5c384dc6c82edae0cc57aa64dd96a18a1e0d59dda65",
+    "n": 1200,
+    "seed": 8853073,
+    "summary": {
+      "0": {
+        "calls": 22714,
+        "check95": 4189,
+        "ci8": [
+          -1.2833333333333334,
+          -1.0175
+        ],
+        "cost": 6267900,
+        "delta8": -1.145,
+        "evaluated": 0,
+        "losses": 0,
+        "ontime": 1401,
+        "retry": 453,
+        "score": 3474,
+        "slowest": 85571,
+        "strata": {
+          "failures": 859,
+          "review": 1514,
+          "serial": 431,
+          "tail": 670
+        },
+        "us95": [
+          113,
+          130,
+          101
+        ],
+        "verified": 4389,
+        "vs8": [
+          142,
+          533,
+          525
+        ],
+        "wait95": 28061,
+        "wins": 0
+      },
+      "2": {
+        "calls": 22714,
+        "check95": 4006,
+        "ci8": [
+          -0.17,
+          -0.0125
+        ],
+        "cost": 6267900,
+        "delta8": -0.08916666666666667,
+        "evaluated": 10664,
+        "losses": 110,
+        "ontime": 1734,
+        "retry": 453,
+        "score": 4741,
+        "slowest": 108025,
+        "strata": {
+          "failures": 1082,
+          "review": 1696,
+          "serial": 996,
+          "tail": 967
+        },
+        "us95": [
+          3374,
+          3551,
+          3083
+        ],
+        "verified": 4389,
+        "vs8": [
+          106,
+          937,
+          157
+        ],
+        "wait95": 26695,
+        "wins": 459
+      },
+      "3": {
+        "calls": 22714,
+        "check95": 4020,
+        "ci8": [
+          -0.0875,
+          0.019166666666666665
+        ],
+        "cost": 6267900,
+        "delta8": -0.03333333333333333,
+        "evaluated": 13901,
+        "losses": 134,
+        "ontime": 1763,
+        "retry": 453,
+        "score": 4808,
+        "slowest": 98879,
+        "strata": {
+          "failures": 1056,
+          "review": 1673,
+          "serial": 1111,
+          "tail": 968
+        },
+        "us95": [
+          4329,
+          4527,
+          4053
+        ],
+        "verified": 4389,
+        "vs8": [
+          37,
+          1102,
+          61
+        ],
+        "wait95": 27167,
+        "wins": 504
+      },
+      "4": {
+        "calls": 22714,
+        "check95": 4004,
+        "ci8": [
+          -0.05416666666666667,
+          -0.0008333333333333334
+        ],
+        "cost": 6267900,
+        "delta8": -0.0275,
+        "evaluated": 15676,
+        "losses": 139,
+        "ontime": 1769,
+        "retry": 453,
+        "score": 4815,
+        "slowest": 114934,
+        "strata": {
+          "failures": 1040,
+          "review": 1682,
+          "serial": 1118,
+          "tail": 975
+        },
+        "us95": [
+          5252,
+          5214,
+          4806
+        ],
+        "verified": 4389,
+        "vs8": [
+          7,
+          1173,
+          20
+        ],
+        "wait95": 27575,
+        "wins": 512
+      },
+      "8": {
+        "calls": 22714,
+        "check95": 4040,
+        "ci8": [
+          0.0,
+          0.0
+        ],
+        "cost": 6267900,
+        "delta8": 0,
+        "evaluated": 16500,
+        "losses": 142,
+        "ontime": 1781,
+        "retry": 453,
+        "score": 4848,
+        "slowest": 114934,
+        "strata": {
+          "failures": 1058,
+          "review": 1685,
+          "serial": 1136,
+          "tail": 969
+        },
+        "us95": [
+          5948,
+          5901,
+          5451
+        ],
+        "verified": 4389,
+        "vs8": [
+          0,
+          1200,
+          0
+        ],
+        "wait95": 27462,
+        "wins": 525
+      }
+    },
+    "widths": [
+      0,
+      2,
+      3,
+      4,
+      8
+    ]
+  },
+  "fresh": {
+    "digest": "cd5cee9d3f3e55eed37384947c83384383c37f99ac18b87173b600be82543d74",
+    "n": 1200,
+    "seed": 9107333,
+    "summary": {
+      "0": {
+        "calls": 22694,
+        "check95": 4163,
+        "ci8": [
+          -1.4308333333333334,
+          -1.1575
+        ],
+        "cost": 6200900,
+        "delta8": -1.2908333333333333,
+        "evaluated": 0,
+        "losses": 0,
+        "ontime": 1366,
+        "retry": 439,
+        "score": 3366,
+        "slowest": 77582,
+        "strata": {
+          "failures": 776,
+          "review": 1491,
+          "serial": 431,
+          "tail": 668
+        },
+        "us95": [
+          114,
+          114,
+          103
+        ],
+        "verified": 4381,
+        "vs8": [
+          133,
+          525,
+          542
+        ],
+        "wait95": 28852,
+        "wins": 0
+      },
+      "2": {
+        "calls": 22694,
+        "check95": 4163,
+        "ci8": [
+          -0.1775,
+          -0.0375
+        ],
+        "cost": 6200900,
+        "delta8": -0.1075,
+        "evaluated": 10722,
+        "losses": 111,
+        "ontime": 1724,
+        "retry": 439,
+        "score": 4786,
+        "slowest": 75110,
+        "strata": {
+          "failures": 1157,
+          "review": 1635,
+          "serial": 1060,
+          "tail": 934
+        },
+        "us95": [
+          3467,
+          3408,
+          3093
+        ],
+        "verified": 4381,
+        "vs8": [
+          88,
+          964,
+          148
+        ],
+        "wait95": 27996,
+        "wins": 484
+      },
+      "3": {
+        "calls": 22694,
+        "check95": 4098,
+        "ci8": [
+          -0.10833333333333334,
+          -0.0125
+        ],
+        "cost": 6200900,
+        "delta8": -0.06,
+        "evaluated": 13973,
+        "losses": 131,
+        "ontime": 1767,
+        "retry": 439,
+        "score": 4843,
+        "slowest": 86628,
+        "strata": {
+          "failures": 1145,
+          "review": 1648,
+          "serial": 1113,
+          "tail": 937
+        },
+        "us95": [
+          4376,
+          4458,
+          4010
+        ],
+        "verified": 4381,
+        "vs8": [
+          35,
+          1109,
+          56
+        ],
+        "wait95": 28094,
+        "wins": 522
+      },
+      "4": {
+        "calls": 22694,
+        "check95": 4099,
+        "ci8": [
+          -0.05583333333333333,
+          0.005833333333333334
+        ],
+        "cost": 6200900,
+        "delta8": -0.024166666666666666,
+        "evaluated": 15662,
+        "losses": 135,
+        "ontime": 1788,
+        "retry": 439,
+        "score": 4886,
+        "slowest": 86628,
+        "strata": {
+          "failures": 1145,
+          "review": 1651,
+          "serial": 1134,
+          "tail": 956
+        },
+        "us95": [
+          5057,
+          5098,
+          4753
+        ],
+        "verified": 4381,
+        "vs8": [
+          10,
+          1171,
+          19
+        ],
+        "wait95": 28383,
+        "wins": 536
+      },
+      "8": {
+        "calls": 22694,
+        "check95": 4104,
+        "ci8": [
+          0.0,
+          0.0
+        ],
+        "cost": 6200900,
+        "delta8": 0,
+        "evaluated": 16558,
+        "losses": 133,
+        "ontime": 1798,
+        "retry": 439,
+        "score": 4915,
+        "slowest": 86628,
+        "strata": {
+          "failures": 1143,
+          "review": 1658,
+          "serial": 1151,
+          "tail": 963
+        },
+        "us95": [
+          5751,
+          5880,
+          5486
+        ],
+        "verified": 4381,
+        "vs8": [
+          0,
+          1200,
+          0
+        ],
+        "wait95": 28278,
+        "wins": 542
+      }
+    },
+    "widths": [
+      0,
+      2,
+      3,
+      4,
+      8
+    ]
+  }
+}

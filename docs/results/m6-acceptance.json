@@ -1,0 +1,437 @@
+{
+  "version": "1.6.0",
+  "database_revision": "0010",
+  "macos": [
+    {
+      "revision": "f16b2ae47b09bcc3d2b894fc91ca436fe004d7c8",
+      "run": "deef9c93d5",
+      "status": "passed",
+      "pytest": 875,
+      "assertions": 11660,
+      "nodeTests": 8,
+      "browser": 28,
+      "distinct": 77,
+      "items": {
+        "T42": [
+          3,
+          39
+        ],
+        "T43": [
+          50,
+          1200
+        ],
+        "T44": [
+          4,
+          137
+        ],
+        "T45": [
+          2,
+          41
+        ],
+        "T46": [
+          10,
+          124
+        ],
+        "T47": [
+          4,
+          90
+        ],
+        "T48": [
+          7,
+          177
+        ]
+      },
+      "latency": {
+        "first": {
+          "n": 64,
+          "median": 3292,
+          "p95": 5359,
+          "maximum": 7417
+        },
+        "ranking": {
+          "n": 64,
+          "median": 5323,
+          "p95": 8518,
+          "maximum": 14774
+        },
+        "transaction": {
+          "n": 64,
+          "median": 12402,
+          "p95": 16542,
+          "maximum": 24219
+        },
+        "reason": {
+          "rollout": 63,
+          "time_limit": 1
+        }
+      },
+      "inputs": "c233573ba64a5cd6c46aca59fc41faa713f081f9aa5e295995fbbd58a1261c07"
+    },
+    {
+      "revision": "f16b2ae47b09bcc3d2b894fc91ca436fe004d7c8",
+      "run": "a239a19c0b",
+      "status": "passed",
+      "pytest": 875,
+      "assertions": 11660,
+      "nodeTests": 8,
+      "browser": 28,
+      "distinct": 77,
+      "items": {
+        "T42": [
+          3,
+          39
+        ],
+        "T43": [
+          50,
+          1200
+        ],
+        "T44": [
+          4,
+          137
+        ],
+        "T45": [
+          2,
+          41
+        ],
+        "T46": [
+          10,
+          124
+        ],
+        "T47": [
+          4,
+          90
+        ],
+        "T48": [
+          7,
+          177
+        ]
+      },
+      "latency": {
+        "first": {
+          "n": 64,
+          "median": 1571,
+          "p95": 3618,
+          "maximum": 4925
+        },
+        "ranking": {
+          "n": 64,
+          "median": 2636,
+          "p95": 5254,
+          "maximum": 6795
+        },
+        "transaction": {
+          "n": 64,
+          "median": 6170,
+          "p95": 10427,
+          "maximum": 12420
+        },
+        "reason": {
+          "rollout": 64
+        }
+      },
+      "inputs": "c233573ba64a5cd6c46aca59fc41faa713f081f9aa5e295995fbbd58a1261c07"
+    },
+    {
+      "revision": "58b8154c61a75ec8fac4b9178334d042ab26f8a3",
+      "run": "9a471b823b",
+      "status": "passed",
+      "pytest": 875,
+      "assertions": 11660,
+      "nodeTests": 8,
+      "browser": 28,
+      "distinct": 77,
+      "items": {
+        "T42": [
+          3,
+          39
+        ],
+        "T43": [
+          50,
+          1200
+        ],
+        "T44": [
+          4,
+          137
+        ],
+        "T45": [
+          2,
+          41
+        ],
+        "T46": [
+          10,
+          124
+        ],
+        "T47": [
+          4,
+          90
+        ],
+        "T48": [
+          7,
+          177
+        ]
+      },
+      "latency": {
+        "first": {
+          "n": 64,
+          "median": 1343,
+          "p95": 1687,
+          "maximum": 2646
+        },
+        "ranking": {
+          "n": 64,
+          "median": 2165,
+          "p95": 2557,
+          "maximum": 3488
+        },
+        "transaction": {
+          "n": 64,
+          "median": 5146,
+          "p95": 5497,
+          "maximum": 6555
+        },
+        "reason": {
+          "rollout": 64
+        }
+      },
+      "inputs": "c233573ba64a5cd6c46aca59fc41faa713f081f9aa5e295995fbbd58a1261c07"
+    },
+    {
+      "revision": "58b8154c61a75ec8fac4b9178334d042ab26f8a3",
+      "run": "43cd41b45f",
+      "status": "passed",
+      "pytest": 875,
+      "assertions": 11660,
+      "nodeTests": 8,
+      "browser": 28,
+      "distinct": 77,
+      "items": {
+        "T42": [
+          3,
+          39
+        ],
+        "T43": [
+          50,
+          1200
+        ],
+        "T44": [
+          4,
+          137
+        ],
+        "T45": [
+          2,
+          41
+        ],
+        "T46": [
+          10,
+          124
+        ],
+        "T47": [
+          4,
+          90
+        ],
+        "T48": [
+          7,
+          177
+        ]
+      },
+      "latency": {
+        "first": {
+          "n": 64,
+          "median": 1325,
+          "p95": 1796,
+          "maximum": 2770
+        },
+        "ranking": {
+          "n": 64,
+          "median": 2167,
+          "p95": 2638,
+          "maximum": 3588
+        },
+        "transaction": {
+          "n": 64,
+          "median": 5111,
+          "p95": 5711,
+          "maximum": 6588
+        },
+        "reason": {
+          "rollout": 64
+        }
+      },
+      "inputs": "c233573ba64a5cd6c46aca59fc41faa713f081f9aa5e295995fbbd58a1261c07"
+    }
+  ],
+  "macos_units": {
+    "latency": "microseconds",
+    "items": [
+      "linked_tests",
+      "assertions"
+    ],
+    "distinct": "unique T42-T48 Python tests"
+  },
+  "linux": {
+    "revision": "58b8154c61a75ec8fac4b9178334d042ab26f8a3",
+    "url": "https://github.com/alanzhou001/CLOSURE/actions/runs/52586025509/job/162715023041",
+    "os": "Linux",
+    "run": "6083062689",
+    "pytest": 875,
+    "assertions": 11361,
+    "reported": 875,
+    "browser": 28,
+    "nodeTests": 8,
+    "first": "2026-12-29T18:29:15.2933628Z",
+    "end": "2026-12-29T18:51:02.6682939Z"
+  },
+  "T46_idle": {
+    "revision": "58b8154c61a75ec8fac4b9178334d042ab26f8a3",
+    "start": "2026-12-29T18:29:39.134265Z",
+    "last": "2026-12-30T18:29:39.650765Z",
+    "seconds": 86400.224216,
+    "samples": 2880,
+    "ticks": 85608,
+    "idle_calls": 0,
+    "max_tick_gap_s": 4.032106,
+    "max_gap_seconds": 31.049022,
+    "status": "passed",
+    "setup_attempts": 2,
+    "hourly_columns": [
+      "hour_since_start",
+      "samples_in_hour",
+      "ticks_at_last_sample_since_start"
+    ],
+    "hourly": [
+      [
+        1,
+        120,
+        3548
+      ],
+      [
+        2,
+        120,
+        7132
+      ],
+      [
+        3,
+        120,
+        10712
+      ],
+      [
+        4,
+        120,
+        14280
+      ],
+      [
+        5,
+        120,
+        17860
+      ],
+      [
+        6,
+        120,
+        21444
+      ],
+      [
+        7,
+        120,
+        25028
+      ],
+      [
+        8,
+        120,
+        28612
+      ],
+      [
+        9,
+        120,
+        32200
+      ],
+      [
+        10,
+        120,
+        35784
+      ],
+      [
+        11,
+        120,
+        39368
+      ],
+      [
+        12,
+        120,
+        42956
+      ],
+      [
+        13,
+        120,
+        46536
+      ],
+      [
+        14,
+        120,
+        50104
+      ],
+      [
+        15,
+        120,
+        53688
+      ],
+      [
+        16,
+        120,
+        57220
+      ],
+      [
+        17,
+        120,
+        60772
+      ],
+      [
+        18,
+        120,
+        64348
+      ],
+      [
+        19,
+        120,
+        67916
+      ],
+      [
+        20,
+        120,
+        71460
+      ],
+      [
+        21,
+        120,
+        74956
+      ],
+      [
+        22,
+        120,
+        78496
+      ],
+      [
+        23,
+        119,
+        82000
+      ],
+      [
+        24,
+        121,
+        85608
+      ]
+    ]
+  },
+  "T46_T48_total": {
+    "attempts": 17,
+    "reserved_micro_usd": 85000,
+    "deepseek": 6,
+    "openai": 11,
+    "estimated_micro": 1737,
+    "unresolved": 0
+  },
+  "limits": {
+    "deepseek": 40,
+    "openai": 40,
+    "micro_usd": 400000
+  }
+}
